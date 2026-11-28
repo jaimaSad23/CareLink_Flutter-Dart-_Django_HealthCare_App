@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/find_doctor_page.dart';
+import 'features/doctors/presentation/pages/find_doctor_page.dart';
 
 void main() {
   runApp(const CareLinkApp());

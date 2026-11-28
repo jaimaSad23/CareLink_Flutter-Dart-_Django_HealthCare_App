@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import '../../domain/appointment_receipt.dart';
+
+/// Displays information already saved by Django. No extra POST is sent here.
+class AppointmentSuccessPage extends StatelessWidget {
+  const AppointmentSuccessPage({super.key, required this.receipt});
+  final AppointmentReceipt receipt;
+  static const green = Color(0xFF006B59);
+  static const navy = Color(0xFF10183E);
+
+  String get displayTime {
+    final parts = receipt.time.split(':');
+    final h = int.tryParse(parts.first) ?? 0;
+    final m = parts.length > 1 ? parts[1] : '00';
+    return '${h % 12 == 0 ? 12 : h % 12}:$m ${h >= 12 ? 'PM' : 'AM'}';
+  }
+
+  Widget line(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: Text(label, style: const TextStyle(color: Colors.black54))),
+      Expanded(flex: 2, child: Text(value.isEmpty ? '—' : value,
+          style: const TextStyle(color: navy, fontWeight: FontWeight.w600))),
+    ]),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF0FFF9),
+    appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      title: const Text('Appointment Request'),
+    ),
+    body: SafeArea(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(children: [
+        const Icon(Icons.check_circle_rounded, color: green, size: 72),
+        const SizedBox(height: 12),
+        const Text('Request Submitted!', style: TextStyle(fontSize: 24, color: navy, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('Your appointment is pending doctor approval.', textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Patient Appointment Card', style: TextStyle(fontSize: 18, color: navy, fontWeight: FontWeight.bold)),
+            const Divider(height: 25),
+            line('Appointment ID', '#${receipt.appointmentId}'),
+            line('Patient', receipt.patientName),
+            line('Patient ID', '#${receipt.patientId}'),
+            line('Doctor', receipt.doctorName),
+            line('Specialty', receipt.specialty),
+            line('Hospital', receipt.hospital),
+            line('Date', receipt.appointmentDate),
+            line('Day', receipt.dayOfWeek),
+            line('Time', displayTime),
+            line('Mode', receipt.mode == 'video' ? 'Video Call' : 'Physical Visit'),
+            line('Fee', '৳ ${receipt.fee}'),
+            line('Status', receipt.status.toUpperCase()),
+            if (receipt.patientNote.isNotEmpty) line('Note', receipt.patientNote),
+          ]),
+        ),
+        const SizedBox(height: 24),
+        SizedBox(width: double.infinity, child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: green, minimumSize: const Size.fromHeight(52)),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Back to Doctor Profile'),
+        )),
+      ]),
+    )),
+  );
+}

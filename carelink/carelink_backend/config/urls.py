@@ -1,17 +1,11 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path
 
-from doctors.views import AppointmentCreateAPIView
-
+from doctors.api.booking_views import AppointmentConfirmView
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-
-    path("api/doctors/", include("doctors.urls")),
-
-    path(
-        "api/appointments/",
-        AppointmentCreateAPIView.as_view(),
-        name="appointment-create"
-    ),
+    path('admin/', admin.site.urls),
+    path('api/doctors/', include('doctors.urls')),
+    path('api/appointments/confirm/', AppointmentConfirmView.as_view(),
+         name='appointment-confirm'),
 ]

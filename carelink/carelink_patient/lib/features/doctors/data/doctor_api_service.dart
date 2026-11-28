@@ -2,10 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../models/doctor.dart';
+import '../domain/doctor.dart';
+import '../../../core/network/api_config.dart';
 
 class DoctorApiService {
-  static const String baseUrl = 'http://127.0.0.1:8000/api/doctors/';
+  static const String baseUrl = ApiConfig.doctorsUrl;
 
   static Future<List<Doctor>> getDoctors() async {
     final response = await http.get(Uri.parse(baseUrl));

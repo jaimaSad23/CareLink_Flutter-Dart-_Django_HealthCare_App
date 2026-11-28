@@ -25,14 +25,24 @@ load_dotenv(BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-#w(-tjfv48doah_=(!%wztr)f=5jn8s!88yshea*xz84d%ao8p'
+# Keep private secrets in carelink_backend/.env, not in shared source code.
+DEBUG = os.getenv('DJANGO_DEBUG', 'true').strip().lower() in {'true', '1', 'yes'}
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if DEBUG:
+        # Local development only; set DJANGO_SECRET_KEY for stable sessions.
+        SECRET_KEY = 'django-insecure-carelink-local-development-only'
+    else:
+        raise RuntimeError('DJANGO_SECRET_KEY must be set when DEBUG is false.')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
-
-
+# DEBUG is configured from DJANGO_DEBUG above.
+# 10.0.2.2 is the Android emulator's address for the host PC.
+ALLOWED_HOSTS = [
+    host.strip() for host in os.getenv(
+        'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,10.0.2.2'
+    ).split(',') if host.strip()
+]
 # Application definition
 
 INSTALLED_APPS = [
