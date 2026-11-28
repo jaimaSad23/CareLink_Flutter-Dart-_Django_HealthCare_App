@@ -1,0 +1,23 @@
+#Sensitive information
+.env
+.env.*
+!.env.example
+
+#Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+#VS Code
+.vscode/
+
+#Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+
+#Django
+db.sqlite3
+*.log
