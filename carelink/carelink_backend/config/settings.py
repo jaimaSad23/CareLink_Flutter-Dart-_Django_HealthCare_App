@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'doctors',
     'medicines',
     'ai_assistant',
+    'medication',
 
     "corsheaders",
 ]
@@ -161,4 +162,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # AI assistant (server-side key only)
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-flash-lite-latest')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+
+# Prescription analysis shares the existing Gemini key/model.
+PRESCRIPTION_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+GEMINI_TIMEOUT_SECONDS = 45

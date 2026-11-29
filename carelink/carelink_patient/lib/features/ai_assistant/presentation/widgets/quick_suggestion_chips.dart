@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/medication_feature_theme.dart';
+import '../../../upload_prescription/presentation/pages/upload_prescription_page.dart';
 import '../../../../core/theme/carelink_colors.dart';
 
 class QuickSuggestionChips extends StatefulWidget {
@@ -22,6 +24,7 @@ class _QuickSuggestionChipsState extends State<QuickSuggestionChips> {
     },
     {
       'title': 'Prescription Guide',
+      'route': '/upload-prescription',
       'query': 'Can you explain how I should upload and check my prescription with you?',
       'icon': Icons.description_outlined,
     },
@@ -64,7 +67,18 @@ class _QuickSuggestionChipsState extends State<QuickSuggestionChips> {
                 setState(() {
                   _selectedIndex = index;
                 });
-                widget.onSelectSuggestion(item['query'] as String);
+                final route = item['route'];
+                if (route == '/upload-prescription') {
+                  Navigator.of(context, rootNavigator: true).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => const MedicationFeatureTheme(
+                        child: UploadPrescriptionPage(),
+                      ),
+                    ),
+                  );
+                } else {
+                  widget.onSelectSuggestion(item['query'] as String);
+                }
               },
               borderRadius: BorderRadius.circular(20),
               child: AnimatedContainer(

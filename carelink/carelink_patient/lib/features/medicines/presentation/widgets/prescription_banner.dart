@@ -1,11 +1,13 @@
 // prescription_banner.dart
-// The "Order Medicines Easily" banner. The Upload Prescription button is a DUMMY button
-// (the real upload page is made by another team member and will be connected at the end).
+// Opens the integrated prescription feature.
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/medication_feature_theme.dart';
+import '../../../my_medication/presentation/pages/my_medication_page.dart';
+import '../../../upload_prescription/presentation/pages/upload_prescription_page.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
-import '../utils/helpers.dart';
 
 class PrescriptionBanner extends StatelessWidget {
   const PrescriptionBanner({super.key});
@@ -39,7 +41,7 @@ class PrescriptionBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Upload your prescription and get the right medicines, safely delivered.',
+                      'Upload a prescription, review the extracted medicines and save them to Your Medication.',
                       style: TextStyle(fontSize: 13, color: muted),
                     ),
                   ],
@@ -56,10 +58,14 @@ class PrescriptionBanner extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: () => showDummyMessage(
-              context,
-              'Upload Prescription will be connected later',
-            ),
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).push<bool>(
+                  MaterialPageRoute<bool>(
+                    builder: (_) => const MedicationFeatureTheme(
+                      child: UploadPrescriptionPage(),
+                    ),
+                  ),
+                ),
             style: ElevatedButton.styleFrom(
               backgroundColor: green,
               foregroundColor: Colors.white,
@@ -73,6 +79,20 @@ class PrescriptionBanner extends StatelessWidget {
                 SizedBox(width: 8),
                 Icon(Icons.arrow_forward, size: 18),
               ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const MedicationFeatureTheme(child: MyMedicationPage()),
+                  ),
+                ),
+            icon: const Icon(Icons.medication_outlined, color: green, size: 18),
+            label: const Text(
+              'Your Medication',
+              style: TextStyle(color: green),
             ),
           ),
         ],

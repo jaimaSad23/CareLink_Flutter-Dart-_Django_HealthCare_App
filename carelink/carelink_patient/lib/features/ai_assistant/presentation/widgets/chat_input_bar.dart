@@ -1,6 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../../../core/theme/medication_feature_theme.dart';
+import '../../../upload_prescription/presentation/pages/upload_prescription_page.dart';
+
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
@@ -59,7 +63,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'Upload Prescription / Medical Report',
+                'Attach Image to Chat',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -75,6 +79,26 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 ),
               ),
               const SizedBox(height: 12),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: mint,
+                  child: Icon(Icons.description_outlined, color: green),
+                ),
+                title: const Text('Upload Prescription'),
+                subtitle: const Text(
+                  'Review and save medicines to Your Medication',
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context, rootNavigator: true).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => const MedicationFeatureTheme(
+                        child: UploadPrescriptionPage(),
+                      ),
+                    ),
+                  );
+                },
+              ),
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: mint,
