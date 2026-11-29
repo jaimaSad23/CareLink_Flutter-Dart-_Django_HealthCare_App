@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'doctors',
     'medicines',
+    'ai_assistant',
 
     "corsheaders",
 ]
@@ -157,3 +158,7 @@ CORS_ALLOWED_ORIGINS = [
 # Local development medicine image storage (database stays on Supabase).
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# AI assistant (server-side key only)
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-flash-lite-latest')

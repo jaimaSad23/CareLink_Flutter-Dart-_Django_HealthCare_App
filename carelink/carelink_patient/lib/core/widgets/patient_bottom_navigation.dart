@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/carelink_colors.dart';
 
-/// Shared patient navigation. Unmerged features remain placeholders.
+/// Shared patient navigation. Doctors, Medicines and AI Assistant share this navigation.
 class PatientBottomNavigation extends StatelessWidget {
   const PatientBottomNavigation({
     super.key,
@@ -51,6 +51,9 @@ class PatientBottomNavigation extends StatelessWidget {
                       } else if (item.$2 == 'Medicines') {
                         Navigator.of(context)
                             .pushReplacementNamed('/medicines');
+                      } else if (item.$2 == 'AI Assistant') {
+                        Navigator.of(context)
+                            .pushReplacementNamed('/ai-assistant');
                       } else {
                         onUnavailableFeature(item.$2);
                       }

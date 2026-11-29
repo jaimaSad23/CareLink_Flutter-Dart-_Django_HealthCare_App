@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'features/ai_assistant/presentation/pages/ai_assistant_page.dart';
 import 'features/doctors/presentation/pages/find_doctor_page.dart';
 import 'features/medicines/presentation/pages/medicine_shopping_page.dart';
 
@@ -22,7 +23,10 @@ class CareLinkApp extends StatelessWidget {
         fontFamily: 'Roboto',
       ),
       home: const FindDoctorPage(),
-      routes: {'/medicines': (_) => const MedicineShoppingPage()},
+      routes: {
+        '/medicines': (_) => const MedicineShoppingPage(),
+        '/ai-assistant': (_) => const AIAssistantPage(),
+      },
     );
   }
 }
