@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/carelink_colors.dart';
 
-/// Shared patient navigation. Doctors, Medicines and AI Assistant share this navigation.
+/// Shared patient navigation. Home, Doctors, Medicines and AI Assistant share this navigation.
 class PatientBottomNavigation extends StatelessWidget {
   const PatientBottomNavigation({
     super.key,
@@ -46,8 +46,10 @@ class PatientBottomNavigation extends StatelessWidget {
                   child: InkWell(
                     onTap: () {
                       if (item.$2 == selectedTab) return;
-                      if (item.$2 == 'Doctors') {
+                      if (item.$2 == 'Home') {
                         Navigator.of(context).pushReplacementNamed('/');
+                      } else if (item.$2 == 'Doctors') {
+                        Navigator.of(context).pushReplacementNamed('/doctors');
                       } else if (item.$2 == 'Medicines') {
                         Navigator.of(context)
                             .pushReplacementNamed('/medicines');
@@ -71,6 +73,8 @@ class PatientBottomNavigation extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           item.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
                             color: item.$2 == selectedTab
