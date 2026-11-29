@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
 
-/// Extracted from the original directory screen; owns only its UI.
+/// Hero section of the Find a Doctor screen.
 class DoctorDirectoryHero extends StatelessWidget {
   const DoctorDirectoryHero({super.key});
 
@@ -9,6 +10,7 @@ class DoctorDirectoryHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
+        // Stethoscope image on the right
         Positioned(
           right: 0,
           top: 0,
@@ -19,13 +21,28 @@ class DoctorDirectoryHero extends StatelessWidget {
               color: const Color(0xFFDDF7EB),
               borderRadius: BorderRadius.circular(70),
             ),
-            child: Icon(
-              Icons.medical_services_outlined,
-              size: 74,
-              color: green.withValues(alpha: 0.25),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(70),
+              child: Image.asset(
+                'assets/images/hero_stethoscope.jpg',
+                width: 140,
+                height: 120,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  debugPrint('Stethoscope image error: $error');
+
+                  return Icon(
+                    Icons.medical_services_outlined,
+                    size: 74,
+                    color: green.withValues(alpha: 0.25),
+                  );
+                },
+              ),
             ),
           ),
         ),
+
+        // Find a Doctor title and description
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 13),
           child: Column(
@@ -54,5 +71,4 @@ class DoctorDirectoryHero extends StatelessWidget {
       ],
     );
   }
-
 }

@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     # CareLink applications
     'rest_framework',
     'doctors',
+    'medicines',
 
     "corsheaders",
 ]
@@ -152,3 +153,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]
+
+# Local development medicine image storage (database stays on Supabase).
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'

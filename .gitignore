@@ -21,3 +21,5 @@ build/
 #Django
 db.sqlite3
 *.log
+*.zip
+/flutter/

@@ -1,0 +1,130 @@
+// medicine_card.dart
+// ONE medicine card of the grid on the Shopping page:
+// picture, name, generic name, price and an "Add to Cart" button.
+//
+// The card does not know what happens on tap. The page gives it two functions:
+//   onTap       -> open the details page
+//   onAddToCart -> (dummy for now)
+
+import 'package:flutter/material.dart';
+
+import '../../domain/medicine_model.dart';
+import '../../../../core/theme/carelink_colors.dart';
+import '../utils/helpers.dart';
+import 'medicine_image.dart';
+
+class MedicineCard extends StatelessWidget {
+  final MedicineModel medicine;
+  final VoidCallback onTap;
+  final VoidCallback onAddToCart;
+
+  const MedicineCard({
+    super.key,
+    required this.medicine,
+    required this.onTap,
+    required this.onAddToCart,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: cardBorder),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          // 3 cards in a row, so the texts are small.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Picture (takes all the free space) with a heart icon on the top-right corner
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: MedicineImage(imageUrl: medicine.imageUrl),
+                    ),
+                    const Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Icon(Icons.favorite_border, size: 16, color: navy),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                medicine.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: navy,
+                ),
+              ),
+              Text(
+                medicine.genericName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10, color: muted),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                formatPrice(medicine.price),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: green,
+                ),
+              ),
+              const SizedBox(height: 4),
+              // Small "Add to Cart" button. onTap: null makes it grey and not clickable (out of stock).
+              InkWell(
+                onTap: medicine.inStock ? onAddToCart : null,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  width: double.infinity,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: medicine.inStock ? green : muted),
+                  ),
+                  // scaleDown = the content only gets smaller if the button is too narrow (never bigger)
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      children: [
+                        if (medicine.inStock)
+                          const Icon(
+                            Icons.shopping_cart_outlined,
+                            size: 13,
+                            color: green,
+                          ),
+                        const SizedBox(width: 3),
+                        Text(
+                          medicine.inStock ? 'Add to Cart' : 'Out of Stock',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: medicine.inStock ? green : muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

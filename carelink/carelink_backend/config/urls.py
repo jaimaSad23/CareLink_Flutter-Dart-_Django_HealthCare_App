@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
@@ -5,7 +7,11 @@ from doctors.api.booking_views import AppointmentConfirmView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include('medicines.urls')),
     path('api/doctors/', include('doctors.urls')),
     path('api/appointments/confirm/', AppointmentConfirmView.as_view(),
          name='appointment-confirm'),
 ]
+# Development only: serve medicine images from local media/.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

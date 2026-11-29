@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+
+import '../theme/carelink_colors.dart';
+
+/// Shared patient navigation. Unmerged features remain placeholders.
+class PatientBottomNavigation extends StatelessWidget {
+  const PatientBottomNavigation({
+    super.key,
+    required this.selectedTab,
+    required this.onUnavailableFeature,
+  });
+  final String selectedTab;
+  final ValueChanged<String> onUnavailableFeature;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (Icons.home_rounded, 'Home'),
+      (Icons.medication_outlined, 'Medicines'),
+      (Icons.person_search_outlined, 'Doctors'),
+      (Icons.science_outlined, 'Labs'),
+      (Icons.smart_toy_outlined, 'AI Assistant'),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.only(top: 10, bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        boxShadow: [
+          BoxShadow(
+            color: navy.withValues(alpha: 0.07),
+            blurRadius: 20,
+            offset: const Offset(0, -5),
+          ),
+        ],
+      ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Row(
+            children: [
+              for (final item in items)
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      if (item.$2 == selectedTab) return;
+                      if (item.$2 == 'Doctors') {
+                        Navigator.of(context).pushReplacementNamed('/');
+                      } else if (item.$2 == 'Medicines') {
+                        Navigator.of(context)
+                            .pushReplacementNamed('/medicines');
+                      } else {
+                        onUnavailableFeature(item.$2);
+                      }
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          item.$1,
+                          size: 27,
+                          color: item.$2 == selectedTab
+                              ? green
+                              : const Color(0xFF8189A5),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.$2,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: item.$2 == selectedTab
+                                ? green
+                                : const Color(0xFF8189A5),
+                            fontWeight: item.$2 == selectedTab
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Container(
+                          width: 48,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: item.$2 == selectedTab
+                                ? green
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

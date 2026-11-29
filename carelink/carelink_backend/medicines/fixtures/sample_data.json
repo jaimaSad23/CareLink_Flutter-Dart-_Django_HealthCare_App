@@ -1,0 +1,628 @@
+[
+  {
+    "model": "medicines.category",
+    "pk": 1,
+    "fields": {
+      "name": "Pain Relief",
+      "icon": "pain"
+    }
+  },
+  {
+    "model": "medicines.category",
+    "pk": 2,
+    "fields": {
+      "name": "Cough and Cold",
+      "icon": "cough"
+    }
+  },
+  {
+    "model": "medicines.category",
+    "pk": 3,
+    "fields": {
+      "name": "Gastric and Digestion",
+      "icon": "gastric"
+    }
+  },
+  {
+    "model": "medicines.category",
+    "pk": 4,
+    "fields": {
+      "name": "Skin Care",
+      "icon": "skin"
+    }
+  },
+  {
+    "model": "medicines.category",
+    "pk": 5,
+    "fields": {
+      "name": "Heart and BP",
+      "icon": "heart"
+    }
+  },
+  {
+    "model": "medicines.category",
+    "pk": 6,
+    "fields": {
+      "name": "Vitamins",
+      "icon": "vitamins"
+    }
+  },
+  {
+    "model": "medicines.category",
+    "pk": 7,
+    "fields": {
+      "name": "Mental Health",
+      "icon": "mind"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 1,
+    "fields": {
+      "name": "Napa 500 mg",
+      "generic_name": "Paracetamol",
+      "price": "8.00",
+      "image": "medicine/napa-500-mg.webp",
+      "in_stock": true,
+      "category": 1,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Beximco Pharmaceuticals",
+      "used_for": "Fever",
+      "requires_prescription": false,
+      "overview": "Napa 500 mg contains paracetamol and is commonly used for relief of fever, headache, body pain, and mild to moderate pain. Use according to the package instructions or your doctor's advice.",
+      "usage_safety": "For fever and mild pain relief\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 2,
+    "fields": {
+      "name": "Ecosprin 75 mg",
+      "generic_name": "Aspirin (Low Dose)",
+      "price": "6.50",
+      "image": "medicine/ecosprin-75-mg-tablet.webp",
+      "in_stock": true,
+      "category": 5,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Zydus Healthcare",
+      "used_for": "Blood thinner",
+      "requires_prescription": false,
+      "overview": "Ecosprin 75 mg contains low-dose aspirin. It is usually taken only when a doctor advises it, for example to help protect the heart.",
+      "usage_safety": "Take only if your doctor has advised it\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 3,
+    "fields": {
+      "name": "Zithromax 500",
+      "generic_name": "Azithromycin",
+      "price": "35.00",
+      "image": "medicine/zithromax-500.jpg",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Tablet (Strip of 3)",
+      "manufacturer": "Pfizer",
+      "used_for": "Infection",
+      "requires_prescription": true,
+      "overview": "Zithromax 500 contains azithromycin, an antibiotic used for certain bacterial infections. It works only when prescribed and taken correctly.",
+      "usage_safety": "Use only as prescribed by your doctor\nDo not stop or change the dose on your own\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 4,
+    "fields": {
+      "name": "Anxit 0.5 mg",
+      "generic_name": "Clonazepam",
+      "price": "12.00",
+      "image": "medicine/anxit-0-5-mg.webp",
+      "in_stock": false,
+      "category": 7,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Anxiety",
+      "requires_prescription": true,
+      "overview": "Anxit 0.5 mg contains clonazepam and is a prescription-only medicine. It must be used strictly under a doctor's supervision.",
+      "usage_safety": "Use only as prescribed by your doctor\nDo not stop or change the dose on your own\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 5,
+    "fields": {
+      "name": "Augmentin 625 mg",
+      "generic_name": "Amoxicillin + Clavulanate",
+      "price": "45.00",
+      "image": "medicine/augmentin-625-mg-tablet.webp",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Tablet (Strip of 6)",
+      "manufacturer": "GlaxoSmithKline",
+      "used_for": "Infection",
+      "requires_prescription": true,
+      "overview": "Augmentin 625 mg is an antibiotic combination used for certain bacterial infections. It is available on prescription.",
+      "usage_safety": "Use only as prescribed by your doctor\nDo not stop or change the dose on your own\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 6,
+    "fields": {
+      "name": "Nexium 20 mg",
+      "generic_name": "Esomeprazole",
+      "price": "25.00",
+      "image": "medicine/nexium-20-mg.jpeg",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "AstraZeneca",
+      "used_for": "Acidity",
+      "requires_prescription": false,
+      "overview": "Nexium 20 mg contains esomeprazole and is commonly used to reduce stomach acid, for acidity and heartburn.",
+      "usage_safety": "For acidity and heartburn\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 7,
+    "fields": {
+      "name": "Cetirizine 10 mg",
+      "generic_name": "Cetirizine",
+      "price": "10.00",
+      "image": "medicine/cetirizine-10-mg.jpeg",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Incepta Pharmaceuticals",
+      "used_for": "Allergy",
+      "requires_prescription": false,
+      "overview": "Cetirizine 10 mg is an antihistamine commonly used for relief of allergy symptoms such as sneezing, runny nose and itchy eyes.",
+      "usage_safety": "For allergy relief\nMay cause drowsiness in some people\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 8,
+    "fields": {
+      "name": "Salbutamol Inhaler",
+      "generic_name": "Salbutamol",
+      "price": "220.00",
+      "image": "medicine/salbutamol-inhaler.webp",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Inhaler (200 doses)",
+      "manufacturer": "GlaxoSmithKline",
+      "used_for": "Asthma",
+      "requires_prescription": true,
+      "overview": "Salbutamol inhaler (100 mcg per dose) is a reliever used to ease breathing difficulty in asthma. Use as directed by your doctor.",
+      "usage_safety": "Use only as prescribed by your doctor\nDo not stop or change the dose on your own\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 9,
+    "fields": {
+      "name": "Calcium + Vitamin D3",
+      "generic_name": "Calcium + Vitamin D3",
+      "price": "280.00",
+      "image": "medicine/calcium-vitamin-d3.webp",
+      "in_stock": true,
+      "category": 6,
+      "dosage_form": "Tablet (30 pcs)",
+      "manufacturer": "Renata Limited",
+      "used_for": "Bone health",
+      "requires_prescription": false,
+      "overview": "A calcium and vitamin D3 supplement that helps support bone health.",
+      "usage_safety": "Take after meals\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 10,
+    "fields": {
+      "name": "Centrum",
+      "generic_name": "Multivitamin",
+      "price": "320.00",
+      "image": "medicine/centrum.jpg",
+      "in_stock": true,
+      "category": 6,
+      "dosage_form": "Tablet (30 pcs)",
+      "manufacturer": "Pfizer Consumer Health",
+      "used_for": "Daily nutrition",
+      "requires_prescription": false,
+      "overview": "Centrum is a daily multivitamin and mineral supplement that helps fill gaps in everyday nutrition.",
+      "usage_safety": "One tablet daily after a meal\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 11,
+    "fields": {
+      "name": "Becosule",
+      "generic_name": "Vitamin B-Complex",
+      "price": "120.00",
+      "image": "medicine/becosule.jpeg",
+      "in_stock": false,
+      "category": 6,
+      "dosage_form": "Capsule (Strip of 10)",
+      "manufacturer": "Pfizer",
+      "used_for": "Vitamin B",
+      "requires_prescription": false,
+      "overview": "Becosule is a vitamin B-complex capsule that helps support energy and a healthy nervous system.",
+      "usage_safety": "One capsule daily after a meal\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 12,
+    "fields": {
+      "name": "ORS Saline",
+      "generic_name": "Oral Rehydration Salts",
+      "price": "12.00",
+      "image": "medicine/ors-saline.jpg",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Powder (1 sachet)",
+      "manufacturer": "Radiant Pharmaceuticals",
+      "used_for": "Dehydration",
+      "requires_prescription": false,
+      "overview": "Oral rehydration salts replace water and salts lost during diarrhoea or vomiting.",
+      "usage_safety": "Mix one sachet in the amount of clean water written on the pack\nDo not mix with milk or juice\nIf diarrhoea lasts more than 2 days, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 13,
+    "fields": {
+      "name": "Savlon Antiseptic Cream",
+      "generic_name": "Chlorhexidine + Cetrimide",
+      "price": "85.00",
+      "image": "medicine/savlon-antiseptic-cream.webp",
+      "in_stock": true,
+      "category": 4,
+      "dosage_form": "Cream (25 g tube)",
+      "manufacturer": "ACI Limited",
+      "used_for": "Minor cuts",
+      "requires_prescription": false,
+      "overview": "Savlon antiseptic cream is used on minor cuts, scrapes and burns to help keep the skin clean.",
+      "usage_safety": "For external use only\nClean the area before applying\nAvoid contact with eyes\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 14,
+    "fields": {
+      "name": "Losartan 50 mg",
+      "generic_name": "Losartan Potassium",
+      "price": "60.00",
+      "image": "medicine/losartan-50-mg.jpeg",
+      "in_stock": true,
+      "category": 5,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Blood pressure",
+      "requires_prescription": true,
+      "overview": "Losartan 50 mg is used to lower high blood pressure. It is a prescription medicine.",
+      "usage_safety": "Use only as prescribed by your doctor\nDo not stop or change the dose on your own\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 15,
+    "fields": {
+      "name": "Ace 500 mg",
+      "generic_name": "Paracetamol",
+      "price": "6.00",
+      "image": "medicine/ace-500-mg.webp",
+      "in_stock": true,
+      "category": 1,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Fever",
+      "requires_prescription": false,
+      "overview": "Ace 500 mg contains paracetamol and is commonly used for relief of fever, headache and mild body pain. Use according to the package instructions or your doctor's advice.",
+      "usage_safety": "For fever and mild pain relief\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 16,
+    "fields": {
+      "name": "Brufen 400 mg",
+      "generic_name": "Ibuprofen",
+      "price": "15.00",
+      "image": "medicine/brufen-400-mg.webp",
+      "in_stock": true,
+      "category": 1,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Abbott",
+      "used_for": "Pain and swelling",
+      "requires_prescription": false,
+      "overview": "Brufen 400 mg contains ibuprofen and is commonly used for relief of pain, inflammation and fever such as toothache, muscle pain and period pain.",
+      "usage_safety": "Take after food to protect the stomach\nDo not exceed the recommended dose\nAvoid if you have a stomach ulcer or kidney problems\nIf pain continues, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 17,
+    "fields": {
+      "name": "Napa Extend 665 mg",
+      "generic_name": "Paracetamol (Extended Release)",
+      "price": "12.00",
+      "image": "medicine/napa-extend-665-mg.webp",
+      "in_stock": true,
+      "category": 1,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Beximco Pharmaceuticals",
+      "used_for": "Long-lasting pain relief",
+      "requires_prescription": false,
+      "overview": "Napa Extend 665 mg is an extended-release paracetamol tablet that gives longer-lasting relief from pain and fever. Swallow it whole.",
+      "usage_safety": "Swallow the tablet whole, do not crush\nDo not take with other paracetamol medicines\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 18,
+    "fields": {
+      "name": "Fexo 120 mg",
+      "generic_name": "Fexofenadine",
+      "price": "90.00",
+      "image": "medicine/fexo-120-mg.webp",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Allergy",
+      "requires_prescription": false,
+      "overview": "Fexo 120 mg contains fexofenadine, an antihistamine commonly used for relief of sneezing, runny nose, itchy eyes and skin allergy.",
+      "usage_safety": "Usually taken once a day with water\nDoes not usually cause strong drowsiness\nDo not exceed the recommended dose\nIf symptoms continue, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 19,
+    "fields": {
+      "name": "Monas 10 mg",
+      "generic_name": "Montelukast",
+      "price": "180.00",
+      "image": "medicine/monas-10-mg.webp",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Acme Laboratories",
+      "used_for": "Asthma and allergy",
+      "requires_prescription": true,
+      "overview": "Monas 10 mg contains montelukast and is used to help control asthma and allergic rhinitis. Use only as prescribed by a doctor.",
+      "usage_safety": "Use only as prescribed by a doctor\nUsually taken once a day in the evening\nDo not stop suddenly without advice\nReport mood or sleep changes to your doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 20,
+    "fields": {
+      "name": "Ambrox Syrup 100 ml",
+      "generic_name": "Ambroxol",
+      "price": "70.00",
+      "image": "medicine/ambrox-syrup-100-ml.webp",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Syrup (100 ml bottle)",
+      "manufacturer": "Acme Laboratories",
+      "used_for": "Cough with phlegm",
+      "requires_prescription": false,
+      "overview": "Ambrox syrup contains ambroxol and is commonly used to loosen thick phlegm and make coughing easier in chesty coughs.",
+      "usage_safety": "Shake the bottle well before use\nUse the measuring cap for the correct dose\nDrink plenty of water\nIf cough lasts more than a week, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 21,
+    "fields": {
+      "name": "Seclo 20 mg",
+      "generic_name": "Omeprazole",
+      "price": "60.00",
+      "image": "medicine/seclo-20-mg.webp",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Capsule (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Acidity",
+      "requires_prescription": false,
+      "overview": "Seclo 20 mg contains omeprazole and is commonly used to reduce stomach acid for heartburn, acid reflux and gastric ulcer.",
+      "usage_safety": "Usually taken before breakfast\nSwallow the capsule whole with water\nDo not use for a long time without advice\nIf symptoms continue, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 22,
+    "fields": {
+      "name": "Motigut 10 mg",
+      "generic_name": "Domperidone",
+      "price": "35.00",
+      "image": "medicine/motigut-10-mg.jpg",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Nausea and vomiting",
+      "requires_prescription": true,
+      "overview": "Motigut 10 mg contains domperidone and is used for relief of nausea, vomiting and a feeling of fullness after meals. Use only as prescribed by a doctor.",
+      "usage_safety": "Use only as prescribed by a doctor\nUsually taken 15 to 30 minutes before meals\nDo not exceed the recommended dose\nTell your doctor about heart problems\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 23,
+    "fields": {
+      "name": "Gaviscon Liquid 150 ml",
+      "generic_name": "Sodium Alginate + Antacid",
+      "price": "350.00",
+      "image": "medicine/gaviscon-liquid-150-ml.jpeg",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Syrup (150 ml bottle)",
+      "manufacturer": "Reckitt",
+      "used_for": "Heartburn",
+      "requires_prescription": false,
+      "overview": "Gaviscon liquid forms a protective layer on top of stomach contents and is commonly used for relief of heartburn and acid indigestion.",
+      "usage_safety": "Shake the bottle well before use\nUsually taken after meals and at bedtime\nUse the measuring cup for the correct dose\nIf symptoms continue, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 24,
+    "fields": {
+      "name": "Candid Cream 15 g",
+      "generic_name": "Clotrimazole",
+      "price": "95.00",
+      "image": "medicine/candid-cream-15-g.jpg",
+      "in_stock": true,
+      "category": 4,
+      "dosage_form": "Cream (15 g tube)",
+      "manufacturer": "Glenmark",
+      "used_for": "Fungal skin infection",
+      "requires_prescription": false,
+      "overview": "Candid cream contains clotrimazole and is commonly used for fungal skin infections such as ringworm, athlete's foot and itching.",
+      "usage_safety": "For external use only\nClean and dry the skin before applying\nApply a thin layer as directed\nIf no improvement, consult a doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 25,
+    "fields": {
+      "name": "Betnovate Cream 15 g",
+      "generic_name": "Betamethasone",
+      "price": "110.00",
+      "image": "medicine/betnovate-cream-15-g.webp",
+      "in_stock": true,
+      "category": 4,
+      "dosage_form": "Cream (15 g tube)",
+      "manufacturer": "GlaxoSmithKline",
+      "used_for": "Skin inflammation",
+      "requires_prescription": true,
+      "overview": "Betnovate cream contains betamethasone, a steroid used to reduce redness, swelling and itching in skin conditions such as eczema. Use only as prescribed by a doctor.",
+      "usage_safety": "Use only as prescribed by a doctor\nFor external use only\nApply a thin layer, do not use on the face unless advised\nDo not use for a long time without advice\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 26,
+    "fields": {
+      "name": "Burnol Cream 20 g",
+      "generic_name": "Antiseptic Burn Relief",
+      "price": "75.00",
+      "image": "medicine/burnol-cream-20-g.jpeg",
+      "in_stock": true,
+      "category": 4,
+      "dosage_form": "Cream (20 g tube)",
+      "manufacturer": "Dr. Morepen Limited",
+      "used_for": "Minor burns",
+      "requires_prescription": false,
+      "overview": "Burnol cream is an antiseptic cream commonly used on minor burns and scalds to soothe the skin and help prevent infection.",
+      "usage_safety": "For external use only\nCool a burn under clean running water first\nDo not use on deep or large burns, see a doctor\nDo not apply on broken blisters\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 27,
+    "fields": {
+      "name": "Concor 5 mg",
+      "generic_name": "Bisoprolol",
+      "price": "250.00",
+      "image": "medicine/concor-5-mg.jpg",
+      "in_stock": true,
+      "category": 5,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Merck",
+      "used_for": "Blood pressure",
+      "requires_prescription": true,
+      "overview": "Concor 5 mg contains bisoprolol, a beta blocker used to treat high blood pressure and some heart conditions. Use only as prescribed by a doctor.",
+      "usage_safety": "Use only as prescribed by a doctor\nUsually taken once a day in the morning\nDo not stop suddenly without advice\nTell your doctor about asthma or slow heartbeat\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 28,
+    "fields": {
+      "name": "Atova 10 mg",
+      "generic_name": "Atorvastatin",
+      "price": "200.00",
+      "image": "medicine/atova-10-mg.jpeg",
+      "in_stock": true,
+      "category": 5,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Cholesterol",
+      "requires_prescription": true,
+      "overview": "Atova 10 mg contains atorvastatin and is used to lower high cholesterol and reduce the risk of heart disease. Use only as prescribed by a doctor.",
+      "usage_safety": "Use only as prescribed by a doctor\nUsually taken once a day at the same time\nFollow a healthy diet while taking it\nReport unexplained muscle pain to your doctor\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 29,
+    "fields": {
+      "name": "Ceevit 250 mg",
+      "generic_name": "Vitamin C",
+      "price": "20.00",
+      "image": "medicine/ceevit-250-mg.webp",
+      "in_stock": true,
+      "category": 6,
+      "dosage_form": "Chewable Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Immunity support",
+      "requires_prescription": false,
+      "overview": "Ceevit contains vitamin C (ascorbic acid) and is commonly used to support the immune system and prevent vitamin C deficiency.",
+      "usage_safety": "Chew the tablet well before swallowing\nDo not exceed the recommended dose\nTake after food if it upsets your stomach\nKeep out of reach of children\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 30,
+    "fields": {
+      "name": "Serlift 50 mg",
+      "generic_name": "Sertraline",
+      "price": "160.00",
+      "image": "medicine/serlift-50-mg.webp",
+      "in_stock": true,
+      "category": 7,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Square Pharmaceuticals",
+      "used_for": "Depression and anxiety",
+      "requires_prescription": true,
+      "overview": "Serlift 50 mg contains sertraline and is used to treat depression, anxiety and related conditions. Use only as prescribed by a doctor.",
+      "usage_safety": "Use only as prescribed by a doctor\nUsually taken once a day at the same time\nIt may take a few weeks to feel the full effect\nDo not stop suddenly without advice\nStore in a cool, dry place",
+      "delivery_info": "Same-day delivery available in selected areas"
+    }
+  }
+]
