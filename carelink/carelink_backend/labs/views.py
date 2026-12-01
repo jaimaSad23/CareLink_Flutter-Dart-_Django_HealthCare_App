@@ -29,7 +29,7 @@ def offerings():
 
 
 def bookings(patient):
-    return LabBooking.objects.filter(patient=patient).select_related('slot__offering__test','slot__offering__center').annotate(_report_count=Exists(LabReport.objects.filter(booking_id=OuterRef('pk'))))
+    return LabBooking.objects.filter(patient=patient).select_related('slot__offering__test','slot__offering__center','batch_payment').annotate(_report_count=Exists(LabReport.objects.filter(booking_id=OuterRef('pk'))))
 
 
 class CatalogueView(PatientView):
@@ -56,7 +56,7 @@ class BookingView(PatientView):
     def get(self, request):
         rows = list(bookings(request.user))
         payments = {p.source_reference:p for p in Payment.objects.filter(patient=request.user,source=Payment.Source.LAB,source_reference__in=[str(b.pk) for b in rows])}
-        return Response([booking_data(b,payments.get(str(b.pk))) for b in rows])
+        return Response([booking_data(b, b.batch_payment or payments.get(str(b.pk))) for b in rows])
 
     def post(self, request):
         try:
@@ -81,6 +81,8 @@ class BookingView(PatientView):
                 if previous:
                     if previous.patient_id!=patient.pk or previous.source!=Payment.Source.LAB:
                         return Response({'detail':'Checkout reference is already in use.'},status=409)
+                    if not previous.source_reference.isdigit():
+                        return Response({'detail':'Checkout reference belongs to a cart checkout.'},status=409)
                     b = bookings(patient).filter(pk=previous.source_reference).first()
                     if not b or b.slot_id!=slot_id or b.collection_method!=method or b.address!=address or previous.amount!=selection.expected_amount or previous.method!=selection.method or previous.wallet_provider!=selection.wallet_provider:
                         return Response({'detail':'Checkout reference belongs to a different request.'},status=409)

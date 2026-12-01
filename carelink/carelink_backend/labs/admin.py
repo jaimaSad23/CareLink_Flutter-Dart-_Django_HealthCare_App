@@ -41,7 +41,7 @@ class BookingAdmin(admin.ModelAdmin):
     list_display = ('id','patient','test_name','center_name','visit_time','collection_method','fee','status')
     list_filter = ('status','collection_method','slot__offering__center')
     search_fields = ('patient__username','slot__offering__test__name','slot__offering__center__name')
-    readonly_fields = ('patient','slot','collection_method','address','fee','status','created_at')
+    readonly_fields = ('patient','slot','collection_method','address','fee','status','created_at','batch_payment','cart_item_reference')
     actions = ('approve','decline','collect','cancel')
     list_select_related = ('patient','slot__offering__test','slot__offering__center')
 

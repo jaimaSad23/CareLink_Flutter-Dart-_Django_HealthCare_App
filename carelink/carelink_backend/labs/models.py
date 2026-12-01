@@ -78,6 +78,8 @@ class LabBooking(models.Model):
     fee = models.DecimalField(max_digits=12, decimal_places=2)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
+    batch_payment = models.ForeignKey('payments.Payment', null=True, blank=True, on_delete=models.PROTECT, related_name='lab_bookings')
+    cart_item_reference = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ['-created_at']
@@ -96,3 +98,18 @@ class LabReport(models.Model):
 
     def __str__(self):
         return f'Report for booking #{self.booking_id}'
+
+
+class LabCartItem(models.Model):
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='lab_cart_items')
+    slot = models.ForeignKey(LabSlot, on_delete=models.CASCADE, related_name='cart_items')
+    collection_method = models.CharField(max_length=10, choices=[('center', 'Visit center'), ('home', 'Home collection')])
+    address = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        constraints = [models.UniqueConstraint(fields=['patient', 'slot'], name='lab_unique_cart_slot')]
+
+    def __str__(self):
+        return f'Lab cart item #{self.pk}'

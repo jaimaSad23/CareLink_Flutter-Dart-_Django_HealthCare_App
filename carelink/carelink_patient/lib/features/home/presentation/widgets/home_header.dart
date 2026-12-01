@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
+import '../../../cart/presentation/widgets/cart_icon.dart';
 
-/// The header and patient profile are display-only in the current demo.
+/// Shared cart entry point; profile and notifications remain display-only.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
@@ -36,10 +37,7 @@ class HomeHeader extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      _HeaderIcon(
-        icon: Icons.shopping_cart_outlined,
-        showBadge: cartItemCount > 0,
-      ),
+      const CartIcon(width: 34),
       const SizedBox(width: 10),
       _HeaderIcon(
         icon: Icons.notifications_none_rounded,

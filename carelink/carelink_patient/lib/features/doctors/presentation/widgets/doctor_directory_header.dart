@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
+import '../../../cart/presentation/widgets/cart_icon.dart';
 
 class DoctorDirectoryHeader extends StatelessWidget {
   const DoctorDirectoryHeader({super.key, required this.onUnavailableFeature});
@@ -31,29 +32,12 @@ class DoctorDirectoryHeader extends StatelessWidget {
           const SizedBox(width: 5),
 
           // Cart
-          _headerAction(Icons.shopping_cart_outlined, 'Cart'),
+          const CartIcon(size: 23, width: 34),
 
           const SizedBox(width: 4),
 
           // Notifications
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              _headerAction(Icons.notifications_none_rounded, 'Notifications'),
-              Positioned(
-                top: 4,
-                right: 4,
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF05D48),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _headerAction(Icons.notifications_none_rounded, 'Notifications'),
 
           const SizedBox(width: 7),
 

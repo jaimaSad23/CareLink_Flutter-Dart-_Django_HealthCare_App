@@ -1,11 +1,12 @@
 // shopping_header.dart
 // The top bar of the Shopping page: logo + cart + notification + profile picture.
-// All buttons here are DUMMY (they only show a small message).
+// Cart opens the shared cart; notifications remain a placeholder.
 
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
 import '../utils/helpers.dart';
+import '../../../cart/presentation/widgets/cart_icon.dart';
 
 class ShoppingHeader extends StatelessWidget {
   const ShoppingHeader({super.key});
@@ -28,11 +29,7 @@ class ShoppingHeader extends StatelessWidget {
             ),
           ),
           // Badge = the small red dot on the icon
-          IconButton(
-            icon: const Icon(Icons.shopping_cart_outlined, color: navy),
-            onPressed: () =>
-                showDummyMessage(context, 'Cart page will be connected later'),
-          ),
+          const CartIcon(),
           IconButton(
             icon: const Icon(Icons.notifications_none, color: navy),
             onPressed: () => showDummyMessage(
