@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/medication_feature_theme.dart';
+import '../../../labs/presentation/pages/lab_results_page.dart';
 import '../../../my_medication/presentation/pages/my_medication_page.dart';
 import '../../../upload_prescription/presentation/pages/upload_prescription_page.dart';
 import '../../../../core/theme/carelink_colors.dart';
 
-/// Two working medication shortcuts and a display-only test-results card.
+/// Medication and lab-results shortcuts.
 class HomeQuickActions extends StatelessWidget {
   const HomeQuickActions({super.key});
 
@@ -34,6 +35,7 @@ class HomeQuickActions extends StatelessWidget {
           child: _ActionCard(
             icon: Icons.science_outlined,
             label: 'View Test\nResults',
+            destination: LabResultsPage(),
           ),
         ),
       ],
@@ -59,7 +61,9 @@ class _ActionCard extends StatelessWidget {
         : () {
             Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(
-                builder: (_) => MedicationFeatureTheme(child: destination!),
+                builder: (_) => destination is LabResultsPage
+                    ? destination!
+                    : MedicationFeatureTheme(child: destination!),
               ),
             );
           },

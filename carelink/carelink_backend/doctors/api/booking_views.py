@@ -21,6 +21,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ..models import Appointment, DoctorSlot
+from payments.models import Payment
+from payments.services import parse_selection, create_payment, payment_receipt
 
 
 WEEKDAYS = (
@@ -129,6 +131,19 @@ class DoctorWeeklySlotsView(APIView):
         return Response(records)
 
 
+def _appointment_response(appointment, payment, *, replay=False):
+    return Response({
+        "appointment_id": appointment.pk,
+        "patient_id": appointment.patient_id,
+        "doctor_id": appointment.doctor_id,
+        "slot_id": appointment.slot_id,
+        "status": appointment.status,
+        "created_at": appointment.created_at.isoformat(),
+        "patient_card": {**appointment.patient_card, "status": appointment.status},
+        **payment_receipt(payment),
+    }, status=status.HTTP_200_OK if replay else status.HTTP_201_CREATED)
+
+
 class AppointmentConfirmView(APIView):
     """POST /api/appointments/confirm/ -> saved patient_card receipt.
 
@@ -170,12 +185,36 @@ class AppointmentConfirmView(APIView):
             return Response({"patient_note": "Use at most 1000 characters."}, status=400)
 
         try:
+            selection = parse_selection(request.data)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+        try:
             with transaction.atomic():
                 slot = (
                     DoctorSlot.objects.select_for_update()
                     .select_related("doctor")
                     .get(pk=slot_id)
                 )
+                # Retries after a lost response return the original appointment,
+                # rather than booking the slot or creating payment twice.
+                previous = Payment.objects.filter(checkout_id=selection.checkout_id).first()
+                if previous is not None:
+                    if (previous.patient_id != patient.pk or previous.source != Payment.Source.DOCTOR
+                            or previous.method != selection.method
+                            or previous.wallet_provider != selection.wallet_provider
+                            or previous.amount != selection.expected_amount):
+                        return Response({"detail": "Checkout reference already used."}, status=409)
+                    prior = Appointment.objects.filter(pk=previous.source_reference, patient=patient,
+                                                       slot=slot, patient_note=note).first()
+                    if prior is None:
+                        return Response({"detail": "Checkout reference already used."}, status=409)
+                    return _appointment_response(prior, previous, replay=True)
+
+                if slot.doctor.consultation_fee != selection.expected_amount:
+                    return Response({"detail": "The consultation fee has changed. Refresh the doctor page and try again."}, status=409)
+                if slot.doctor.consultation_fee < 0:
+                    return Response({"detail": "The consultation fee is invalid."}, status=400)
                 if not slot.doctor.is_active:
                     return Response({"detail": "This doctor is unavailable."}, status=400)
                 if slot.day_of_week not in WEEKDAYS:
@@ -204,6 +243,10 @@ class AppointmentConfirmView(APIView):
                     patient_note=note,
                     status="pending",
                 )
+                payment = create_payment(
+                    selection=selection, patient=patient, source=Payment.Source.DOCTOR,
+                    reference=appointment.pk, amount=slot.doctor.consultation_fee,
+                )
                 patient_name = (
                     patient.get_full_name().strip()
                     or patient.get_username()
@@ -227,6 +270,7 @@ class AppointmentConfirmView(APIView):
                     "patient_note": note,
                     "status": "pending",
                     "created_at": appointment.created_at.isoformat(),
+                    **payment_receipt(payment),
                 }
                 appointment.patient_card = patient_card
                 appointment.save(update_fields=["patient_card"])
@@ -238,14 +282,6 @@ class AppointmentConfirmView(APIView):
         except DoctorSlot.DoesNotExist:
             return Response({"detail": "Selected weekly slot does not exist."}, status=404)
         except IntegrityError:
-            return Response({"detail": "This weekly slot is already booked."}, status=409)
+            return Response({"detail": "This slot or checkout reference is already used. Retry the same checkout or refresh the doctor page."}, status=409)
 
-        return Response({
-            "appointment_id": appointment.pk,
-            "patient_id": patient.pk,
-            "doctor_id": appointment.doctor_id,
-            "slot_id": appointment.slot_id,
-            "status": appointment.status,
-            "created_at": appointment.created_at.isoformat(),
-            "patient_card": patient_card,
-        }, status=status.HTTP_201_CREATED)
+        return _appointment_response(appointment, payment)

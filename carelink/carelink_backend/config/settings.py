@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'ai_assistant',
     'medication',
     'payments',
+    'labs',
 
     "corsheaders",
 ]

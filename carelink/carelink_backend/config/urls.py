@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/doctors/', include('doctors.urls')),
     path('api/appointments/confirm/', AppointmentConfirmView.as_view(),
          name='appointment-confirm'),
+    path('api/labs/', include('labs.urls')),
 ]
 # Development only: serve medicine images from local media/.
 if settings.DEBUG:

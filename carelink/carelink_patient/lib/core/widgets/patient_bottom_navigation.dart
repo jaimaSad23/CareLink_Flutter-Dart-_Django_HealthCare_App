@@ -53,6 +53,8 @@ class PatientBottomNavigation extends StatelessWidget {
                       } else if (item.$2 == 'Medicines') {
                         Navigator.of(context)
                             .pushReplacementNamed('/medicines');
+                      } else if (item.$2 == 'Labs') {
+                        Navigator.of(context).pushReplacementNamed('/labs');
                       } else if (item.$2 == 'AI Assistant') {
                         Navigator.of(context)
                             .pushReplacementNamed('/ai-assistant');
