@@ -16,6 +16,8 @@ import '../../domain/category_model.dart';
 import '../../domain/filter_options.dart';
 import '../../domain/medicine_model.dart';
 import '../../data/medicine_api_service.dart';
+import '../../../cart/data/medicine_cart_service.dart';
+import '../../../../core/network/medication_api_client.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../utils/category_icons.dart';
 import '../utils/helpers.dart';
@@ -47,6 +49,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
       const FilterOptions(); // what the user chose in the Filter sheet
   bool showAll = false; // false -> only the first 6 medicines, true -> all medicines ("View All")
   int _requestId = 0;
+  int? _addingMedicineId;
   bool isLoading = true; // true -> show the loading circle
   String errorMessage = ''; // not empty -> show the error text
 
@@ -143,6 +146,45 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
         builder: (context) => MedicineDetailsPage(medicineId: medicine.id),
       ),
     );
+  }
+
+  // Shopping cards add one unit; the details page allows a custom quantity.
+  Future<void> _addToCart(MedicineModel medicine) async {
+    if (_addingMedicineId != null || !medicine.inStock) return;
+    setState(() {
+      _addingMedicineId = medicine.id;
+    });
+    try {
+      await MedicineCartService.add(medicine.id, 1);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('1 x ${medicine.name} added to cart')),
+        );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not add medicine. Check your cart and try again.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _addingMedicineId = null;
+        });
+      }
+    }
   }
 
   // ===================== SCREEN =====================
@@ -380,10 +422,10 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
         return MedicineCard(
           medicine: medicine,
           onTap: () => openDetails(medicine),
-          onAddToCart: () => showDummyMessage(
-            context,
-            '${medicine.name} added to cart (dummy)',
-          ),
+          isAddingToCart: _addingMedicineId == medicine.id,
+          onAddToCart: _addingMedicineId == null
+              ? () => _addToCart(medicine)
+              : null,
         );
       }, childCount: shownMedicines.length),
     );

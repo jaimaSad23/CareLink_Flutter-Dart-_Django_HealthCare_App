@@ -6,7 +6,9 @@ import '../widgets/payment_summary.dart';
 
 /// Source features supply the checkout details and server confirmation callback.
 class PaymentPage<T> extends StatefulWidget {
-  const PaymentPage({super.key, required this.details, required this.onConfirm});
+  const PaymentPage({super.key, required this.details, required this.onConfirm,
+    this.confirmLabel = 'Confirm Booking'});
+  final String confirmLabel;
   final PaymentDetails details;
   final Future<T> Function(PaymentSelection) onConfirm;
 
@@ -118,7 +120,7 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
             child: busy ? const SizedBox(width: 22, height: 22,
               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
               : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Flexible(child: Text('Confirm Booking · ৳ ${widget.details.amount.toStringAsFixed(2)}',
+                Flexible(child: Text('${widget.confirmLabel} · ৳ ${widget.details.amount.toStringAsFixed(2)}',
                   textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
                 const SizedBox(width: 8), const Icon(Icons.arrow_forward_rounded, size: 20),
               ]),

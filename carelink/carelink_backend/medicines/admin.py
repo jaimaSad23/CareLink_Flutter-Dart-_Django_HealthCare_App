@@ -9,3 +9,18 @@ from .models import Category, Medicine
 
 admin.site.register(Category)
 admin.site.register(Medicine)
+
+from .models import MedicineCartItem, MedicineOrder
+
+@admin.register(MedicineOrder)
+class MedicineOrderAdmin(admin.ModelAdmin):
+    list_display = ('id', 'patient', 'total', 'created_at')
+    readonly_fields = tuple(field.name for field in MedicineOrder._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+admin.site.register(MedicineCartItem)

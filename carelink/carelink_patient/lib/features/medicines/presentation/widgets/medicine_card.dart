@@ -4,7 +4,7 @@
 //
 // The card does not know what happens on tap. The page gives it two functions:
 //   onTap       -> open the details page
-//   onAddToCart -> (dummy for now)
+//   onAddToCart -> add one unit through the shopping page
 
 import 'package:flutter/material.dart';
 
@@ -16,13 +16,15 @@ import 'medicine_image.dart';
 class MedicineCard extends StatelessWidget {
   final MedicineModel medicine;
   final VoidCallback onTap;
-  final VoidCallback onAddToCart;
+  final VoidCallback? onAddToCart;
+  final bool isAddingToCart;
 
   const MedicineCard({
     super.key,
     required this.medicine,
     required this.onTap,
     required this.onAddToCart,
+    this.isAddingToCart = false,
   });
 
   @override
@@ -86,9 +88,9 @@ class MedicineCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              // Small "Add to Cart" button. onTap: null makes it grey and not clickable (out of stock).
+              // Disable the action while a cart request is pending or stock is unavailable.
               InkWell(
-                onTap: medicine.inStock ? onAddToCart : null,
+                onTap: medicine.inStock && !isAddingToCart ? onAddToCart : null,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: double.infinity,
@@ -110,7 +112,11 @@ class MedicineCard extends StatelessWidget {
                           ),
                         const SizedBox(width: 3),
                         Text(
-                          medicine.inStock ? 'Add to Cart' : 'Out of Stock',
+                          isAddingToCart
+                              ? 'Adding...'
+                              : medicine.inStock
+                              ? 'Add to Cart'
+                              : 'Out of Stock',
                           style: TextStyle(
                             fontSize: 11,
                             color: medicine.inStock ? green : muted,

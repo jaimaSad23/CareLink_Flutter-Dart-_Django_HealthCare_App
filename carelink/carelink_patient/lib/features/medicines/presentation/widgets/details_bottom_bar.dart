@@ -1,7 +1,7 @@
 // details_bottom_bar.dart
 // The fixed bar at the bottom of the Details page:
 // total price on the left, [Add to Cart] and [Buy Now] buttons on the right.
-// Both buttons are DUMMY for now (the page decides what they do).
+// The page supplies the medicine cart callbacks.
 
 import 'package:flutter/material.dart';
 

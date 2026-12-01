@@ -2,7 +2,7 @@
 models.py  ->  DATABASE TABLES.
 Each class below becomes one table in PostgreSQL. Each variable becomes one column.
 
-We need only 2 tables:
+Catalogue tables:
     1. Category  (Pain Relief, Cough and Cold, Vitamins ...)
     2. Medicine  (Napa 500 mg, Augmentin 625 mg ...)
 """
@@ -44,3 +44,7 @@ class Medicine(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# Register cart and demo order models with the medicines app.
+from .cart_models import MedicineCartItem, MedicineOrder  # noqa: E402,F401

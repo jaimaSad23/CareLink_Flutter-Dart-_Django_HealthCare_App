@@ -5,11 +5,13 @@
 //   1. It receives the id of the medicine (from the card that was tapped).
 //   2. It asks the API for the full details of that medicine.
 //   3. It shows picture, price, tags, quantity, overview, usage & safety, delivery info.
-//   4. The user can change the quantity. Add to Cart / Buy Now are DUMMY buttons.
+//   4. The user can change the quantity. Add to Cart / Buy Now connect to the medicine cart.
 
 import 'package:flutter/material.dart';
 
 import '../../domain/medicine_model.dart';
+import '../../../cart/data/medicine_cart_service.dart';
+import '../../../cart/presentation/pages/medicine_cart_page.dart';
 import '../../data/medicine_api_service.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../utils/helpers.dart';
@@ -35,6 +37,7 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
   MedicineModel? medicine; // "?" means: empty (null) until the API answers
   int quantity = 1;
   bool isLoading = true;
+  bool _addingToCart = false;
   String errorMessage = '';
 
   // Runs one time when the page opens
@@ -69,6 +72,37 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
       isLoading = true;
     });
     loadMedicine();
+  }
+
+  Future<void> _addToCart(MedicineModel item, {bool openCart = false}) async {
+    if (_addingToCart || !item.inStock) return;
+    final selectedQuantity = quantity;
+    setState(() {
+      _addingToCart = true;
+    });
+    try {
+      await MedicineCartService.add(item.id, selectedQuantity);
+      if (!mounted) return;
+      if (openCart) {
+        await Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const MedicineCartPage()));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$selectedQuantity x ${item.name} added to cart'),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted)
+        setState(() {
+          _addingToCart = false;
+        });
+    }
   }
 
   // ===================== SCREEN =====================
@@ -118,14 +152,9 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
               totalPrice: item.price * quantity,
               medicineName: item.name,
               quantity: quantity,
-              inStock: item.inStock,
-              // DUMMY buttons
-              onAddToCart: () => showDummyMessage(
-                context,
-                '$quantity x ${item.name} added to cart (dummy)',
-              ),
-              onBuyNow: () =>
-                  showDummyMessage(context, 'Checkout will be connected later'),
+              inStock: item.inStock && !_addingToCart,
+              onAddToCart: () => _addToCart(item),
+              onBuyNow: () => _addToCart(item, openCart: true),
             ),
     );
   }
