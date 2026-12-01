@@ -4,6 +4,8 @@ import '../../../doctors/domain/doctor.dart';
 import '../../../doctors/domain/doctor_slot.dart';
 import '../../data/appointment_booking_service.dart';
 import '../../domain/appointment_receipt.dart';
+import '../../../payments/domain/payment_details.dart';
+import '../../../payments/presentation/pages/payment_page.dart';
 
 Future<AppointmentReceipt?> showAppointmentConfirmationDialog({
   required BuildContext context,
@@ -39,13 +41,34 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
 
   Future<void> confirm() async {
     if (busy) return;
-    setState(() { busy = true; errorMessage = null; });
+    setState(() {
+      busy = true;
+      errorMessage = null;
+    });
     try {
-      final receipt = await AppointmentBookingService.book(
-        slotId: widget.slot.id,
-        patientNote: note.text,
+      final patientNote = note.text;
+      final receipt = await Navigator.of(context).push<AppointmentReceipt>(
+        MaterialPageRoute(
+          builder: (_) => PaymentPage<AppointmentReceipt>(
+            details: PaymentDetails(
+              title: widget.doctor.fullName,
+              subtitle:
+                  '${widget.doctor.specialty}\n${widget.slot.dayOfWeek} · $timeLabel\n'
+                  '${widget.slot.consultationType == 'video' ? 'Video Call' : 'Physical Visit'}',
+              amount: widget.doctor.consultationFee,
+              amountLabel: 'Consultation Fee',
+              payLaterTitle: 'Pay at Consultation',
+              payLaterSubtitle: 'Arrange payment with the clinic or doctor.',
+            ),
+            onConfirm: (selection) => AppointmentBookingService.book(
+              slotId: widget.slot.id,
+              patientNote: patientNote,
+              payment: selection,
+            ),
+          ),
+        ),
       );
-      if (mounted) Navigator.of(context).pop(receipt);
+      if (mounted && receipt != null) Navigator.of(context).pop(receipt);
     } catch (error) {
       if (mounted) setState(() => errorMessage = error.toString());
     } finally {
@@ -62,10 +85,20 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
 
   Widget detail(String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: Row(children: [
-      SizedBox(width: 88, child: Text(label, style: const TextStyle(color: Colors.black54))),
-      Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
-    ]),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 88,
+          child: Text(label, style: const TextStyle(color: Colors.black54)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
   );
 
   @override
@@ -73,39 +106,66 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     title: const Text('Confirm Consultation', style: TextStyle(color: navy)),
     content: SingleChildScrollView(
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        detail('Doctor', widget.doctor.fullName),
-        detail('Day', widget.slot.dayOfWeek),
-        detail('Time', timeLabel),
-        detail('Mode', widget.slot.consultationType == 'video' ? 'Video Call' : 'Physical Visit'),
-        detail('Fee', '৳ ${widget.doctor.consultationFee.toStringAsFixed(0)}'),
-        const SizedBox(height: 10),
-        TextField(
-          controller: note,
-          maxLines: 3,
-          maxLength: 1000,
-          enabled: !busy,
-          decoration: const InputDecoration(
-            labelText: 'Patient note (optional)',
-            border: OutlineInputBorder(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          detail('Doctor', widget.doctor.fullName),
+          detail('Day', widget.slot.dayOfWeek),
+          detail('Time', timeLabel),
+          detail(
+            'Mode',
+            widget.slot.consultationType == 'video'
+                ? 'Video Call'
+                : 'Physical Visit',
           ),
-        ),
-        const Text('This creates a pending appointment request.',
-          style: TextStyle(fontSize: 12, color: Colors.black54)),
-        if (errorMessage != null) ...[
-          const SizedBox(height: 12),
-          Text(errorMessage!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+          detail(
+            'Fee',
+            '৳ ${widget.doctor.consultationFee.toStringAsFixed(2)}',
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: note,
+            maxLines: 3,
+            maxLength: 1000,
+            enabled: !busy,
+            decoration: const InputDecoration(
+              labelText: 'Patient note (optional)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const Text(
+            'Review your payment method on the next page. Your appointment will remain pending doctor approval.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+          if (errorMessage != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              errorMessage!,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ],
         ],
-      ]),
+      ),
     ),
     actions: [
-      TextButton(onPressed: busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(
+        onPressed: busy ? null : () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: green),
         onPressed: busy ? null : confirm,
         child: busy
-            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-            : const Text('Confirm Request'),
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : const Text('Proceed to Payment'),
       ),
     ],
   );

@@ -19,6 +19,10 @@ class AppointmentReceipt {
     required this.patientNote,
     required this.status,
     required this.createdAt,
+    this.paymentId = '',
+    this.paymentMethod = '',
+    this.paymentStatus = '',
+    this.walletProvider = '',
   });
 
   final int appointmentId, patientId, doctorId, slotId;
@@ -26,17 +30,17 @@ class AppointmentReceipt {
   final String dayOfWeek, appointmentDate, appointmentTimestamp, time;
   final String mode, fee, patientNote, status, createdAt;
 
+  final String paymentId, paymentMethod, paymentStatus, walletProvider;
+
   factory AppointmentReceipt.fromJson(Map<String, dynamic> response) {
     final dynamic value = response['patient_card'];
-    final card = value is Map
-        ? Map<String, dynamic>.from(value)
-        : response;
+    final card = value is Map ? Map<String, dynamic>.from(value) : response;
     int id(String key) {
       final v = card[key] ?? response[key];
       return v is num ? v.toInt() : int.tryParse(v?.toString() ?? '') ?? 0;
     }
-    String text(String key) =>
-        (card[key] ?? response[key])?.toString() ?? '';
+
+    String text(String key) => (card[key] ?? response[key])?.toString() ?? '';
     return AppointmentReceipt(
       appointmentId: id('appointment_id'),
       patientId: id('patient_id'),
@@ -55,6 +59,10 @@ class AppointmentReceipt {
       patientNote: text('patient_note'),
       status: text('status'),
       createdAt: text('created_at'),
+      paymentId: text('payment_id'),
+      paymentMethod: text('payment_method'),
+      paymentStatus: text('payment_status'),
+      walletProvider: text('wallet_provider'),
     );
   }
 }
