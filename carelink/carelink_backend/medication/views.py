@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 # ==================================================
 class PrescriptionAnalyzeThrottle(UserRateThrottle):
     scope = "prescription_analyze"
-    rate = "10/hour"  # fixed demo patient; no global DRF settings changes
+    rate = "10/hour"  # fixed patient; no global DRF settings changes
 
 
 def error_response(detail, code, http_status):

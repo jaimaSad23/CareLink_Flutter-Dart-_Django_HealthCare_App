@@ -55,9 +55,7 @@ class HomeSectionHeading extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 4),
-      if (onViewAll == null)
-        const Text('View All  →', style: TextStyle(color: muted, fontSize: 11))
-      else
+      if (onViewAll != null)
         TextButton(
           onPressed: onViewAll,
           style: TextButton.styleFrom(
@@ -71,26 +69,28 @@ class HomeSectionHeading extends StatelessWidget {
 }
 
 class HomeAppointmentSection extends StatelessWidget {
-  const HomeAppointmentSection({super.key});
+  const HomeAppointmentSection({super.key, required this.onBook});
+
+  final VoidCallback onBook;
 
   @override
-  Widget build(BuildContext context) => const HomeCard(
+  Widget build(BuildContext context) => HomeCard(
     child: Column(
       children: [
-        HomeSectionHeading(
+        const HomeSectionHeading(
           icon: Icons.event_available_outlined,
-          title: 'Upcoming Appointment',
+          title: 'Appointments',
         ),
-        Divider(color: cardBorder),
-        SizedBox(height: 10),
-        CircleAvatar(
+        const Divider(color: cardBorder),
+        const SizedBox(height: 10),
+        const CircleAvatar(
           radius: 33,
           backgroundColor: mint,
           child: Icon(Icons.event_note_rounded, size: 34, color: green),
         ),
-        SizedBox(height: 12),
-        Text(
-          'No Upcoming Appointments',
+        const SizedBox(height: 12),
+        const Text(
+          'Schedule Your Appointment',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: navy,
@@ -98,21 +98,20 @@ class HomeAppointmentSection extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        SizedBox(height: 5),
-        Text(
-          'You don’t have any appointments scheduled yet.',
+        const SizedBox(height: 5),
+        const Text(
+          'Choose a doctor consultation or a lab test.',
           textAlign: TextAlign.center,
           style: TextStyle(color: muted, fontSize: 12),
         ),
-        SizedBox(height: 4),
-        Text(
-          'Sample appointment preview',
-          style: TextStyle(color: muted, fontSize: 10),
-        ),
-        SizedBox(height: 12),
-        _DisplayPill(
-          label: 'Book an Appointment',
-          icon: Icons.event_available_outlined,
+        const SizedBox(height: 12),
+        InkWell(
+          borderRadius: BorderRadius.circular(30),
+          onTap: onBook,
+          child: const _DisplayPill(
+            label: 'Book an Appointment',
+            icon: Icons.event_available_outlined,
+          ),
         ),
       ],
     ),

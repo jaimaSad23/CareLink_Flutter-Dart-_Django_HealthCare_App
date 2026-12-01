@@ -13,12 +13,28 @@ class CartIcon extends StatefulWidget {
   State<CartIcon> createState() => _CartIconState();
 }
 
-class _CartIconState extends State<CartIcon> {
+class _CartIconState extends State<CartIcon> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  void _refresh() {
     LabCartService.refreshBadge();
     MedicineCartService.refreshBadge();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
@@ -29,9 +45,10 @@ class _CartIconState extends State<CartIcon> {
       tooltip: 'Cart',
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(),
-      onPressed: () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const CartPage())),
+      onPressed: () async {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartPage()));
+        if (mounted) _refresh();
+      },
       icon: ListenableBuilder(
         listenable: Listenable.merge([
           LabCartService.count,

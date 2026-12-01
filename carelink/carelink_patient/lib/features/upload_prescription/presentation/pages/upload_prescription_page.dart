@@ -282,7 +282,7 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const Text('Demo only: use sample prescriptions, not private records. Images are sent to Gemini; reviewed text is saved to Supabase. Verify all details with a clinician or pharmacist.', style: TextStyle(color: muted, fontSize: 12)),
+            const Text('Do not upload private prescriptions on a shared installation. Images are sent to Gemini; reviewed text is saved to Supabase. Verify all details with a clinician or pharmacist.', style: TextStyle(color: muted, fontSize: 12)),
             const SizedBox(height: 10),
             _buildHeroCard(),
             if (_errorMessage != null) ...[const SizedBox(height: 12), _buildError()],

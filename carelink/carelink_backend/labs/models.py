@@ -47,7 +47,36 @@ class LabOffering(models.Model):
         return f'{self.test} — {self.center}'
 
 
+class LabWeeklySlot(models.Model):
+    class Weekday(models.IntegerChoices):
+        MONDAY = 1, 'Monday'
+        TUESDAY = 2, 'Tuesday'
+        WEDNESDAY = 3, 'Wednesday'
+        THURSDAY = 4, 'Thursday'
+        FRIDAY = 5, 'Friday'
+        SATURDAY = 6, 'Saturday'
+        SUNDAY = 7, 'Sunday'
+
+    offering = models.ForeignKey(LabOffering, on_delete=models.PROTECT, related_name='weekly_slots')
+    day_of_week = models.PositiveSmallIntegerField(choices=Weekday.choices)
+    start_time = models.TimeField(help_text='Bangladesh local time (UTC+06:00).')
+    capacity = models.PositiveIntegerField(default=1)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['day_of_week', 'start_time']
+        constraints = [
+            models.UniqueConstraint(fields=['offering', 'day_of_week', 'start_time'], name='lab_unique_weekly_slot'),
+            models.CheckConstraint(condition=models.Q(day_of_week__gte=1, day_of_week__lte=7), name='lab_valid_weekday'),
+            models.CheckConstraint(condition=models.Q(capacity__gte=1), name='lab_weekly_positive_capacity'),
+        ]
+
+    def __str__(self):
+        return f'{self.offering} — {self.get_day_of_week_display()} {self.start_time:%H:%M}'
+
+
 class LabSlot(models.Model):
+    """A concrete dated occurrence; retained for carts, bookings and reports."""
     offering = models.ForeignKey(LabOffering, on_delete=models.PROTECT, related_name='slots')
     starts_at = models.DateTimeField()
     capacity = models.PositiveIntegerField(default=1)
@@ -113,3 +142,12 @@ class LabCartItem(models.Model):
 
     def __str__(self):
         return f'Lab cart item #{self.pk}'
+
+
+class PatientNotificationRead(models.Model):
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    event_key = models.CharField(max_length=120)
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['patient', 'event_key'], name='unique_patient_notification_read')]

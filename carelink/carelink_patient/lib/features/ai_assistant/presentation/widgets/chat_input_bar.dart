@@ -73,7 +73,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  'Use sample images only. Sending shares the image with Gemini.',
+                  'Do not share private images on a shared installation. Images are processed by Gemini.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: muted, fontSize: 12),
                 ),

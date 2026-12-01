@@ -16,7 +16,7 @@ class MedicineOrderSuccessPage extends StatelessWidget {
       child: ListView(padding: const EdgeInsets.all(20), children: [
         const Icon(Icons.check_circle_outline, size: 72, color: green),
         const SizedBox(height: 12),
-        const Text('Demo Order Recorded', textAlign: TextAlign.center,
+        const Text('Order Request Submitted', textAlign: TextAlign.center,
           style: TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         MedicineCartPanel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -26,10 +26,10 @@ class MedicineOrderSuccessPage extends StatelessWidget {
             child: Text('${item.name} × ${item.quantity} · ${formatPrice(item.lineCents / 100)}')),
           const Divider(),
           Text('Total: ${formatPrice(receipt.total)}', style: const TextStyle(color: green, fontWeight: FontWeight.bold)),
-          Text('Demo address: ${receipt.address}'),
+          Text('Delivery address: ${receipt.address}'),
           const SizedBox(height: 8),
-          Text(receipt.paymentStatus == 'test_recorded' ? 'Test payment recorded. No funds collected.' : 'Payment due (demo). No funds collected.'),
-          const Text('This is a prototype order record. No medicine delivery is arranged.'),
+          Text(receipt.paymentStatus == 'test_recorded' ? 'Payment method recorded. Payment due.' : 'Payment due. No funds collected.'),
+          const Text('Your order request is recorded. Delivery is not yet confirmed.'),
         ])),
         const SizedBox(height: 16),
         FilledButton(onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/medicines', (_) => false),

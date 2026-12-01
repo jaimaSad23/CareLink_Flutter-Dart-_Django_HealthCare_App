@@ -18,7 +18,7 @@ class MedicineImage extends StatelessWidget {
   });
 
   // The green box with an icon
-  Widget buildPlaceholder() {
+  Widget buildFallback() {
     return const Center(child: Icon(Icons.medication, size: 48, color: green));
   }
 
@@ -29,15 +29,15 @@ class MedicineImage extends StatelessWidget {
       child: Container(
         color: Colors.white,
         child: imageUrl.isEmpty
-            ? buildPlaceholder()
+            ? buildFallback()
             : Image.network(
                 imageUrl,
                 width: double.infinity,
                 height: double.infinity,
                 fit: fit,
-                // if the picture cannot load, show the placeholder instead of crashing
+                // Show a fallback image if loading fails.
                 errorBuilder: (context, error, stackTrace) =>
-                    buildPlaceholder(),
+                    buildFallback(),
               ),
       ),
     );

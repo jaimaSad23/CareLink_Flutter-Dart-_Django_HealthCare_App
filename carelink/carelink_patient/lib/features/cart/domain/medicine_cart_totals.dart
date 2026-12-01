@@ -1,6 +1,6 @@
 import 'medicine_cart_item.dart';
 
-/// Demo delivery and promotion rules adapted from the standalone cart.
+/// Delivery and promotion rules for medicine orders.
 /// The backend independently checks every amount at checkout.
 class MedicineCartTotals {
   MedicineCartTotals(List<MedicineCartItem> items, String promoCode)

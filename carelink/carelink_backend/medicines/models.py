@@ -46,5 +46,5 @@ class Medicine(models.Model):
         return self.name
 
 
-# Register cart and demo order models with the medicines app.
+# Register cart and order models with the medicines app.
 from .cart_models import MedicineCartItem, MedicineOrder  # noqa: E402,F401

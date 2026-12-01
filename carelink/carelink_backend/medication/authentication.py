@@ -10,7 +10,7 @@ class PatientUnavailable(APIException):
 
 
 class FixedPatientAuthentication(BaseAuthentication):
-    """Local demonstration only, consistent with the existing AI assistant."""
+    """Development-only patient authentication; disabled outside DEBUG."""
     def authenticate(self, request):
         if not settings.DEBUG:
             raise PermissionDenied("Fixed-patient medication is for local development only.")

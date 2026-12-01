@@ -97,7 +97,7 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
             decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(12)),
             child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(Icons.info_outline, color: green, size: 20), SizedBox(width: 8),
-              Expanded(child: Text('Test checkout: no money is charged and no payment credentials are required.',
+              Expanded(child: Text('Your preferred payment method will be recorded. Online payment is not collected in this app.',
                 style: TextStyle(color: navy, fontSize: 13, height: 1.4))),
             ]),
           ),
@@ -110,7 +110,7 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
       bottomNavigationBar: SafeArea(top: false, child: Container(color: Colors.white,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(method == 'pay_later' ? 'No payment collected now.' : 'Test checkout · No charge',
+          Text(method == 'pay_later' ? 'No payment collected now.' : 'Payment due · method recorded',
             style: const TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center),
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: FilledButton(

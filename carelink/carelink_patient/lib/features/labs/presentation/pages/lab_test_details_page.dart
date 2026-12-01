@@ -26,7 +26,7 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
   Future<List<LabSlot>>? slotsFuture;
   LabOffering? offering;
   LabSlot? selectedSlot;
-  DateTime? selectedDate;
+  int? selectedWeekday;
   String collectionMethod = 'center';
   final addressController = TextEditingController();
   bool isAdding = false;
@@ -43,22 +43,24 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
   }
 
   void selectOffering(LabOffering option) {
+    if (isAdding) return;
     setState(() {
       offering = option;
       selectedSlot = null;
-      selectedDate = null;
+      selectedWeekday = null;
       collectionMethod = 'center';
       slotsFuture = LabApiService.slots(option.id);
     });
   }
 
   void reload() {
+    if (isAdding) return;
     setState(() {
       offeringFuture = LabApiService.offerings(widget.test.id);
       offering = null;
       slotsFuture = null;
       selectedSlot = null;
-      selectedDate = null;
+      selectedWeekday = null;
       collectionMethod = 'center';
     });
   }
@@ -79,7 +81,8 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
     setState(() => isAdding = true);
     try {
       await LabCartService.add(
-        slotId: slot.id,
+        weeklySlotId: slot.id,
+        expectedStartsAt: slot.startsAt,
         method: collectionMethod,
         address: collectionMethod == 'home' ? addressController.text.trim() : '',
       );
@@ -89,9 +92,15 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
       );
       Navigator.of(context).pop();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+        setState(() {
+          slotsFuture = LabApiService.slots(currentOffering.id);
+          selectedSlot = null;
+          selectedWeekday = null;
+        });
+      }
     } finally {
       if (mounted) setState(() => isAdding = false);
     }
@@ -130,21 +139,30 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
                 else
                   LabSlotPicker(
                     slotsFuture: slotsFuture,
-                    selectedDate: selectedDate,
+                    selectedWeekday: selectedWeekday,
                     selectedSlot: selectedSlot,
                     onRetry: () => selectOffering(offering!),
-                    onDateSelected: (date) => setState(() {
-                      selectedDate = date;
-                      selectedSlot = null;
-                    }),
-                    onSlotSelected: (slot) => setState(() => selectedSlot = slot),
+                    onWeekdaySelected: (day) {
+                      if (isAdding) return;
+                      setState(() {
+                        selectedWeekday = day;
+                        selectedSlot = null;
+                      });
+                    },
+                    onSlotSelected: (slot) {
+                      if (isAdding) return;
+                      setState(() => selectedSlot = slot);
+                    },
                   ),
                 const LabHeading('Collection Method', Icons.home_work_outlined),
                 LabCollectionSelector(
                   collectionMethod: collectionMethod,
                   offering: offering,
                   addressController: addressController,
-                  onChanged: (method) => setState(() => collectionMethod = method),
+                  onChanged: (method) {
+                    if (isAdding) return;
+                    setState(() => collectionMethod = method);
+                  },
                 ),
                 const LabHeading('Preparation', Icons.description_outlined),
                 LabPreparationCard(test: widget.test),

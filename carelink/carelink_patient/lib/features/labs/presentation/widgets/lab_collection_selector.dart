@@ -80,7 +80,7 @@ class LabCollectionSelector extends StatelessWidget {
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Collection address',
-                hintText: 'Use a sample address in this project',
+                hintText: 'Enter your collection address',
               ),
             ),
         ],

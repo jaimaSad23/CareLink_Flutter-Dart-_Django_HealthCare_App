@@ -25,14 +25,14 @@ class DoctorAvatar extends StatelessWidget {
                     debugPrint('CareLink doctor photo failed for ID ${doctor.id}: $error');
                     return true;
                   }());
-                  return _placeholderAvatar();
+                  return _fallbackAvatar();
                 },
               )
-            : _placeholderAvatar(),
+            : _fallbackAvatar(),
       ),
     );
   }
-  Widget _placeholderAvatar() {
+  Widget _fallbackAvatar() {
     return const Icon(Icons.person_rounded, color: Color(0xFF7DBBAA), size: 54);
   }
 }

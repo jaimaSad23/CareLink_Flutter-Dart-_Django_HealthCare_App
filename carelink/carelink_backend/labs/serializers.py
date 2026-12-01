@@ -1,9 +1,5 @@
-from django.utils import timezone
-from datetime import timedelta, timezone as tz
 from .models import LabBooking
-
-DHAKA = tz(timedelta(hours=6))
-ACTIVE = ('pending','confirmed','processing','completed')
+from .scheduling import DHAKA, ACTIVE
 
 
 def center_data(c):
@@ -21,8 +17,9 @@ def offering_data(o):
             'home_collection':o.home_collection,'home_fee':str(o.home_fee)}
 
 
-def slot_data(s):
-    return {'id':s.pk,'starts_at':s.starts_at.astimezone(DHAKA).isoformat()}
+def slot_data(weekly, starts_at):
+    return {'weekly_slot_id':weekly.pk, 'day_of_week':weekly.day_of_week,
+            'start_time':weekly.start_time.isoformat(), 'starts_at':starts_at.isoformat()}
 
 
 def booking_data(b, payment=None):

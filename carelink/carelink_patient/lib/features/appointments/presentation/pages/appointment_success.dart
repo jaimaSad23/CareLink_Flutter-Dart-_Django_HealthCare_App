@@ -114,7 +114,7 @@ class AppointmentSuccessPage extends StatelessWidget {
                     line(
                       'Payment Status',
                       receipt.paymentStatus == 'test_recorded'
-                          ? 'Test recorded — no charge'
+                          ? 'Payment method recorded — payment due'
                           : 'Payment due',
                     ),
                     line('Amount Collected', '৳ 0.00'),

@@ -2,7 +2,7 @@ from pathlib import PurePath
 from django import forms
 from django.contrib import admin, messages
 from django.db import transaction
-from .models import LabTest, DiagnosticCenter, LabOffering, LabSlot, LabBooking, LabReport
+from .models import LabTest, DiagnosticCenter, LabOffering, LabSlot, LabWeeklySlot, LabBooking, LabReport
 
 
 @admin.register(LabTest)
@@ -27,6 +27,14 @@ class OfferingAdmin(admin.ModelAdmin):
     search_fields = ('test__name','center__name')
 
 
+@admin.register(LabWeeklySlot)
+class WeeklySlotAdmin(admin.ModelAdmin):
+    list_display = ('offering', 'day_of_week', 'start_time', 'capacity', 'active')
+    list_filter = ('offering__center', 'day_of_week', 'active')
+    autocomplete_fields = ('offering',)
+    search_fields = ('offering__test__name', 'offering__center__name')
+
+
 @admin.register(LabSlot)
 class SlotAdmin(admin.ModelAdmin):
     list_display = ('offering','starts_at','capacity','active')
@@ -34,6 +42,13 @@ class SlotAdmin(admin.ModelAdmin):
     autocomplete_fields = ('offering',)
     date_hierarchy = 'starts_at'
     search_fields = ('offering__test__name','offering__center__name')
+    readonly_fields = ('offering', 'starts_at')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(LabBooking)
@@ -72,7 +87,7 @@ class BookingAdmin(admin.ModelAdmin):
 
 
 class ReportForm(forms.ModelForm):
-    upload = forms.FileField(required=False,help_text='Upload a PDF (maximum 5 MB). Use sample reports in development.')
+    upload = forms.FileField(required=False,help_text='Upload the patient report as a PDF (maximum 5 MB).')
 
     class Meta:
         model = LabReport

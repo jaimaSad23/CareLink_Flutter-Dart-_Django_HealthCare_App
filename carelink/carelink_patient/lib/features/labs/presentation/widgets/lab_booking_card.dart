@@ -57,7 +57,7 @@ class LabBookingCard extends StatelessWidget {
                 ),
                 Text(labMoney(booking.fee), style: const TextStyle(color: green, fontWeight: FontWeight.w600)),
                 if (booking.isSample)
-                  const Text('Sample booking', style: TextStyle(color: muted, fontSize: 12)),
+                  const Text('Center confirmation required', style: TextStyle(color: muted, fontSize: 12)),
               ],
             ),
             if (booking.paymentStatus != null)
@@ -65,7 +65,7 @@ class LabBookingCard extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   booking.paymentStatus == 'test_recorded'
-                      ? 'Test checkout recorded; no funds collected.'
+                      ? 'Payment method recorded; payment due.'
                       : 'Payment due.',
                   style: const TextStyle(color: muted, fontSize: 12),
                 ),

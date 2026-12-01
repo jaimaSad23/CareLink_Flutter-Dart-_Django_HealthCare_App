@@ -25,7 +25,7 @@ class MedicineCartSummary extends StatelessWidget {
       if (totals.discount > 0) line('Promo discount', -totals.discount),
       const Divider(),
       line('Total Payable', totals.total, bold: true),
-      Text(totals.deliveryCents == 0 ? 'Free demo delivery' : 'Free demo delivery on orders of ৳ 500 or more',
+      Text(totals.deliveryCents == 0 ? 'Free delivery' : 'Free delivery on orders of ৳ 500 or more',
         style: const TextStyle(color: muted, fontSize: 12)),
     ]),
   );

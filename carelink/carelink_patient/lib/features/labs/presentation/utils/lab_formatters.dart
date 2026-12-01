@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../domain/lab_models.dart';
-
 String labMoney(double value) => '৳ ${value.toStringAsFixed(2)}';
 
 String labDate(BuildContext context, DateTime utc) => MaterialLocalizations.of(context)
@@ -13,4 +11,6 @@ String labTime(BuildContext context, DateTime utc) => MaterialLocalizations.of(c
 String labWhen(BuildContext context, DateTime utc) =>
     '${labDate(context, utc)} · ${labTime(context, utc)} (BD time)';
 
-DateTime labSlotDate(LabSlot slot) => DateTime.utc(slot.dhaka.year, slot.dhaka.month, slot.dhaka.day);
+String labWeekday(int day) => const [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+][day - 1];

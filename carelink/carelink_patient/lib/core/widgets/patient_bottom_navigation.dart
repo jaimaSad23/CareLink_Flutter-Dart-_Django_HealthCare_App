@@ -7,10 +7,8 @@ class PatientBottomNavigation extends StatelessWidget {
   const PatientBottomNavigation({
     super.key,
     required this.selectedTab,
-    required this.onUnavailableFeature,
   });
   final String selectedTab;
-  final ValueChanged<String> onUnavailableFeature;
 
   @override
   Widget build(BuildContext context) {
@@ -58,8 +56,6 @@ class PatientBottomNavigation extends StatelessWidget {
                       } else if (item.$2 == 'AI Assistant') {
                         Navigator.of(context)
                             .pushReplacementNamed('/ai-assistant');
-                      } else {
-                        onUnavailableFeature(item.$2);
                       }
                     },
                     child: Column(

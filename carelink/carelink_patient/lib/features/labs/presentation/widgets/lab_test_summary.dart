@@ -91,7 +91,7 @@ class LabTestSummary extends StatelessWidget {
                   label: Text('Report timing: ask center'),
                 ),
               if (isSample)
-                const Chip(label: Text('Sample catalogue')),
+                const Chip(label: Text('Center confirmation required')),
             ],
           ),
           if (test.description.isNotEmpty)

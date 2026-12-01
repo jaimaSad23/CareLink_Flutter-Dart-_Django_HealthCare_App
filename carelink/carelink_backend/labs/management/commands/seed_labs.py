@@ -1,12 +1,9 @@
-from datetime import datetime, time, timedelta, timezone as tz
+from datetime import time
 from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.utils import timezone
-from labs.models import LabTest, DiagnosticCenter, LabOffering, LabSlot
-
-DHAKA = tz(timedelta(hours=6))
-# Catalogue names, categories and prices transcribed from the supplied prototype.
+from labs.models import LabTest, DiagnosticCenter, LabOffering, LabWeeklySlot
+# Initial catalogue and estimated fees; confirm with each center before use.
 TESTS = [
     ('cbc','Complete Blood Count (CBC)','Blood Tests','Blood Sample',500),
     ('glucose','Blood Glucose (Fasting)','Diabetes','Blood Sample',300),
@@ -28,19 +25,17 @@ CENTERS = [
 
 
 class Command(BaseCommand):
-    help = 'Seed sample prototype lab catalogue and upcoming demonstration slots. Does not overwrite existing records.'
+    help = 'Initialize the lab catalogue and proposed appointment slots. Existing records are preserved; center confirmation is required.'
 
     @transaction.atomic
     def handle(self, *args, **options):
-        self.stdout.write('Preparing sample lab catalogue...')
-        now = timezone.now().astimezone(DHAKA)
-        dates = [now.date()+timedelta(days=d) for d in range(1,15)]
+        self.stdout.write('Preparing lab catalogue...')
         centers = []
         for code,name,address in CENTERS:
             center,_ = DiagnosticCenter.objects.get_or_create(code=code,defaults={'name':name,'address':address,'is_sample':True})
             if center.is_sample and center.active:
                 centers.append(center)
-        self.stdout.write(f'{len(centers)} sample centers ready.')
+        self.stdout.write(f'{len(centers)} centers ready.')
         pending_slots = []
         for code,name,category,sample,fee in TESTS:
             defaults = {'name':name,'category':category,'sample_type':sample,
@@ -53,19 +48,21 @@ class Command(BaseCommand):
                 offering,_ = LabOffering.objects.get_or_create(test=test,center=center,defaults={'fee':Decimal(fee),'home_collection':sample=='Blood Sample','home_fee':Decimal('0')})
                 if not offering.active or not test.active:
                     continue
-                # Same demo times for each sample offering; not actual center availability.
-                for day in dates:
+                # Do not add times to an already configured weekly schedule.
+                if offering.weekly_slots.exists():
+                    continue
+                # Proposed appointment times require confirmation from the center.
+                for weekday in range(1, 8):
                     for hour,minute in [(9,0),(10,30),(13,0),(16,0)]:
-                        pending_slots.append(LabSlot(
-                            offering=offering,
-                            starts_at=datetime.combine(day,time(hour,minute),tzinfo=DHAKA),
-                            capacity=4,
+                        pending_slots.append(LabWeeklySlot(
+                            offering=offering, day_of_week=weekday,
+                            start_time=time(hour,minute), capacity=4,
                         ))
             self.stdout.write(f'Prepared: {name}')
         total = len(pending_slots)
-        self.stdout.write(f'Seeding {total} candidate slots in batches...')
+        self.stdout.write(f'Seeding {total} candidate weekly slots in batches...')
         for start in range(0, total, 500):
             batch = pending_slots[start:start+500]
-            LabSlot.objects.bulk_create(batch, batch_size=500, ignore_conflicts=True)
+            LabWeeklySlot.objects.bulk_create(batch, batch_size=500, ignore_conflicts=True)
             self.stdout.write(f'Processed {min(start+500,total)}/{total} slots.')
-        self.stdout.write(self.style.SUCCESS(f'Sample catalogue ready: {len(TESTS)} test definitions, {len(centers)} sample centers; {total} candidate slots processed (existing slots skipped). Existing bookings and prices preserved.'))
+        self.stdout.write(self.style.SUCCESS(f'Lab catalogue ready: {len(TESTS)} test definitions, {len(centers)} centers; {total} candidate weekly slots processed (existing slots skipped). Existing bookings and prices preserved.'))

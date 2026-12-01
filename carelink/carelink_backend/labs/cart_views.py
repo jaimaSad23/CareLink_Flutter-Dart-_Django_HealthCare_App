@@ -9,6 +9,7 @@ from payments.services import parse_selection, create_payment, payment_receipt
 from .models import LabCartItem, LabSlot, LabBooking, LabOffering
 from .serializers import ACTIVE, booking_data, DHAKA
 from .views import PatientView, bookings
+from .scheduling import resolve_weekly_slot, ScheduleConflict, weekly_for_occurrence, effective_capacity
 
 MAX_ITEMS = 20
 
@@ -31,8 +32,11 @@ def availability(slot, patient, method):
         return 'This test or time slot is no longer available.'
     if method == 'home' and not o.home_collection:
         return 'Home collection is no longer available for this test.'
+    weekly = weekly_for_occurrence(slot)
+    if weekly is None:
+        return 'This weekly time is no longer available.'
     active = LabBooking.objects.filter(slot=slot, status__in=ACTIVE)
-    if active.filter(patient=patient).exists() or active.count() >= slot.capacity:
+    if active.filter(patient=patient).exists() or active.count() >= effective_capacity(slot, weekly):
         return 'This slot is full or already booked by you.'
     return ''
 
@@ -75,13 +79,19 @@ class LabCartView(PatientView):
 
     def post(self, request):
         slot_id = request.data.get('slot_id')
-        if type(slot_id) is not int or slot_id <= 0:
+        weekly_id = request.data.get('weekly_slot_id')
+        if weekly_id is None and (type(slot_id) is not int or slot_id <= 0):
             raise ValidationError('Select a valid time slot.')
+        if weekly_id is not None and slot_id is not None:
+            raise ValidationError('Select only one time slot.')
         method, address = collection(request.data)
         try:
             with transaction.atomic():
                 patient = lock_patient(request.user)
-                slot = LabSlot.objects.select_for_update().filter(pk=slot_id).first()
+                if weekly_id is not None:
+                    slot = resolve_weekly_slot(weekly_id, request.data.get('expected_starts_at'))
+                else:
+                    slot = LabSlot.objects.select_for_update().filter(pk=slot_id).first()
                 if not slot:
                     raise CartConflict('This slot is no longer available.')
                 issue = availability(slot, patient, method)
@@ -92,8 +102,10 @@ class LabCartView(PatientView):
                     raise ValidationError(f'A maximum of {MAX_ITEMS} tests can be added to the lab cart.')
                 LabCartItem.objects.update_or_create(patient=patient, slot=slot, defaults={'collection_method':method, 'address':address})
                 return Response(cart_data(patient), status=201 if old is None else 200)
-        except CartConflict as exc:
+        except (CartConflict, ScheduleConflict) as exc:
             return Response({'detail':str(exc)}, status=409)
+        except IntegrityError:
+            return Response({'detail':'Time slot conflict. Refresh and select a time again.'}, status=409)
 
 
 class LabCartItemView(PatientView):

@@ -1,87 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
-import '../../../cart/presentation/widgets/cart_icon.dart';
-
-/// Shared cart entry point; profile and notifications remain display-only.
-class HomeHeader extends StatelessWidget {
-  const HomeHeader({
-    super.key,
-    this.cartItemCount = 0,
-    this.unreadNotificationCount = 0,
-  });
-
-  final int cartItemCount;
-  final int unreadNotificationCount;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Image.asset(
-            'assets/images/carelink_logo.png',
-            width: 165,
-            height: 48,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Text(
-              'CareLink',
-              style: TextStyle(
-                fontSize: 25,
-                color: navy,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(width: 8),
-      const CartIcon(width: 34),
-      const SizedBox(width: 10),
-      _HeaderIcon(
-        icon: Icons.notifications_none_rounded,
-        showBadge: unreadNotificationCount > 0,
-      ),
-      const SizedBox(width: 10),
-      const CircleAvatar(
-        radius: 17,
-        backgroundColor: mint,
-        child: Icon(Icons.person_rounded, color: green, size: 22),
-      ),
-      const Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
-    ],
-  );
-}
-
-class _HeaderIcon extends StatelessWidget {
-  const _HeaderIcon({required this.icon, required this.showBadge});
-  final IconData icon;
-  final bool showBadge;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Icon(icon, color: navy, size: 26),
-      if (showBadge)
-        Positioned(
-          right: 0,
-          top: 0,
-          child: Container(
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: danger,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
 class HomeGreeting extends StatelessWidget {
-  const HomeGreeting({super.key});
+  const HomeGreeting({super.key, required this.displayName});
+
+  final String displayName;
 
   @override
   Widget build(BuildContext context) {
@@ -106,9 +29,9 @@ class HomeGreeting extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            const Text(
-              'Ayesha Rahman',
-              style: TextStyle(
+            Text(
+              displayName,
+              style: const TextStyle(
                 color: navy,
                 fontSize: 23,
                 fontWeight: FontWeight.w800,

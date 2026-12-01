@@ -1,5 +1,5 @@
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, F, Min, OuterRef, Q
+from django.db.models import Count, Exists, Min, OuterRef, Q
 from django.http import FileResponse
 from django.utils import timezone
 from rest_framework import permissions
@@ -10,8 +10,9 @@ from io import BytesIO
 from medication.authentication import FixedPatientAuthentication
 from payments.models import Payment
 from payments.services import parse_selection, create_payment
-from .models import DiagnosticCenter, LabTest, LabOffering, LabSlot, LabBooking, LabReport
+from .models import DiagnosticCenter, LabTest, LabOffering, LabSlot, LabWeeklySlot, LabBooking, LabReport
 from .serializers import ACTIVE, center_data, test_data, offering_data, slot_data, booking_data
+from .scheduling import next_occurrence, weekly_for_occurrence, effective_capacity
 
 
 class PatientView(APIView):
@@ -48,8 +49,23 @@ class SlotsView(PatientView):
     def get(self, request, offering_id):
         if not offerings().filter(pk=offering_id).exists():
             raise NotFound('Test offering unavailable.')
-        slots = LabSlot.objects.filter(offering_id=offering_id, active=True, starts_at__gt=timezone.now()).annotate(used=Count('bookings',filter=Q(bookings__status__in=ACTIVE))).filter(used__lt=F('capacity')).order_by('starts_at')[:120]
-        return Response([slot_data(s) for s in slots])
+        now = timezone.now()
+        weekly = list(LabWeeklySlot.objects.filter(offering_id=offering_id, active=True))
+        candidates = [(w, next_occurrence(w.day_of_week, w.start_time, now)) for w in weekly]
+        existing = {s.starts_at: s for s in LabSlot.objects.filter(
+            offering_id=offering_id, starts_at__in=[date for _, date in candidates],
+        ).annotate(
+            used=Count('bookings', filter=Q(bookings__status__in=ACTIVE)),
+            mine=Count('bookings', filter=Q(bookings__status__in=ACTIVE, bookings__patient=request.user)),
+        )}
+        result = []
+        for w, date in candidates:
+            occurrence = existing.get(date)
+            if occurrence and (not occurrence.active or occurrence.mine or
+                               occurrence.used >= effective_capacity(occurrence, w)):
+                continue
+            result.append(slot_data(w, date))
+        return Response(result)
 
 
 class BookingView(PatientView):
@@ -95,8 +111,11 @@ class BookingView(PatientView):
                     return Response({'detail':'This offering is no longer available.'},status=409)
                 if method=='home' and not o.home_collection:
                     raise ValidationError('Home collection is not offered for this test.')
+                weekly = weekly_for_occurrence(slot)
+                if weekly is None:
+                    return Response({'detail':'This weekly time is no longer available.'},status=409)
                 active = slot.bookings.filter(status__in=ACTIVE)
-                if active.filter(patient=patient).exists() or active.count()>=slot.capacity:
+                if active.filter(patient=patient).exists() or active.count()>=effective_capacity(slot, weekly):
                     return Response({'detail':'Slot is full or already booked by you.'},status=409)
                 amount = o.fee + (o.home_fee if method=='home' else 0)
                 if amount!=selection.expected_amount:

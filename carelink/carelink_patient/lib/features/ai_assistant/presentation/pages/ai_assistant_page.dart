@@ -12,7 +12,9 @@ import '../widgets/quick_suggestion_chips.dart';
 import 'chat_history_page.dart';
 
 class AIAssistantPage extends StatefulWidget {
-  const AIAssistantPage({super.key});
+  const AIAssistantPage({super.key, this.initialMessage});
+
+  final String? initialMessage;
 
   @override
   State<AIAssistantPage> createState() => _AIAssistantPageState();
@@ -27,6 +29,19 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   String? _failedText;
   File? _failedAttachment;
   int _composerVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialMessage = widget.initialMessage?.trim();
+    if (initialMessage != null && initialMessage.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _send(initialMessage, null);
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -177,7 +192,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
             border: Border.all(color: cardBorder),
           ),
           child: const Text(
-            'AI guidance is not a diagnosis. Verify medicines with a clinician or pharmacist. In an emergency, seek urgent care. Messages and selected images are sent to Gemini; chat text and AI replies are saved in Supabase. Demo only: use sample data, not private health records.',
+            'AI guidance is not a diagnosis. Verify medicines with a clinician or pharmacist. In an emergency, seek urgent care. Messages and selected images are sent to Gemini; chat text and AI replies are saved in Supabase. Do not share private health records on a shared installation.',
             style: TextStyle(color: muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -282,11 +297,6 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
               top: false,
               child: PatientBottomNavigation(
                 selectedTab: 'AI Assistant',
-                onUnavailableFeature: (feature) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('$feature is coming soon.')),
-                  );
-                },
               ),
             ),
     );

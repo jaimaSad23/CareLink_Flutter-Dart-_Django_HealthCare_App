@@ -4,7 +4,7 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../data/doctor_api_service.dart';
 import '../../domain/doctor.dart';
 import '../widgets/doctor_bottom_navigation.dart';
-import '../widgets/doctor_directory_header.dart';
+import '../../../../core/widgets/patient_header.dart';
 import '../widgets/doctor_directory_hero.dart';
 import '../widgets/doctor_list_heading.dart';
 import '../widgets/doctor_results_sliver.dart';
@@ -70,16 +70,6 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
     );
   }
 
-  void showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature will be connected next.'),
-        backgroundColor: green,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   void showSpecialtyPicker() {
     showModalBottomSheet(
       context: context,
@@ -139,11 +129,11 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
                         slivers: [
                           SliverToBoxAdapter(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  DoctorDirectoryHeader(onUnavailableFeature: showComingSoon),
+                                  const PatientHeader(),
                                   const SizedBox(height: 28),
                                   const DoctorDirectoryHero(),
                                   const SizedBox(height: 22),
@@ -185,7 +175,7 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
                     ),
                   ),
                 ),
-                DoctorBottomNavigation(onUnavailableFeature: showComingSoon),
+                const DoctorBottomNavigation(),
               ],
             ),
           ],

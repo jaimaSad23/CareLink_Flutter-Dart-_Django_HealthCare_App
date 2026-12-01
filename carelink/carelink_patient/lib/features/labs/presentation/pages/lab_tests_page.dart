@@ -5,7 +5,7 @@ import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../data/lab_api_service.dart';
 import '../../domain/lab_models.dart';
 import '../utils/lab_filters.dart';
-import '../widgets/lab_header.dart';
+import '../../../../core/widgets/patient_header.dart';
 import '../widgets/lab_hero.dart';
 import '../widgets/lab_search_bar.dart';
 import '../widgets/lab_category_filter.dart';
@@ -75,15 +75,21 @@ class _LabTestsPageState extends State<LabTestsPage> {
           child: CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    LabHeader(onOpenResults: _openResults),
+                    const PatientHeader(),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(onPressed: _openResults,
+                        icon: const Icon(Icons.assignment_outlined),
+                        label: const Text('My tests and reports')),
+                    ),
                     const SizedBox(height: 14),
                     const LabHero(),
                     const SizedBox(height: 14),
                     const Text(
-                      'Prototype catalogue: sample prices and appointment availability, not live center schedules.',
+                      'Fees and appointment availability are subject to confirmation by the diagnostic center.',
                       style: TextStyle(color: muted, fontSize: 12),
                     ),
                     const SizedBox(height: 12),
@@ -156,8 +162,6 @@ class _LabTestsPageState extends State<LabTestsPage> {
       top: false,
       child: PatientBottomNavigation(
         selectedTab: 'Labs',
-        onUnavailableFeature: (name) => ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$name is not available.'))),
       ),
     ),
   );

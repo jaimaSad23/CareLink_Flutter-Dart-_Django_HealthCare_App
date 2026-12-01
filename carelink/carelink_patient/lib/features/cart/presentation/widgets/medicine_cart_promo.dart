@@ -11,7 +11,7 @@ class MedicineCartPromo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MedicineCartPanel(child: Column(
     crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Demo promo code', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+      const Text('Promo code', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
       Wrap(spacing: 8, runSpacing: 4, children: [
         for (final value in ['', 'CARELINK10', 'HEALTH50'])

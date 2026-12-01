@@ -170,9 +170,9 @@ class MedicineCheckoutView(PatientCartView):
             raise CartConflict()
         if any(not item['in_stock'] for item in items):
             raise CartConflict('Remove unavailable medicines before checkout.')
-        # No pharmacist verification workflow exists in this prototype.
+        # Require pharmacist approval before accepting prescription medicines.
         if any(item['requires_prescription'] for item in items):
-            raise ValidationError({'detail': 'Prescription medicines require pharmacist approval; demo checkout is not available for them.'})
+            raise ValidationError({'detail': 'Prescription medicines require pharmacist approval before checkout.'})
         subtotal, delivery, discount, total = totals(items, data['promo_code'])
         try:
             payment = create_payment(selection=selection, patient=patient,

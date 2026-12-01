@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
-import '../../payments/domain/payment_details.dart';
 import '../domain/lab_models.dart';
 
 class LabApiException implements Exception {
@@ -58,22 +57,6 @@ class LabApiService {
   static Future<List<LabSlot>> slots(int id) async {
     final json = await _request('offerings/$id/slots/') as List;
     return json.map((item) => LabSlot.fromJson(item as Map<String, dynamic>)).toList();
-  }
-
-  // Retained for compatibility with the direct booking API.
-  static Future<LabBooking> book({
-    required int slotId,
-    required String method,
-    required String address,
-    required PaymentSelection payment,
-  }) async {
-    final json = await _request('bookings/', body: {
-      'slot_id': slotId,
-      'collection_method': method,
-      'address': address,
-      ...payment.toJson(),
-    }) as Map<String, dynamic>;
-    return LabBooking.fromJson(json);
   }
 
   static Future<List<LabBooking>> bookings() async {

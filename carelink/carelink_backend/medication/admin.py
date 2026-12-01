@@ -1,7 +1,7 @@
 # ==================================================
 # DJANGO ADMIN
 # PURPOSE: Lets us see the PostgreSQL tables in the browser at /admin/.
-#          Used in the faculty demo to prove that data was saved/changed.
+#          Manage patient medication records.
 # ==================================================
 
 from django.contrib import admin

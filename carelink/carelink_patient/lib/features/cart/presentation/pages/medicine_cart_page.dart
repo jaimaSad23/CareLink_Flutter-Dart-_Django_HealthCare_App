@@ -78,11 +78,11 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
       final amount = _totals.total;
       receipt = await Navigator.of(context).push<MedicineOrderReceipt>(MaterialPageRoute(
         builder: (_) => PaymentPage<MedicineOrderReceipt>(
-          confirmLabel: 'Confirm Demo Order',
-          details: PaymentDetails(title: 'Medicine demo checkout',
-            subtitle: '${items.length} different products · No real order or delivery',
-            amount: amount, amountLabel: 'Demo Order Total',
-            payLaterTitle: 'Cash on Delivery (demo)', payLaterSubtitle: 'No money is collected or delivery arranged'),
+          confirmLabel: 'Submit Order',
+          details: PaymentDetails(title: 'Medicine checkout',
+            subtitle: '${items.length} different products · Order request',
+            amount: amount, amountLabel: 'Order Total',
+            payLaterTitle: 'Cash on Delivery', payLaterSubtitle: 'Payment due on delivery, subject to order confirmation'),
           onConfirm: (selection) => MedicineCartService.checkout(items: items,
             address: delivery.address, note: delivery.note, promo: promo, selection: selection),
         ),
@@ -144,8 +144,8 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
         const SizedBox(height: 12), MedicineCartSummary(totals: _totals),
         const SizedBox(height: 12),
         if (_items.any((item) => !item.inStock || item.requiresPrescription))
-          const Text('Remove unavailable or prescription-required items before demo checkout.', style: TextStyle(color: danger)),
-        const Text('Demonstration checkout only. No actual purchase, payment or delivery.', style: TextStyle(color: muted)),
+          const Text('Remove unavailable or prescription-required items before checkout.', style: TextStyle(color: danger)),
+        const Text('Order requests are recorded in CareLink. Fulfilment is subject to confirmation.', style: TextStyle(color: muted)),
       ],
     ]);
   }

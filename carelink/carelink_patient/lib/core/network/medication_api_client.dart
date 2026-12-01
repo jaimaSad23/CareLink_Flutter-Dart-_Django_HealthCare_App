@@ -31,7 +31,7 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  /// The http.Client can be replaced in tests with a fake one.
+  /// The HTTP client can be injected for custom networking.
   final http.Client _httpClient;
 
   ApiClient({http.Client? httpClient}) : _httpClient = httpClient ?? http.Client();

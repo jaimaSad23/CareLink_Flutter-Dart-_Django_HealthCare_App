@@ -20,14 +20,13 @@ import '../../../cart/data/medicine_cart_service.dart';
 import '../../../../core/network/medication_api_client.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../utils/category_icons.dart';
-import '../utils/helpers.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../widgets/category_chip.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/medicine_card.dart';
 import '../widgets/prescription_banner.dart';
 import '../widgets/search_box.dart';
-import '../widgets/shopping_header.dart';
+import '../../../../core/widgets/patient_header.dart';
 import 'medicine_details_page.dart';
 
 class MedicineShoppingPage extends StatefulWidget {
@@ -196,8 +195,6 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
         top: false,
         child: PatientBottomNavigation(
           selectedTab: 'Medicines',
-          onUnavailableFeature: (feature) =>
-              showDummyMessage(context, '$feature will be connected later'),
         ),
       ),
       body: SafeArea(
@@ -226,7 +223,10 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const ShoppingHeader(),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                              child: PatientHeader(),
+                            ),
                             Padding(
                               padding: const EdgeInsets.all(16),
                               child: Column(

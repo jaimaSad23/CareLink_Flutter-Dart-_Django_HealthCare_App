@@ -16,7 +16,7 @@ class Payment(models.Model):
 
     class Status(models.TextChoices):
         UNPAID = 'unpaid', 'Payment due'
-        TEST_RECORDED = 'test_recorded', 'Test checkout recorded — no funds collected'
+        TEST_RECORDED = 'test_recorded', 'Payment method recorded — payment due'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     checkout_id = models.UUIDField(unique=True, editable=False)

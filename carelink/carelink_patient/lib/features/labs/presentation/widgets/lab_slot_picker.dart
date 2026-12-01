@@ -10,18 +10,18 @@ class LabSlotPicker extends StatelessWidget {
   const LabSlotPicker({
     super.key,
     required this.slotsFuture,
-    required this.selectedDate,
+    required this.selectedWeekday,
     required this.selectedSlot,
     required this.onRetry,
-    required this.onDateSelected,
+    required this.onWeekdaySelected,
     required this.onSlotSelected,
   });
 
   final Future<List<LabSlot>>? slotsFuture;
-  final DateTime? selectedDate;
+  final int? selectedWeekday;
   final LabSlot? selectedSlot;
   final VoidCallback onRetry;
-  final ValueChanged<DateTime> onDateSelected;
+  final ValueChanged<int> onWeekdaySelected;
   final ValueChanged<LabSlot> onSlotSelected;
 
   @override
@@ -29,27 +29,28 @@ class LabSlotPicker extends StatelessWidget {
     return FutureBuilder<List<LabSlot>>(
       future: slotsFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done)
+        if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError)
+        }
+        if (snapshot.hasError) {
           return LabError(
             message: snapshot.error.toString(),
             retry: onRetry,
           );
+        }
         final slots = snapshot.data!;
-        if (slots.isEmpty)
+        if (slots.isEmpty) {
           return const LabPanel(
-            child: Text(
-              'No future slots available for this center.',
-            ),
+            child: Text('No available times for this center.'),
           );
-        final days = slots.map(labSlotDate).toSet().toList();
+        }
+        final days = slots.map((slot) => slot.dayOfWeek).toSet().toList()..sort();
         return LabPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Select date (Bangladesh time)',
+                'Select day',
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 6),
@@ -57,33 +58,30 @@ class LabSlotPicker extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final date in days)
+                  for (final day in days)
                     ChoiceChip(
-                      label: Text(
-                        MaterialLocalizations.of(context)
-                            .formatMediumDate(date),
-                      ),
-                      selected: selectedDate == date,
+                      label: Text(labWeekday(day)),
+                      selected: selectedWeekday == day,
                       selectedColor: mint,
-                      onSelected: (_) => onDateSelected(date),
+                      onSelected: (_) => onWeekdaySelected(day),
                     ),
                 ],
               ),
               const SizedBox(height: 12),
               const Text(
-                'Select time',
+                'Select time (Bangladesh time)',
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 6),
-              if (selectedDate == null)
-                const Text('Choose a date to see times.')
+              if (selectedWeekday == null)
+                const Text('Choose a day to see available times.')
               else
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
                     for (final slot in slots.where(
-                      (slot) => labSlotDate(slot) == selectedDate,
+                      (slot) => slot.dayOfWeek == selectedWeekday,
                     ))
                       ChoiceChip(
                         label: Text(labTime(context, slot.startsAt)),

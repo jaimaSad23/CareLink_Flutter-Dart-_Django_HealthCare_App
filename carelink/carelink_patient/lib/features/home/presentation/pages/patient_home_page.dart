@@ -2,20 +2,61 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
-import '../widgets/home_header.dart';
-import '../widgets/home_health_summary.dart';
+import '../../../../core/widgets/patient_header.dart';
+import '../../data/patient_account_service.dart';
+import '../../domain/patient_account.dart';
+import '../../../ai_assistant/presentation/pages/ai_assistant_page.dart';
+import '../widgets/home_patient_overview.dart';
+import 'book_appointment_page.dart';
 import '../widgets/home_quick_actions.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/home_health_tips.dart';
 
-class PatientHomePage extends StatelessWidget {
+class PatientHomePage extends StatefulWidget {
   const PatientHomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    void openAI() =>
-        Navigator.of(context).pushReplacementNamed('/ai-assistant');
+  State<PatientHomePage> createState() => _PatientHomePageState();
+}
 
+class _PatientHomePageState extends State<PatientHomePage> {
+  late Future<PatientAccount> _accountFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _accountFuture = PatientAccountService.fetchAccount();
+  }
+
+  void _reloadAccount() {
+    setState(() {
+      _accountFuture = PatientAccountService.fetchAccount();
+    });
+  }
+
+  void _openAI() {
+    Navigator.of(context).pushReplacementNamed('/ai-assistant');
+  }
+
+  void _askAI(String message) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/ai-assistant'),
+        builder: (_) => AIAssistantPage(initialMessage: message),
+      ),
+    );
+  }
+
+  Future<void> _bookAppointment() async {
+    final route = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const BookAppointmentPage()),
+    );
+    if (!mounted || route == null) return;
+    Navigator.of(context).pushReplacementNamed(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: pageBackground,
       body: SafeArea(
@@ -29,19 +70,20 @@ class PatientHomePage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      const HomeHeader(),
+                      PatientHeader(onProfileUpdated: _reloadAccount),
                       const SizedBox(height: 12),
-                      const HomeGreeting(),
-                      const SizedBox(height: 12),
-                      const HomeHealthSummary(),
+                      HomePatientOverview(
+                        accountFuture: _accountFuture,
+                        onRetry: _reloadAccount,
+                      ),
                       const SizedBox(height: 12),
                       const HomeQuickActions(),
                       const SizedBox(height: 12),
-                      const HomeAppointmentSection(),
+                      HomeAppointmentSection(onBook: _bookAppointment),
                       const SizedBox(height: 12),
                       const HomeReminderSection(),
                       const SizedBox(height: 12),
-                      HomeHealthTips(onOpenAI: openAI),
+                      HomeHealthTips(onOpenAI: _openAI, onAskTip: _askAI),
                     ]),
                   ),
                 ),
@@ -54,10 +96,6 @@ class PatientHomePage extends StatelessWidget {
         top: false,
         child: PatientBottomNavigation(
           selectedTab: 'Home',
-          onUnavailableFeature: (feature) => ScaffoldMessenger.of(context)
-              .showSnackBar(
-                SnackBar(content: Text('$feature will be connected later')),
-              ),
         ),
       ),
     );
