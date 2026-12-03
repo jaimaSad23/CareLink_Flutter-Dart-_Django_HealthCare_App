@@ -104,9 +104,14 @@ class PatientLoginView(PublicAuthView):
         data = serializer.validated_data
         # Preserve existing case-sensitive Django usernames; new registrations are lowercase.
         user = authenticate(request, username=data['username'], password=data['password'])
-        if user is None or not user.is_active or role_for(user) != self.role:
+        if user is None or not user.is_active or (self.role is not None and role_for(user) != self.role):
             raise AuthenticationFailed('Invalid username or password for this account type.')
         return Response(issue_session(user))
+
+
+class LoginView(PatientLoginView):
+    # Determine role only from the authenticated Django account.
+    role = None
 
 
 class AdminLoginView(PatientLoginView):

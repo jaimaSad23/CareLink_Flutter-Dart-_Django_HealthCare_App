@@ -1,8 +1,39 @@
-from django.urls import path
-from .views import AIChatView, ChatHistoryView, ChatSessionsView
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
+from doctors.api.booking_views import AppointmentConfirmView
+from .patient_views import PatientAccountView
+from .notification_views import PatientNotificationsView
+from patients import auth_views, profile_views
 
 urlpatterns = [
-    path('ai-chat/', AIChatView.as_view(), name='ai-chat'),
-    path('ai-chat/history/', ChatHistoryView.as_view(), name='ai-chat-history'),
-    path('ai-chat/sessions/', ChatSessionsView.as_view(), name='ai-chat-sessions'),
+    path('admin/', admin.site.urls),
+    path('api/auth/login/', auth_views.LoginView.as_view()),
+    path('api/patient/profile/photo/', profile_views.ProfilePhotoView.as_view()),
+    path('api/patient/profile/family/', profile_views.FamilyView.as_view()),
+    path('api/patient/profile/family/<int:member_id>/', profile_views.FamilyDetailView.as_view()),
+    path('api/patient/profile/appointments/', profile_views.AppointmentHistoryView.as_view()),
+    path('api/patient/profile/prescriptions/', profile_views.PrescriptionHistoryView.as_view()),
+    path('api/patient/profile/password/', profile_views.PasswordChangeView.as_view()),
+    path('api/auth/register/', auth_views.RegisterView.as_view()),
+    path('api/auth/patient/login/', auth_views.PatientLoginView.as_view()),
+    path('api/auth/admin/login/', auth_views.AdminLoginView.as_view()),
+    path('api/auth/me/', auth_views.SessionView.as_view()),
+    path('api/auth/logout/', auth_views.LogoutView.as_view()),
+    path('api/auth/recover/', auth_views.RecoverView.as_view()),
+    path('api/admin/overview/', auth_views.AdminOverviewView.as_view()),
+    path('api/patient/notifications/', PatientNotificationsView.as_view(), name='patient-notifications'),
+    path('api/patient/me/', PatientAccountView.as_view(), name='patient-account'),
+    path('api/', include('medicines.urls')),
+    path('api/', include('ai_assistant.urls')),
+    path('api/medication/', include('medication.urls')),
+    path('api/doctors/', include('doctors.urls')),
+    path('api/appointments/confirm/', AppointmentConfirmView.as_view(),
+         name='appointment-confirm'),
+    path('api/labs/', include('labs.urls')),
 ]
+# Development only: serve medicine images from local media/.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL + 'medicine/', document_root=settings.MEDIA_ROOT / 'medicine')

@@ -4,8 +4,13 @@ import '../theme/carelink_colors.dart';
 
 /// Shared patient navigation. Home, Doctors, Medicines and AI Assistant share this navigation.
 class PatientBottomNavigation extends StatelessWidget {
-  const PatientBottomNavigation({super.key, required this.selectedTab});
+  const PatientBottomNavigation({
+    super.key,
+    required this.selectedTab,
+    this.showProfile = false,
+  });
   final String selectedTab;
+  final bool showProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +19,7 @@ class PatientBottomNavigation extends StatelessWidget {
       (Icons.medication_outlined, 'Medicines'),
       (Icons.person_search_outlined, 'Doctors'),
       (Icons.science_outlined, 'Labs'),
-      (Icons.smart_toy_outlined, 'AI Assistant'),
+      if (showProfile) (Icons.person_rounded, 'Profile') else (Icons.smart_toy_outlined, 'AI Assistant'),
     ];
 
     return Container(
@@ -41,6 +46,11 @@ class PatientBottomNavigation extends StatelessWidget {
                   child: InkWell(
                     onTap: () {
                       if (item.$2 == selectedTab) return;
+                      if (showProfile) {
+                        final route = const {'Home': '/', 'Medicines': '/medicines', 'Doctors': '/doctors', 'Labs': '/labs'}[item.$2];
+                        if (route != null) Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
+                        return;
+                      }
                       if (item.$2 == 'Home') {
                         Navigator.of(context).pushReplacementNamed('/');
                       } else if (item.$2 == 'Doctors') {

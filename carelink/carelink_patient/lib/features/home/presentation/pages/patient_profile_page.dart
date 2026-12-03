@@ -44,10 +44,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() { _loading = true; _error = null; });
     try {
       final account = await PatientAccountService.fetchAccount();
       if (!mounted) return;
@@ -75,9 +72,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
     final initial = _birthDate ?? now;
     final chosen = await showDatePicker(
       context: context,
-      initialDate: initial.isBefore(first) || initial.isAfter(now)
-          ? now
-          : initial,
+      initialDate: initial.isBefore(first) || initial.isAfter(now) ? now : initial,
       firstDate: first,
       lastDate: now,
       initialDatePickerMode: DatePickerMode.year,
@@ -107,10 +102,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
 
   Future<void> _save() async {
     if (_saving || !_formKey.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
+    setState(() { _saving = true; _error = null; });
     try {
       await PatientAccountService.updateHealth({
         'full_name': _name.text.trim(),
@@ -127,10 +119,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error = error.toString();
-        _saving = false;
-      });
+      setState(() { _error = error.toString(); _saving = false; });
     }
   }
 
@@ -144,18 +133,8 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
         appBar: AppBar(
           backgroundColor: pageBackground,
           foregroundColor: navy,
-          title: const Text(
-            'My Profile',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          actions: [
-            if (widget.showLogout)
-              IconButton(
-                onPressed: _saving ? null : () => signOut(context),
-                tooltip: 'Log out',
-                icon: const Icon(Icons.logout),
-              ),
-          ],
+          title: const Text('Personal Information', style: TextStyle(fontWeight: FontWeight.w700)),
+          actions: [if (widget.showLogout) IconButton(onPressed: _saving ? null : () => signOut(context), tooltip: 'Log out', icon: const Icon(Icons.logout))],
         ),
         body: SafeArea(
           child: Center(
@@ -164,289 +143,80 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : account == null
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(_error ?? 'Could not load profile.'),
-                        ),
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    )
-                  : Form(
-                      key: _formKey,
-                      child: ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          const CircleAvatar(
-                            radius: 34,
-                            backgroundColor: mint,
-                            child: Icon(
-                              Icons.person_rounded,
-                              size: 40,
-                              color: green,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            account.displayName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: navy,
-                              fontSize: 23,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            account.username,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: muted),
-                          ),
-                          const SizedBox(height: 24),
-                          TextFormField(
-                            controller: _name,
-                            enabled: !_saving,
-                            decoration: const InputDecoration(
-                              labelText: 'Full name',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            validator: (v) => (v?.trim().isEmpty ?? true)
-                                ? 'Enter your name.'
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _email,
-                            enabled: !_saving,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Email address',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _phone,
-                            enabled: !_saving,
-                            keyboardType: TextInputType.phone,
-                            decoration: const InputDecoration(
-                              labelText: 'Phone number (+880...)',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            initialValue:
-                                const [
-                                  '',
-                                  'Female',
-                                  'Male',
-                                  'Other',
-                                  'Prefer not to say',
-                                ].contains(_gender)
-                                ? _gender
-                                : '',
-                            decoration: const InputDecoration(
-                              labelText: 'Gender',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            items:
-                                const [
-                                      '',
-                                      'Female',
-                                      'Male',
-                                      'Other',
-                                      'Prefer not to say',
-                                    ]
-                                    .map(
-                                      (v) => DropdownMenuItem(
-                                        value: v,
-                                        child: Text(
-                                          v.isEmpty ? 'Not specified' : v,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                            onChanged: _saving
-                                ? null
-                                : (v) => setState(() => _gender = v ?? ''),
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            initialValue:
-                                const [
-                                  '',
-                                  'A+',
-                                  'A-',
-                                  'B+',
-                                  'B-',
-                                  'AB+',
-                                  'AB-',
-                                  'O+',
-                                  'O-',
-                                  'Unknown',
-                                ].contains(_blood)
-                                ? _blood
-                                : '',
-                            decoration: const InputDecoration(
-                              labelText: 'Blood group',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            items:
-                                const [
-                                      '',
-                                      'A+',
-                                      'A-',
-                                      'B+',
-                                      'B-',
-                                      'AB+',
-                                      'AB-',
-                                      'O+',
-                                      'O-',
-                                      'Unknown',
-                                    ]
-                                    .map(
-                                      (v) => DropdownMenuItem(
-                                        value: v,
-                                        child: Text(
-                                          v.isEmpty ? 'Not specified' : v,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                            onChanged: _saving
-                                ? null
-                                : (v) => setState(() => _blood = v ?? ''),
-                          ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'Health information',
-                            style: TextStyle(
-                              color: navy,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Enter your current measurements and date of birth. Age and BMI are calculated automatically.',
-                            style: TextStyle(color: muted),
-                          ),
-                          const SizedBox(height: 18),
-                          InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Date of birth',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: InkWell(
+                      ? Column(mainAxisSize: MainAxisSize.min, children: [
+                          Padding(padding: const EdgeInsets.all(20), child: Text(_error ?? 'Could not load profile.')),
+                          TextButton(onPressed: _load, child: const Text('Retry')),
+                        ])
+                      : Form(
+                          key: _formKey,
+                          child: ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              const CircleAvatar(radius: 34, backgroundColor: mint,
+                                child: Icon(Icons.person_rounded, size: 40, color: green)),
+                              const SizedBox(height: 12),
+                              Text(account.displayName, textAlign: TextAlign.center,
+                                style: const TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.bold)),
+                              Text(account.username, textAlign: TextAlign.center,
+                                style: const TextStyle(color: muted)),
+                              const SizedBox(height: 24),
+                              TextFormField(controller: _name, enabled: !_saving,
+                                decoration: const InputDecoration(labelText: 'Full name', border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                                validator: (v) => (v?.trim().isEmpty ?? true) ? 'Enter your name.' : null),
+                              const SizedBox(height: 12),
+                              TextFormField(controller: _email, enabled: !_saving, keyboardType: TextInputType.emailAddress,
+                                decoration: const InputDecoration(labelText: 'Email address', border: OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+                              const SizedBox(height: 12),
+                              TextFormField(controller: _phone, enabled: !_saving, keyboardType: TextInputType.phone,
+                                decoration: const InputDecoration(labelText: 'Phone number (+880...)', border: OutlineInputBorder(), filled: true, fillColor: Colors.white)),
+                              const SizedBox(height: 12),
+                              DropdownButtonFormField<String>(initialValue: const ['', 'Female', 'Male', 'Other', 'Prefer not to say'].contains(_gender) ? _gender : '',
+                                decoration: const InputDecoration(labelText: 'Gender', border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                                items: const ['', 'Female', 'Male', 'Other', 'Prefer not to say'].map((v) => DropdownMenuItem(value: v, child: Text(v.isEmpty ? 'Not specified' : v))).toList(),
+                                onChanged: _saving ? null : (v) => setState(() => _gender = v ?? '')),
+                              const SizedBox(height: 12),
+                              DropdownButtonFormField<String>(initialValue: const ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'].contains(_blood) ? _blood : '',
+                                decoration: const InputDecoration(labelText: 'Blood group', border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                                items: const ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'].map((v) => DropdownMenuItem(value: v, child: Text(v.isEmpty ? 'Not specified' : v))).toList(),
+                                onChanged: _saving ? null : (v) => setState(() => _blood = v ?? '')),
+                              const SizedBox(height: 24),
+                              const Text('Health information', style: TextStyle(color: navy, fontSize: 19, fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 6),
+                              const Text('Enter your current measurements and date of birth. Age and BMI are calculated automatically.',
+                                style: TextStyle(color: muted)),
+                              const SizedBox(height: 18),
+                              InputDecorator(
+                                decoration: const InputDecoration(labelText: 'Date of birth', border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                                child: Row(children: [
+                                  Expanded(child: InkWell(
                                     onTap: _saving ? null : _pickDate,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                      ),
-                                      child: Text(
-                                        _birthDate == null
-                                            ? 'Select date'
-                                            : MaterialLocalizations.of(
-                                                context,
-                                              ).formatMediumDate(_birthDate!),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Select date of birth',
-                                  onPressed: _saving ? null : _pickDate,
-                                  icon: const Icon(
-                                    Icons.calendar_today_outlined,
-                                    color: green,
-                                  ),
-                                ),
-                                if (_birthDate != null)
-                                  IconButton(
-                                    tooltip: 'Clear date of birth',
-                                    onPressed: _saving
-                                        ? null
-                                        : () =>
-                                              setState(() => _birthDate = null),
-                                    icon: const Icon(Icons.close),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _height,
-                            enabled: !_saving,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: 'Height',
-                              suffixText: 'cm',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            validator: (value) =>
-                                _validateMeasure(value, 20, 300, 'cm'),
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _weight,
-                            enabled: !_saving,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: 'Weight',
-                              suffixText: 'kg',
-                              border: OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            validator: (value) =>
-                                _validateMeasure(value, 0.5, 700, 'kg'),
-                          ),
-                          const SizedBox(height: 16),
-                          if (_error != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Text(
-                                _error!,
-                                style: const TextStyle(color: danger),
+                                    child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(
+                                      _birthDate == null ? 'Select date' : MaterialLocalizations.of(context).formatMediumDate(_birthDate!))),
+                                  )),
+                                  IconButton(tooltip: 'Select date of birth', onPressed: _saving ? null : _pickDate, icon: const Icon(Icons.calendar_today_outlined, color: green)),
+                                  if (_birthDate != null) IconButton(tooltip: 'Clear date of birth', onPressed: _saving ? null : () => setState(() => _birthDate = null), icon: const Icon(Icons.close)),
+                                ]),
                               ),
-                            ),
-                          FilledButton(
-                            onPressed: _saving ? null : _save,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: green,
-                              minimumSize: const Size.fromHeight(48),
-                            ),
-                            child: Text(_saving ? 'Saving…' : 'Save profile'),
+                              const SizedBox(height: 16),
+                              TextFormField(controller: _height, enabled: !_saving,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: const InputDecoration(labelText: 'Height', suffixText: 'cm', border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                                validator: (value) => _validateMeasure(value, 20, 300, 'cm')),
+                              const SizedBox(height: 16),
+                              TextFormField(controller: _weight, enabled: !_saving,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: const InputDecoration(labelText: 'Weight', suffixText: 'kg', border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
+                                validator: (value) => _validateMeasure(value, 0.5, 700, 'kg')),
+                              const SizedBox(height: 16),
+                              if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: const TextStyle(color: danger))),
+                              FilledButton(
+                                onPressed: _saving ? null : _save,
+                                style: FilledButton.styleFrom(backgroundColor: green, minimumSize: const Size.fromHeight(48)),
+                                child: Text(_saving ? 'Saving…' : 'Save profile'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
             ),
           ),
         ),

@@ -1,8 +1,8 @@
 // The authentication UI follows the four supplied CareLink design references.
+import 'dart:ui' show MaskFilter, BlurStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-
 import '../core/network/api_config.dart';
 import '../core/network/auth_session.dart';
 import '../core/network/auth_actions.dart';
@@ -23,3 +23,4 @@ part 'authentication/admin_home_page.dart';
 const _deep = Color(0xFF005D55);
 const _soft = Color(0xFFE7FAF4);
 final _api = ApiClient();
+

@@ -19,6 +19,7 @@ class PatientHealthProfile(models.Model):
     blood_group = models.CharField(max_length=8, blank=True)
     consent_at = models.DateTimeField(null=True, blank=True)
     recovery_digest = models.CharField(max_length=64, blank=True, editable=False)
+    profile_photo = models.BinaryField(null=True, blank=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     @property
@@ -53,3 +54,18 @@ class ReportDownloadTicket(models.Model):
     session = models.ForeignKey(AccountSession, on_delete=models.CASCADE)
     booking_id = models.PositiveBigIntegerField()
     expires_at = models.DateTimeField(db_index=True)
+
+
+class FamilyMember(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='family_members')
+    full_name = models.CharField(max_length=150)
+    relationship = models.CharField(max_length=40)
+    date_of_birth = models.DateField(null=True, blank=True)
+    height_cm = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('20')), MaxValueValidator(Decimal('300'))])
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.5')), MaxValueValidator(Decimal('700'))])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']

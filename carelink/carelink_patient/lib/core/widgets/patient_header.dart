@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../theme/carelink_colors.dart';
 import 'notification_icon.dart';
 import '../../features/cart/presentation/widgets/cart_icon.dart';
-import '../../features/home/presentation/pages/patient_profile_page.dart';
+import '../../features/home/presentation/pages/patient_profile_hub.dart';
 
 class PatientHeader extends StatelessWidget {
-  const PatientHeader({super.key, this.onProfileUpdated});
+  const PatientHeader({super.key, this.onProfileUpdated, this.onProfilePage = false, this.profilePhoto});
   final VoidCallback? onProfileUpdated;
+  final bool onProfilePage;
+  final ImageProvider? profilePhoto;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -25,14 +27,8 @@ class PatientHeader extends StatelessWidget {
                 height: 48,
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
-                errorBuilder: (_, _, _) => const Text(
-                  'CareLink',
-                  style: TextStyle(
-                    color: navy,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 24,
-                  ),
-                ),
+                errorBuilder: (_, _, _) => const Text('CareLink',
+                  style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 24)),
               ),
             ),
           ),
@@ -43,21 +39,19 @@ class PatientHeader extends StatelessWidget {
           const SizedBox(width: 10),
           InkWell(
             borderRadius: BorderRadius.circular(24),
-            onTap: () async {
-              final updated = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(builder: (_) => const PatientProfilePage()),
+            onTap: onProfilePage ? null : () async {
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const PatientProfileHub()),
               );
-              if (context.mounted && updated == true) onProfileUpdated?.call();
+              if (context.mounted) onProfileUpdated?.call();
             },
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(
-                  radius: 17,
-                  backgroundColor: mint,
-                  child: Icon(Icons.person_rounded, color: green, size: 22),
-                ),
-                Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
+                CircleAvatar(radius: 17, backgroundColor: mint,
+                  foregroundImage: profilePhoto,
+                  child: profilePhoto == null ? const Icon(Icons.person_rounded, color: green, size: 22) : null),
+                const Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
               ],
             ),
           ),
