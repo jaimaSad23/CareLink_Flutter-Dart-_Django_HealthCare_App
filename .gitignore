@@ -12,6 +12,8 @@ venv/
 #VS Code
 .vscode/
 
+staticfiles/ 
+
 #Flutter
 .dart_tool/
 .flutter-plugins
@@ -23,3 +25,5 @@ db.sqlite3
 *.log
 *.zip
 /flutter/
+
+media/prescriptions/
