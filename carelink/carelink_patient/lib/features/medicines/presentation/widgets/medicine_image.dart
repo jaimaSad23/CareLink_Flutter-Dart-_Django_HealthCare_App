@@ -36,8 +36,7 @@ class MedicineImage extends StatelessWidget {
                 height: double.infinity,
                 fit: fit,
                 // Show a fallback image if loading fails.
-                errorBuilder: (context, error, stackTrace) =>
-                    buildFallback(),
+                errorBuilder: (context, error, stackTrace) => buildFallback(),
               ),
       ),
     );

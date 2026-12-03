@@ -51,5 +51,10 @@ class CatalogueMedicine {
   }
 
   /// One-line description, e.g. "Paracetamol · 500 mg · Tablet · Beximco ..."
-  String get details => [generic, strength, dosageForm, company].where((part) => part.isNotEmpty).join(' · ');
+  String get details => [
+    generic,
+    strength,
+    dosageForm,
+    company,
+  ].where((part) => part.isNotEmpty).join(' · ');
 }

@@ -11,11 +11,22 @@ class LabHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 9),
-    child: Row(children: [
-      Icon(icon, color: green, size: 23),
-      const SizedBox(width: 8),
-      Expanded(child: Text(title, style: const TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 18))),
-      if (action != null) action!,
-    ]),
+    child: Row(
+      children: [
+        Icon(icon, color: green, size: 23),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: navy,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+        ),
+        if (action != null) action!,
+      ],
+    ),
   );
 }

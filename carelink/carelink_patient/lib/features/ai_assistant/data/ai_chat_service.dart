@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
+import '../../../core/network/session_http.dart';
+import '../../../core/network/auth_session.dart';
 import '../domain/chat_message.dart';
 
 class AIChatException implements Exception {
@@ -46,7 +48,7 @@ abstract final class AIChatService {
       : null;
 
   static Future<List<ChatSessionSummary>> fetchSessions() async {
-    final response = await http
+    final response = await SessionHttp.shared
         .get(_uri('sessions/'))
         .timeout(const Duration(seconds: 20));
     final data = _decode(response);
@@ -59,7 +61,7 @@ abstract final class AIChatService {
   }
 
   static Future<List<ChatMessage>> fetchHistory(String sessionId) async {
-    final response = await http
+    final response = await SessionHttp.shared
         .get(_uri('history/', {'session_id': sessionId}))
         .timeout(const Duration(seconds: 20));
     final data = _decode(response);
@@ -84,7 +86,7 @@ abstract final class AIChatService {
 
   static Future<void> deleteSession(String sessionId) async {
     _decode(
-      await http
+      await SessionHttp.shared
           .delete(_uri('sessions/', {'session_id': sessionId}))
           .timeout(const Duration(seconds: 20)),
     );
@@ -95,6 +97,7 @@ abstract final class AIChatService {
     File? attachment,
     String? sessionId,
   }) async {
+    final epoch = AuthSession.generation;
     final request = http.MultipartRequest('POST', _uri(''));
     request.headers['Accept'] = 'application/json';
     request.fields['query'] = query;
@@ -108,8 +111,9 @@ abstract final class AIChatService {
       );
     }
     // The backend, not the phone, determines the patient ID.
-    final response = await request
-        .send()
+    AuthSession.check(epoch);
+    final response = await SessionHttp.shared
+        .send(request)
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 90));
     final data = _decode(response);

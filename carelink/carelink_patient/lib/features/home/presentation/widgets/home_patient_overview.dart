@@ -39,8 +39,10 @@ class HomePatientOverview extends StatelessWidget {
               HomeCard(
                 child: Column(
                   children: [
-                    const Text('Could not load patient information.',
-                        style: TextStyle(color: navy)),
+                    const Text(
+                      'Could not load patient information.',
+                      style: TextStyle(color: navy),
+                    ),
                     TextButton(onPressed: onRetry, child: const Text('Retry')),
                   ],
                 ),

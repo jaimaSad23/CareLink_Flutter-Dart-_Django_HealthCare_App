@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
+import '../../../core/network/session_http.dart';
 import '../domain/appointment_receipt.dart';
 import '../../payments/domain/payment_details.dart';
 
@@ -23,7 +24,7 @@ class AppointmentBookingService {
     final uri = Uri.parse('${ApiConfig.baseUrl}/api/appointments/confirm/');
     final http.Response response;
     try {
-      response = await http
+      response = await SessionHttp.shared
           .post(
             uri,
             headers: {

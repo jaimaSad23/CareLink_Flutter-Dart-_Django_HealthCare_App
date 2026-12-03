@@ -29,10 +29,7 @@ class LabOfferingSelector extends StatelessWidget {
         if (snapshot.connectionState != ConnectionState.done)
           return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError)
-          return LabError(
-            message: snapshot.error.toString(),
-            retry: onRetry,
-          );
+          return LabError(message: snapshot.error.toString(), retry: onRetry);
         final options = snapshot.data!;
         if (options.isEmpty)
           return const LabPanel(
@@ -62,8 +59,7 @@ class LabOfferingSelector extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       option.center.name,
@@ -94,8 +90,7 @@ class LabOfferingSelector extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        onPressed: () =>
-                            openCenterMap(context, option.center),
+                        onPressed: () => openCenterMap(context, option.center),
                         tooltip: 'See Map',
                         icon: const Icon(
                           Icons.location_on_outlined,

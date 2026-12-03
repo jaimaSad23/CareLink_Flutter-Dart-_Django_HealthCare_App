@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/doctor.dart';
 
@@ -22,7 +23,9 @@ class DoctorAvatar extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, error, _) {
                   assert(() {
-                    debugPrint('CareLink doctor photo failed for ID ${doctor.id}: $error');
+                    debugPrint(
+                      'CareLink doctor photo failed for ID ${doctor.id}: $error',
+                    );
                     return true;
                   }());
                   return _fallbackAvatar();
@@ -32,6 +35,7 @@ class DoctorAvatar extends StatelessWidget {
       ),
     );
   }
+
   Widget _fallbackAvatar() {
     return const Icon(Icons.person_rounded, color: Color(0xFF7DBBAA), size: 54);
   }

@@ -4,10 +4,7 @@ import '../theme/carelink_colors.dart';
 
 /// Shared patient navigation. Home, Doctors, Medicines and AI Assistant share this navigation.
 class PatientBottomNavigation extends StatelessWidget {
-  const PatientBottomNavigation({
-    super.key,
-    required this.selectedTab,
-  });
+  const PatientBottomNavigation({super.key, required this.selectedTab});
   final String selectedTab;
 
   @override

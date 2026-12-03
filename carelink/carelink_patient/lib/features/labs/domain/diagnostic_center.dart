@@ -6,10 +6,11 @@ class DiagnosticCenter {
   final String address;
   final bool isSample;
 
-  factory DiagnosticCenter.fromJson(Map<String, dynamic> json) => DiagnosticCenter(
-    json['id'] as int,
-    json['name'] as String,
-    json['address'] as String,
-    json['is_sample'] == true,
-  );
+  factory DiagnosticCenter.fromJson(Map<String, dynamic> json) =>
+      DiagnosticCenter(
+        json['id'] as int,
+        json['name'] as String,
+        json['address'] as String,
+        json['is_sample'] == true,
+      );
 }

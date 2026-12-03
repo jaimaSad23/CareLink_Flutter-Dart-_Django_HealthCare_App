@@ -295,9 +295,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
           ? null
           : SafeArea(
               top: false,
-              child: PatientBottomNavigation(
-                selectedTab: 'AI Assistant',
-              ),
+              child: PatientBottomNavigation(selectedTab: 'AI Assistant'),
             ),
     );
   }

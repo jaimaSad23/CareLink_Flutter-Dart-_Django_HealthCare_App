@@ -7,7 +7,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.exceptions import NotFound, ValidationError
 from io import BytesIO
-from medication.authentication import FixedPatientAuthentication
+from patients.authentication import PatientAuthentication, ReportTicketAuthentication, digest
+from patients.models import ReportDownloadTicket
+from datetime import timedelta
+import secrets
 from payments.models import Payment
 from payments.services import parse_selection, create_payment
 from .models import DiagnosticCenter, LabTest, LabOffering, LabSlot, LabWeeklySlot, LabBooking, LabReport
@@ -16,7 +19,7 @@ from .scheduling import next_occurrence, weekly_for_occurrence, effective_capaci
 
 
 class PatientView(APIView):
-    authentication_classes = [FixedPatientAuthentication]
+    authentication_classes = [PatientAuthentication]
     permission_classes = [permissions.IsAuthenticated]
 
     def finalize_response(self, request, response, *args, **kwargs):
@@ -137,7 +140,19 @@ class ReportView(PatientView):
         return Response({'filename':report.filename,'summary':report.summary,'uploaded_at':report.uploaded_at.isoformat()})
 
 
+class ReportDownloadTicketView(PatientView):
+    def post(self, request, booking_id):
+        if not LabReport.objects.filter(booking_id=booking_id, booking__patient=request.user, booking__status='completed').exists():
+            raise NotFound('Report is not available yet.')
+        value = secrets.token_urlsafe(32)
+        ReportDownloadTicket.objects.filter(expires_at__lte=timezone.now()).delete()
+        ReportDownloadTicket.objects.create(token_digest=digest(value), session=request.auth,
+            booking_id=booking_id, expires_at=timezone.now() + timedelta(seconds=60))
+        return Response({'ticket': value})
+
+
 class ReportDownloadView(PatientView):
+    authentication_classes = [PatientAuthentication, ReportTicketAuthentication]
     def get(self, request, booking_id):
         report = LabReport.objects.filter(booking_id=booking_id,booking__patient=request.user,booking__status='completed').first()
         if report is None:
@@ -145,4 +160,5 @@ class ReportDownloadView(PatientView):
         response = FileResponse(BytesIO(bytes(report.pdf)),as_attachment=True,filename=report.filename,content_type='application/pdf')
         response['Cache-Control']='private, no-store'
         response['X-Content-Type-Options']='nosniff'
+        response['Referrer-Policy']='no-referrer'
         return response

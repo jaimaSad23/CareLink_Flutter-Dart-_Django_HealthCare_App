@@ -84,7 +84,9 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
         weeklySlotId: slot.id,
         expectedStartsAt: slot.startsAt,
         method: collectionMethod,
-        address: collectionMethod == 'home' ? addressController.text.trim() : '',
+        address: collectionMethod == 'home'
+            ? addressController.text.trim()
+            : '',
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -113,7 +115,10 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
       appBar: AppBar(
         backgroundColor: pageBackground,
         foregroundColor: navy,
-        title: const Text('Test Details', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Test Details',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         scrolledUnderElevation: 0,
         actions: const [CartIcon()],
       ),
@@ -125,17 +130,29 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               children: [
-                LabTestSummary(test: widget.test, amount: amount, isSample: offering?.center.isSample ?? true),
-                const LabHeading('Choose Diagnostic Center', Icons.local_hospital_outlined),
+                LabTestSummary(
+                  test: widget.test,
+                  amount: amount,
+                  isSample: offering?.center.isSample ?? true,
+                ),
+                const LabHeading(
+                  'Choose Diagnostic Center',
+                  Icons.local_hospital_outlined,
+                ),
                 LabOfferingSelector(
                   offeringFuture: offeringFuture,
                   selectedOffering: offering,
                   onSelect: selectOffering,
                   onRetry: reload,
                 ),
-                const LabHeading('Available Slot', Icons.calendar_month_outlined),
+                const LabHeading(
+                  'Available Slot',
+                  Icons.calendar_month_outlined,
+                ),
                 if (offering == null)
-                  const LabPanel(child: Text('Select a diagnostic center first.'))
+                  const LabPanel(
+                    child: Text('Select a diagnostic center first.'),
+                  )
                 else
                   LabSlotPicker(
                     slotsFuture: slotsFuture,

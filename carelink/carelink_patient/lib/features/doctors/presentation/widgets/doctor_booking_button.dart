@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/doctor.dart';
 
 class DoctorBookingButton extends StatelessWidget {
-  const DoctorBookingButton({super.key, required this.doctor, required this.onPressed});
+  const DoctorBookingButton({
+    super.key,
+    required this.doctor,
+    required this.onPressed,
+  });
   final Doctor doctor;
   final ValueChanged<Doctor> onPressed;
   @override

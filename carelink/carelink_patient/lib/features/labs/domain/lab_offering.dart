@@ -1,7 +1,13 @@
 import 'diagnostic_center.dart';
 
 class LabOffering {
-  const LabOffering(this.id, this.center, this.fee, this.homeCollection, this.homeFee);
+  const LabOffering(
+    this.id,
+    this.center,
+    this.fee,
+    this.homeCollection,
+    this.homeFee,
+  );
 
   final int id;
   final DiagnosticCenter center;

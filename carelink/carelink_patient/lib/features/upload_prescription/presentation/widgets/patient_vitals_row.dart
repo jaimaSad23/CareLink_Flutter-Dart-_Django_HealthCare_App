@@ -54,7 +54,11 @@ class PatientVitalsRow extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       tiles[i].$2,
-                      style: const TextStyle(fontSize: 10, color: muted, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: muted,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -62,7 +66,11 @@ class PatientVitalsRow extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       tiles[i].$3 ?? '—',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, color: navy),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        color: navy,
+                      ),
                     ),
                   ),
                 ],

@@ -193,9 +193,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
       backgroundColor: pageBackground,
       bottomNavigationBar: SafeArea(
         top: false,
-        child: PatientBottomNavigation(
-          selectedTab: 'Medicines',
-        ),
+        child: PatientBottomNavigation(selectedTab: 'Medicines'),
       ),
       body: SafeArea(
         bottom: false,

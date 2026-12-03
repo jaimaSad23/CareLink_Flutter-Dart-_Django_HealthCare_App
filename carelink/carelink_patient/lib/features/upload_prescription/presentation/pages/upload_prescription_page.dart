@@ -71,11 +71,14 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
     } catch (_) {}
   }
 
-  List<ReviewedMedicine> get _selectedMedicines => _reviewedMedicines.where((m) => m.selected).toList();
+  List<ReviewedMedicine> get _selectedMedicines =>
+      _reviewedMedicines.where((m) => m.selected).toList();
 
   /// Save is allowed only if something is ticked and every ticked medicine is reviewed and complete.
   bool get _canSave =>
-      !_isSaving && _selectedMedicines.isNotEmpty && _selectedMedicines.every((m) => m.isReadyToSave);
+      !_isSaving &&
+      _selectedMedicines.isNotEmpty &&
+      _selectedMedicines.every((m) => m.isReadyToSave);
 
   // ==================================================
   // STEP 1: Choose an image
@@ -89,7 +92,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
   /// so they are small enough to upload but still readable.
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final picked = await _imagePicker.pickImage(source: source, maxWidth: 2000, imageQuality: 85);
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 2000,
+        imageQuality: 85,
+      );
       if (picked == null) return; // patient cancelled
       final file = File(picked.path);
       final size = await file.length();
@@ -105,9 +112,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
             : null;
       });
     } catch (error) {
-      _showMessage(source == ImageSource.camera
-          ? 'Camera is not available on this device. Use "Upload Document" instead.'
-          : 'Could not open your photos.');
+      _showMessage(
+        source == ImageSource.camera
+            ? 'Camera is not available on this device. Use "Upload Document" instead.'
+            : 'Could not open your photos.',
+      );
     }
   }
 
@@ -129,7 +138,9 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
       if (!mounted) return;
       setState(() {
         _analysis = analysis;
-        _reviewedMedicines = analysis.medicines.map(ReviewedMedicine.fromExtracted).toList();
+        _reviewedMedicines = analysis.medicines
+            .map(ReviewedMedicine.fromExtracted)
+            .toList();
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);
@@ -143,9 +154,14 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
   // ==================================================
 
   /// Checkbox. A medicine that needs review must be checked in the sheet first.
-  Future<void> _onMedicineTicked(ReviewedMedicine medicine, bool selected) async {
+  Future<void> _onMedicineTicked(
+    ReviewedMedicine medicine,
+    bool selected,
+  ) async {
     if (selected && !medicine.reviewed) {
-      await _openEditSheet(medicine); // the sheet ticks it when "I've checked this" is pressed
+      await _openEditSheet(
+        medicine,
+      ); // the sheet ticks it when "I've checked this" is pressed
       return;
     }
     setState(() => medicine.selected = selected);
@@ -167,7 +183,9 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
     if (!_canSave || _analysis == null) return;
 
     // Check for duplicate medicines already present in the patient's list
-    final existingSet = _existingNames.map((n) => n.trim().toLowerCase()).toSet();
+    final existingSet = _existingNames
+        .map((n) => n.trim().toLowerCase())
+        .toSet();
     final duplicates = _selectedMedicines
         .where((m) => existingSet.contains(m.name.trim().toLowerCase()))
         .map((m) => m.name)
@@ -178,7 +196,9 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text('Duplicate Medicine Entry'),
           content: Text(
             duplicates.length == 1
@@ -204,13 +224,20 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
     if (!mounted) return;
     setState(() => _isSaving = true);
     try {
-      final saved = await _prescriptionApi.confirmMedicines(_analysis!.prescriptionId, _selectedMedicines);
+      final saved = await _prescriptionApi.confirmMedicines(
+        _analysis!.prescriptionId,
+        _selectedMedicines,
+      );
       var remindersOK = true;
       for (final medicine in saved) {
-        if (medicine.reminderEnabled && !await ReminderService.scheduleForMedicine(medicine)) remindersOK = false;
+        if (medicine.reminderEnabled &&
+            !await ReminderService.scheduleForMedicine(medicine))
+          remindersOK = false;
       }
       if (!mounted) return;
-      _showMessage('${saved.length} medicine(s) saved${remindersOK ? '' : '; some phone reminders unavailable'}');
+      _showMessage(
+        '${saved.length} medicine(s) saved${remindersOK ? '' : '; some phone reminders unavailable'}',
+      );
       Navigator.pop(context, true);
     } on ApiException catch (error) {
       _showMessage(error.message);
@@ -227,7 +254,8 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
   /// CALLS: DELETE /api/medication/prescriptions/{id}/
   Future<void> _deletePrescription() async {
     try {
-      if (_analysis != null) await _prescriptionApi.deletePrescription(_analysis!.prescriptionId);
+      if (_analysis != null)
+        await _prescriptionApi.deletePrescription(_analysis!.prescriptionId);
       if (!mounted) return;
       setState(() {
         _image = null;
@@ -252,7 +280,8 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ==================================================
@@ -266,34 +295,60 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
       // SECTION 1: Header
       appBar: AppBar(
         backgroundColor: pageBackground,
-        foregroundColor: navy, scrolledUnderElevation: 0,
+        foregroundColor: navy,
+        scrolledUnderElevation: 0,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: navy),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: navy,
+          ),
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: const Text(
           'Upload Prescription',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: navy),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: navy,
+          ),
         ),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const Text('Do not upload private prescriptions on a shared installation. Images are sent to Gemini; reviewed text is saved to Supabase. Verify all details with a clinician or pharmacist.', style: TextStyle(color: muted, fontSize: 12)),
+            const Text(
+              'Do not upload private prescriptions on a shared installation. Images are sent to Gemini; reviewed text is saved to Supabase. Verify all details with a clinician or pharmacist.',
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
             const SizedBox(height: 10),
             _buildHeroCard(),
-            if (_errorMessage != null) ...[const SizedBox(height: 12), _buildError()],
-            if (_image != null) ...[const SizedBox(height: 16), _buildUploadedFile()],
-            if (_isAnalyzing || _analysis != null) ...[const SizedBox(height: 16), _buildAnalysisStatus()],
-            if (_analysis != null) ...[const SizedBox(height: 16), ..._buildMedicineList()],
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 12),
+              _buildError(),
+            ],
+            if (_image != null) ...[
+              const SizedBox(height: 16),
+              _buildUploadedFile(),
+            ],
+            if (_isAnalyzing || _analysis != null) ...[
+              const SizedBox(height: 16),
+              _buildAnalysisStatus(),
+            ],
+            if (_analysis != null) ...[
+              const SizedBox(height: 16),
+              ..._buildMedicineList(),
+            ],
           ],
         ),
       ),
       // SECTION 6: Save Bar
-      bottomNavigationBar: _analysis != null && _reviewedMedicines.isNotEmpty ? _buildSaveBar() : null,
+      bottomNavigationBar: _analysis != null && _reviewedMedicines.isNotEmpty
+          ? _buildSaveBar()
+          : null,
     );
   }
 
@@ -320,12 +375,20 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                     children: [
                       Text(
                         'Upload Your Prescription',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: navy),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: navy,
+                        ),
                       ),
                       SizedBox(height: 4),
                       Text(
                         'Take a photo or upload a PDF of your prescription for instant AI-powered analysis.',
-                        style: TextStyle(color: muted, fontSize: 12.5, height: 1.3),
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 12.5,
+                          height: 1.3,
+                        ),
                       ),
                     ],
                   ),
@@ -393,12 +456,20 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: navy),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: navy,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(color: muted, fontSize: 10.5, height: 1.15),
+                    style: const TextStyle(
+                      color: muted,
+                      fontSize: 10.5,
+                      height: 1.15,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -409,7 +480,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
             const CircleAvatar(
               radius: 10,
               backgroundColor: green,
-              child: Icon(Icons.chevron_right_rounded, size: 14, color: Colors.white),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 14,
+                color: Colors.white,
+              ),
             ),
           ],
         ),
@@ -422,14 +497,19 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
     final sizeMb = (_imageSizeBytes / (1024 * 1024)).toStringAsFixed(1);
     final analysed = _analysis != null;
     final ext = _image!.path.split('.').last.toUpperCase();
-    final filename = _analysis?.originalFilename ?? _image!.path.split('/').last;
+    final filename =
+        _analysis?.originalFilename ?? _image!.path.split('/').last;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Uploaded File',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: navy),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            color: navy,
+          ),
         ),
         const SizedBox(height: 8),
         Card(
@@ -448,7 +528,12 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.file(_image!, width: 44, height: 44, fit: BoxFit.cover),
+                      child: Image.file(
+                        _image!,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -459,7 +544,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                             filename,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: navy),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: navy,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -484,7 +573,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                           color: const Color(0xFFFEE2E2),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.delete_outline_rounded, color: danger, size: 18),
+                        child: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: danger,
+                          size: 18,
+                        ),
                       ),
                     ),
                   ],
@@ -493,17 +586,29 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.file(_image!, height: 240, fit: BoxFit.contain),
+                    child: Image.file(
+                      _image!,
+                      height: 240,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: _isAnalyzing || _imageSizeBytes > (5 * 1024 * 1024) ? null : _analyzePrescription,
+                    onPressed:
+                        _isAnalyzing || _imageSizeBytes > (5 * 1024 * 1024)
+                        ? null
+                        : _analyzePrescription,
                     icon: const Icon(Icons.auto_awesome, size: 18),
-                    label: const Text('Analyse Prescription', style: TextStyle(fontWeight: FontWeight.w700)),
+                    label: const Text(
+                      'Analyse Prescription',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: green,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ],
@@ -518,14 +623,24 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
   Widget _buildError() {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEE2E2),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
           const Icon(Icons.error_outline, color: danger),
           const SizedBox(width: 8),
-          Expanded(child: Text(_errorMessage!, style: const TextStyle(color: danger))),
-          if (_image != null && _analysis == null && _imageSizeBytes <= (5 * 1024 * 1024))
-            TextButton(onPressed: _analyzePrescription, child: const Text('Retry')),
+          Expanded(
+            child: Text(_errorMessage!, style: const TextStyle(color: danger)),
+          ),
+          if (_image != null &&
+              _analysis == null &&
+              _imageSizeBytes <= (5 * 1024 * 1024))
+            TextButton(
+              onPressed: _analyzePrescription,
+              child: const Text('Retry'),
+            ),
         ],
       ),
     );
@@ -545,9 +660,17 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
         child: _isAnalyzing
             ? const Row(
                 children: [
-                  SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                  ),
                   SizedBox(width: 16),
-                  Expanded(child: Text('Extracting medicines & vitals with Gemini AI...\nPlease wait a moment.')),
+                  Expanded(
+                    child: Text(
+                      'Extracting medicines & vitals with Gemini AI...\nPlease wait a moment.',
+                    ),
+                  ),
                 ],
               )
             : Column(
@@ -564,7 +687,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                           color: mint,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.document_scanner_outlined, color: green, size: 22),
+                        child: const Icon(
+                          Icons.document_scanner_outlined,
+                          color: green,
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       const Expanded(
@@ -573,12 +700,20 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                           children: [
                             Text(
                               'AI Prescription Analysis',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: navy),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: navy,
+                              ),
                             ),
                             SizedBox(height: 2),
                             Text(
                               "We've analyzed your prescription and successfully extracted key information.",
-                              style: TextStyle(color: muted, fontSize: 11.5, height: 1.25),
+                              style: TextStyle(
+                                color: muted,
+                                fontSize: 11.5,
+                                height: 1.25,
+                              ),
                             ),
                           ],
                         ),
@@ -591,7 +726,11 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                     const SizedBox(height: 14),
                     const Text(
                       'Patient Vitals (from prescription)',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: muted,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     PatientVitalsRow(vitals: _analysis!.vitals),
@@ -604,10 +743,20 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.info_outline, size: 14, color: danger),
+                            const Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: danger,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(warning, style: const TextStyle(color: danger, fontSize: 11.5)),
+                              child: Text(
+                                warning,
+                                style: const TextStyle(
+                                  color: danger,
+                                  fontSize: 11.5,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -646,21 +795,31 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
     return [
       Row(
         children: [
-          Expanded(child: Text(
-            'Medicine List (${_reviewedMedicines.length})',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: navy),
-          )),
+          Expanded(
+            child: Text(
+              'Medicine List (${_reviewedMedicines.length})',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                color: navy,
+              ),
+            ),
+          ),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: reviewedCount == _reviewedMedicines.length ? mint : const Color(0xFFFEF3C7),
+              color: reviewedCount == _reviewedMedicines.length
+                  ? mint
+                  : const Color(0xFFFEF3C7),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               '$reviewedCount of ${_reviewedMedicines.length} reviewed',
               style: TextStyle(
-                color: reviewedCount == _reviewedMedicines.length ? green : const Color(0xFFB45309),
+                color: reviewedCount == _reviewedMedicines.length
+                    ? green
+                    : const Color(0xFFB45309),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -679,7 +838,8 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
           padding: const EdgeInsets.only(bottom: 10),
           child: ExtractedMedicineCard(
             medicine: medicine,
-            onSelectedChanged: (selected) => _onMedicineTicked(medicine, selected),
+            onSelectedChanged: (selected) =>
+                _onMedicineTicked(medicine, selected),
             onTap: () => _openEditSheet(medicine),
           ),
         ),
@@ -695,15 +855,25 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           boxShadow: [
-            BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, -3)),
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 10,
+              offset: Offset(0, -3),
+            ),
           ],
         ),
         child: Row(
           children: [
-            Flexible(child: Text(
-              '${_selectedMedicines.length} Items Selected',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: navy),
-            )),
+            Flexible(
+              child: Text(
+                '${_selectedMedicines.length} Items Selected',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: navy,
+                ),
+              ),
+            ),
             const SizedBox(width: 8),
             Container(height: 24, width: 1, color: const Color(0xFFE5E7EB)),
             const SizedBox(width: 12),
@@ -713,16 +883,34 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                 style: FilledButton.styleFrom(
                   backgroundColor: green,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _isSaving
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Icon(Icons.bookmark_border_rounded, size: 18),
                     const SizedBox(width: 6),
-                    const Flexible(child: Text('Save to My Medication', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                    const Flexible(
+                      child: Text(
+                        'Save to My Medication',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 4),
                     const Icon(Icons.chevron_right_rounded, size: 18),
                   ],
@@ -745,13 +933,23 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: mint,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.check_circle_rounded, color: green, size: 14),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(color: green, fontSize: 11, fontWeight: FontWeight.w700)),
+          Text(
+            label,
+            style: const TextStyle(
+              color: green,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -798,7 +996,11 @@ class _PrescriptionIllustration extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFFD1D5DB), width: 1),
                 boxShadow: const [
-                  BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(2, 3)),
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 6,
+                    offset: Offset(2, 3),
+                  ),
                 ],
               ),
               child: Column(
@@ -814,13 +1016,41 @@ class _PrescriptionIllustration extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Container(height: 3, width: 32, decoration: BoxDecoration(color: const Color(0xFFE5E7EB), borderRadius: BorderRadius.circular(2))),
+                  Container(
+                    height: 3,
+                    width: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Container(height: 3, width: 24, decoration: BoxDecoration(color: const Color(0xFFE5E7EB), borderRadius: BorderRadius.circular(2))),
+                  Container(
+                    height: 3,
+                    width: 24,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Container(height: 3, width: 36, decoration: BoxDecoration(color: const Color(0xFFE5E7EB), borderRadius: BorderRadius.circular(2))),
+                  Container(
+                    height: 3,
+                    width: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Container(height: 3, width: 20, decoration: BoxDecoration(color: const Color(0xFFE5E7EB), borderRadius: BorderRadius.circular(2))),
+                  Container(
+                    height: 3,
+                    width: 20,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -837,10 +1067,18 @@ class _PrescriptionIllustration extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: const [
-                  BoxShadow(color: Color(0x20000000), blurRadius: 4, offset: Offset(0, 2)),
+                  BoxShadow(
+                    color: Color(0x20000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
                 ],
               ),
-              child: const Icon(Icons.add_rounded, color: Colors.white, size: 14),
+              child: const Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: 14,
+              ),
             ),
           ),
         ],

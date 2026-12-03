@@ -7,11 +7,7 @@ import '../utils/lab_formatters.dart';
 import '../utils/lab_category_icons.dart';
 
 class LabTestCard extends StatelessWidget {
-  const LabTestCard({
-    super.key,
-    required this.test,
-    required this.onSelect,
-  });
+  const LabTestCard({super.key, required this.test, required this.onSelect});
 
   final LabTest test;
   final VoidCallback onSelect;
@@ -31,8 +27,7 @@ class LabTestCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     test.name,
@@ -43,10 +38,7 @@ class LabTestCard extends StatelessWidget {
                   ),
                   Text(
                     test.sampleType,
-                    style: const TextStyle(
-                      color: muted,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: muted, fontSize: 12),
                   ),
                   Text(
                     'From ${labMoney(test.minFee)}',

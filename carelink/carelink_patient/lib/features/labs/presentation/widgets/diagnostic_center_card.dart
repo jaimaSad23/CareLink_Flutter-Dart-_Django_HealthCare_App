@@ -20,15 +20,12 @@ class DiagnosticCenterCard extends StatelessWidget {
             const CircleAvatar(
               backgroundColor: mint,
               foregroundColor: green,
-              child: Icon(
-                Icons.local_hospital_outlined,
-              ),
+              child: Icon(Icons.local_hospital_outlined),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     center.name,
@@ -39,21 +36,14 @@ class DiagnosticCenterCard extends StatelessWidget {
                   ),
                   Text(
                     center.address,
-                    style: const TextStyle(
-                      color: muted,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: muted, fontSize: 12),
                   ),
                 ],
               ),
             ),
             TextButton.icon(
-              onPressed: () =>
-                  openCenterMap(context, center),
-              icon: const Icon(
-                Icons.location_on_outlined,
-                size: 17,
-              ),
+              onPressed: () => openCenterMap(context, center),
+              icon: const Icon(Icons.location_on_outlined, size: 17),
               label: const Text('Map'),
             ),
           ],

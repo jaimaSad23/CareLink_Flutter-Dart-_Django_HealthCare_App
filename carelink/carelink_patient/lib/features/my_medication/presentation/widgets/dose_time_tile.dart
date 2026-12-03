@@ -57,11 +57,19 @@ class DoseTimeTile extends StatelessWidget {
               children: [
                 Text(
                   dose.label,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: navy),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: navy,
+                  ),
                 ),
                 Text(
                   dose.displayTime,
-                  style: const TextStyle(fontSize: 10.5, color: muted, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: muted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),

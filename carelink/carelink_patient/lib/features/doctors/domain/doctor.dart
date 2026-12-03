@@ -30,9 +30,11 @@ class Doctor {
 
   factory Doctor.fromJson(Map<String, dynamic> json) {
     int integer(dynamic value) => value is num
-        ? value.toInt() : int.tryParse(value?.toString() ?? '') ?? 0;
+        ? value.toInt()
+        : int.tryParse(value?.toString() ?? '') ?? 0;
     double number(dynamic value) => value is num
-        ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? 0.0;
+        ? value.toDouble()
+        : double.tryParse(value?.toString() ?? '') ?? 0.0;
     final rawRating = json['rating'];
     return Doctor(
       id: integer(json['id']),

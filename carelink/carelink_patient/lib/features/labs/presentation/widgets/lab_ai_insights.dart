@@ -12,9 +12,19 @@ class LabAiInsights extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('AI Insights & Recommendations', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 17)),
+        const Text(
+          'AI Insights & Recommendations',
+          style: TextStyle(
+            color: navy,
+            fontWeight: FontWeight.bold,
+            fontSize: 17,
+          ),
+        ),
         const SizedBox(height: 6),
-        const Text('Ask the AI Assistant about general test information. Do not share private medical records in this development app.', style: TextStyle(color: muted)),
+        const Text(
+          'Ask the AI Assistant about general test information. Do not share private medical records in this development app.',
+          style: TextStyle(color: muted),
+        ),
         TextButton.icon(
           onPressed: onOpenAssistant,
           icon: const Icon(Icons.smart_toy_outlined),

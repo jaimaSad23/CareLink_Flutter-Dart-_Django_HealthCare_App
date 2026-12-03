@@ -14,6 +14,11 @@ class PatientHealthProfile(models.Model):
         validators=[MinValueValidator(Decimal('20')), MaxValueValidator(Decimal('300'))])
     weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal('0.5')), MaxValueValidator(Decimal('700'))])
+    phone_number = models.CharField(max_length=20, blank=True)
+    gender = models.CharField(max_length=24, blank=True)
+    blood_group = models.CharField(max_length=8, blank=True)
+    consent_at = models.DateTimeField(null=True, blank=True)
+    recovery_digest = models.CharField(max_length=64, blank=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     @property
@@ -32,3 +37,19 @@ class PatientHealthProfile(models.Model):
 
     def __str__(self):
         return f'Health profile: {self.patient_id}'
+
+
+class AccountSession(models.Model):
+    token_digest = models.CharField(max_length=64, primary_key=True, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='carelink_sessions')
+    password_fingerprint = models.CharField(max_length=64, editable=False)
+    role = models.CharField(max_length=8, choices=[('patient', 'Patient'), ('admin', 'Admin')])
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+
+class ReportDownloadTicket(models.Model):
+    token_digest = models.CharField(max_length=64, primary_key=True, editable=False)
+    session = models.ForeignKey(AccountSession, on_delete=models.CASCADE)
+    booking_id = models.PositiveBigIntegerField()
+    expires_at = models.DateTimeField(db_index=True)

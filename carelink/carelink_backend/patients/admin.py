@@ -6,7 +6,7 @@ from django import forms
 class PatientHealthProfileForm(forms.ModelForm):
     class Meta:
         model = PatientHealthProfile
-        fields = '__all__'
+        exclude = ('recovery_digest',)
 
     def clean_date_of_birth(self):
         from django.utils import timezone

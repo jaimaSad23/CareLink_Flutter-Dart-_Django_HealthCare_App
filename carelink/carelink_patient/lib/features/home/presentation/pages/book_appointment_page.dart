@@ -22,12 +22,19 @@ class BookAppointmentPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text('How can we help you?',
-                    style: TextStyle(color: navy, fontSize: 26,
-                        fontWeight: FontWeight.w800)),
+                const Text(
+                  'How can we help you?',
+                  style: TextStyle(
+                    color: navy,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                const Text('Choose the type of appointment you need.',
-                    style: TextStyle(color: muted, fontSize: 14)),
+                const Text(
+                  'Choose the type of appointment you need.',
+                  style: TextStyle(color: muted, fontSize: 14),
+                ),
                 const SizedBox(height: 24),
                 AppointmentOptionCard(
                   icon: Icons.person_search_outlined,
@@ -39,7 +46,8 @@ class BookAppointmentPage extends StatelessWidget {
                 AppointmentOptionCard(
                   icon: Icons.science_outlined,
                   title: 'Book Lab Test Appointment',
-                  description: 'Choose a diagnostic test, center and available time.',
+                  description:
+                      'Choose a diagnostic test, center and available time.',
                   onTap: () => Navigator.of(context).pop('/labs'),
                 ),
               ],

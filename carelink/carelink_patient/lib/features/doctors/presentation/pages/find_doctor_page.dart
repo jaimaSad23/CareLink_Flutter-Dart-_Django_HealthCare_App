@@ -31,9 +31,14 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
 
   // Preserved from the uploaded snapshot. Can later be generated from API data.
   final List<String> specialties = const [
-    'All Specialties', 'Internal Medicine', 'Endocrinology',
-    'Cardiology', 'Pediatrics', 'Obstetrics & Gynecology',
-    'Neurology', 'Orthopedics',
+    'All Specialties',
+    'Internal Medicine',
+    'Endocrinology',
+    'Cardiology',
+    'Pediatrics',
+    'Obstetrics & Gynecology',
+    'Neurology',
+    'Orthopedics',
   ];
 
   final List<IconData> specialtyIcons = const [
@@ -43,7 +48,8 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
     Icons.favorite_border_rounded,
     Icons.child_care_outlined,
     Icons.female_rounded,
-    Icons.psychology_outlined, Icons.accessibility_new_outlined,
+    Icons.psychology_outlined,
+    Icons.accessibility_new_outlined,
   ];
 
   @override
@@ -81,15 +87,21 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
           children: [
             const Padding(
               padding: EdgeInsets.all(18),
-              child: Text('Choose a Specialty',
-                style: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.bold),
+              child: Text(
+                'Choose a Specialty',
+                style: TextStyle(
+                  color: navy,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             for (final specialty in specialties)
               ListTile(
                 title: Text(specialty),
                 trailing: selectedSpecialty == specialty
-                    ? const Icon(Icons.check, color: green) : null,
+                    ? const Icon(Icons.check, color: green)
+                    : null,
                 onTap: () {
                   setState(() => selectedSpecialty = specialty);
                   Navigator.pop(sheetContext);
@@ -109,11 +121,16 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
         child: Stack(
           children: [
             Positioned(
-              top: 70, right: -100,
-              child: CircleAvatar(radius: 180, backgroundColor: mint.withValues(alpha: 0.7)),
+              top: 70,
+              right: -100,
+              child: CircleAvatar(
+                radius: 180,
+                backgroundColor: mint.withValues(alpha: 0.7),
+              ),
             ),
             Positioned(
-              top: 440, left: -130,
+              top: 440,
+              left: -130,
               child: CircleAvatar(
                 radius: 200,
                 backgroundColor: const Color(0xFFDFFBF3).withValues(alpha: 0.6),
@@ -139,7 +156,8 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
                                   const SizedBox(height: 22),
                                   DoctorSearchBar(
                                     controller: searchController,
-                                    onSearchChanged: (value) => setState(() => searchText = value),
+                                    onSearchChanged: (value) =>
+                                        setState(() => searchText = value),
                                     onFilterPressed: showSpecialtyPicker,
                                   ),
                                   const SizedBox(height: 18),
@@ -147,13 +165,16 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
                                     specialties: specialties,
                                     specialtyIcons: specialtyIcons,
                                     selectedSpecialty: selectedSpecialty,
-                                    onSelected: (value) => setState(() => selectedSpecialty = value),
+                                    onSelected: (value) => setState(
+                                      () => selectedSpecialty = value,
+                                    ),
                                   ),
                                   const SizedBox(height: 28),
                                   DoctorListHeading(
                                     sortBy: sortBy,
                                     onSortChanged: (value) {
-                                      if (value != null) setState(() => sortBy = value);
+                                      if (value != null)
+                                        setState(() => sortBy = value);
                                     },
                                   ),
                                   const SizedBox(height: 15),

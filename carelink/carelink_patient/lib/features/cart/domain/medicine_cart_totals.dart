@@ -5,7 +5,8 @@ import 'medicine_cart_item.dart';
 class MedicineCartTotals {
   MedicineCartTotals(List<MedicineCartItem> items, String promoCode)
     : subtotalCents = items.fold<int>(0, (sum, item) => sum + item.lineCents),
-      isEmpty = items.isEmpty, promo = promoCode;
+      isEmpty = items.isEmpty,
+      promo = promoCode;
 
   final int subtotalCents;
   final bool isEmpty;
@@ -16,6 +17,7 @@ class MedicineCartTotals {
     if (promo == 'HEALTH50' && subtotalCents >= 10000) return 5000;
     return 0;
   }
+
   double get subtotal => subtotalCents / 100;
   double get delivery => deliveryCents / 100;
   double get discount => discountCents / 100;

@@ -19,25 +19,39 @@ class DoseTimesEditor extends StatelessWidget {
   final ValueChanged<List<DoseSchedule>> onChanged;
   final bool highlightAsUnclear; // true when the AI couldn't read the times
 
-  const DoseTimesEditor({super.key, required this.doses, required this.onChanged, this.highlightAsUnclear = false});
+  const DoseTimesEditor({
+    super.key,
+    required this.doses,
+    required this.onChanged,
+    this.highlightAsUnclear = false,
+  });
 
   static const int maxDoses = 6;
 
   /// Adds a dose if that clock time isn't already in the list; keeps the list sorted.
   void _addDose(BuildContext context, DoseSchedule newDose) {
     if (doses.any((dose) => dose.doseTime == newDose.doseTime)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That time is already added.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That time is already added.')),
+      );
       return;
     }
-    final updated = [...doses, newDose]..sort((a, b) => a.doseTime.compareTo(b.doseTime));
+    final updated = [...doses, newDose]
+      ..sort((a, b) => a.doseTime.compareTo(b.doseTime));
     onChanged(updated);
   }
 
   /// Opens the clock picker and returns "HH:MM", or null if cancelled.
-  Future<String?> _pickTime(BuildContext context, {DoseSchedule? current}) async {
+  Future<String?> _pickTime(
+    BuildContext context, {
+    DoseSchedule? current,
+  }) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: current?.hour ?? 8, minute: current?.minute ?? 0),
+      initialTime: TimeOfDay(
+        hour: current?.hour ?? 8,
+        minute: current?.minute ?? 0,
+      ),
     );
     if (picked == null) return null;
     return '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
@@ -47,14 +61,23 @@ class DoseTimesEditor extends StatelessWidget {
     final time = await _pickTime(context);
     if (time == null || !context.mounted) return;
     final hour = int.parse(time.split(':')[0]);
-    _addDose(context, DoseSchedule(timeOfDay: DoseSchedule.timeOfDayForHour(hour), doseTime: time));
+    _addDose(
+      context,
+      DoseSchedule(
+        timeOfDay: DoseSchedule.timeOfDayForHour(hour),
+        doseTime: time,
+      ),
+    );
   }
 
   Future<void> _changeTime(BuildContext context, int index) async {
     final time = await _pickTime(context, current: doses[index]);
     if (time == null || !context.mounted) return;
     final updated = [...doses];
-    updated[index] = DoseSchedule(timeOfDay: doses[index].timeOfDay, doseTime: time);
+    updated[index] = DoseSchedule(
+      timeOfDay: doses[index].timeOfDay,
+      doseTime: time,
+    );
     updated.sort((a, b) => a.doseTime.compareTo(b.doseTime));
     onChanged(updated);
   }
@@ -65,12 +88,24 @@ class DoseTimesEditor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Dose times *', style: TextStyle(fontWeight: FontWeight.w600, color: highlightAsUnclear ? danger : null)),
+        Text(
+          'Dose times *',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: highlightAsUnclear ? danger : null,
+          ),
+        ),
         if (highlightAsUnclear)
-          const Text("Couldn't read the times clearly. Please check.", style: TextStyle(color: danger, fontSize: 12)),
+          const Text(
+            "Couldn't read the times clearly. Please check.",
+            style: TextStyle(color: danger, fontSize: 12),
+          ),
         const SizedBox(height: 8),
         if (doses.isEmpty)
-          const Text('No dose time yet. Add at least one.', style: TextStyle(color: danger, fontSize: 13)),
+          const Text(
+            'No dose time yet. Add at least one.',
+            style: TextStyle(color: danger, fontSize: 13),
+          ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -79,7 +114,10 @@ class DoseTimesEditor extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DoseTimeTile(dose: doses[i], onTap: () => _changeTime(context, i)),
+                  DoseTimeTile(
+                    dose: doses[i],
+                    onTap: () => _changeTime(context, i),
+                  ),
                   IconButton(
                     tooltip: 'Remove time',
                     visualDensity: VisualDensity.compact,
@@ -96,14 +134,27 @@ class DoseTimesEditor extends StatelessWidget {
           children: [
             for (final timeOfDay in ['morning', 'noon', 'night'])
               ActionChip(
-                label: Text('+ ${timeOfDay[0].toUpperCase()}${timeOfDay.substring(1)}'),
-                onPressed: canAdd ? () async {
-                  final time = await _pickTime(context, current: DoseSchedule.fromTimeOfDay(timeOfDay));
-                  if (time == null || !context.mounted) return;
-                  _addDose(context, DoseSchedule(timeOfDay: timeOfDay, doseTime: time));
-                } : null,
+                label: Text(
+                  '+ ${timeOfDay[0].toUpperCase()}${timeOfDay.substring(1)}',
+                ),
+                onPressed: canAdd
+                    ? () async {
+                        final time = await _pickTime(
+                          context,
+                          current: DoseSchedule.fromTimeOfDay(timeOfDay),
+                        );
+                        if (time == null || !context.mounted) return;
+                        _addDose(
+                          context,
+                          DoseSchedule(timeOfDay: timeOfDay, doseTime: time),
+                        );
+                      }
+                    : null,
               ),
-            ActionChip(label: const Text('+ Custom time'), onPressed: canAdd ? () => _addCustomTime(context) : null),
+            ActionChip(
+              label: const Text('+ Custom time'),
+              onPressed: canAdd ? () => _addCustomTime(context) : null,
+            ),
           ],
         ),
       ],

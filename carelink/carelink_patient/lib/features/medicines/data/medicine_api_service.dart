@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
+import '../../../core/network/session_http.dart';
 import '../domain/category_model.dart';
 import '../domain/filter_options.dart';
 import '../domain/medicine_model.dart';
@@ -19,7 +20,7 @@ import '../domain/medicine_model.dart';
 class MedicineApiService {
   // ---------- 1) all categories ----------
   Future<List<CategoryModel>> getCategories() async {
-    final response = await http
+    final response = await SessionHttp.shared
         .get(Uri.parse('${ApiConfig.baseUrl}/api/categories/'))
         .timeout(const Duration(seconds: 20));
 
@@ -59,7 +60,7 @@ class MedicineApiService {
       url = '$url&max_price=${filter.priceRange.end.round()}';
     }
 
-    final response = await http
+    final response = await SessionHttp.shared
         .get(Uri.parse(url))
         .timeout(const Duration(seconds: 20));
 
@@ -73,7 +74,7 @@ class MedicineApiService {
 
   // ---------- 3) one medicine with full details ----------
   Future<MedicineModel> getMedicineById(int id) async {
-    final response = await http
+    final response = await SessionHttp.shared
         .get(Uri.parse('${ApiConfig.baseUrl}/api/medicines/$id/'))
         .timeout(const Duration(seconds: 20));
 

@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from medication.authentication import FixedPatientAuthentication
+from patients.authentication import PatientAuthentication
 from payments.models import Payment
 from payments.services import create_payment, parse_selection, payment_receipt
 from .models import Medicine, MedicineCartItem, MedicineOrder
@@ -20,7 +20,7 @@ class CartConflict(APIException):
 
 
 class PatientCartView(APIView):
-    authentication_classes = [FixedPatientAuthentication]
+    authentication_classes = [PatientAuthentication]
     permission_classes = [IsAuthenticated]
 
     def finalize_response(self, request, response, *args, **kwargs):

@@ -39,7 +39,10 @@ class PrescriptionAnalysis {
       isPrescription: json['is_prescription'] as bool,
       vitals: PatientVitals.fromJson(json['vitals'] as Map<String, dynamic>),
       medicines: (json['medicines'] as List)
-          .map((medicine) => ExtractedMedicine.fromJson(medicine as Map<String, dynamic>))
+          .map(
+            (medicine) =>
+                ExtractedMedicine.fromJson(medicine as Map<String, dynamic>),
+          )
           .toList(),
       warnings: (json['warnings'] as List).cast<String>(),
     );
@@ -52,7 +55,12 @@ class PatientVitals {
   final String? height;
   final String? weight;
 
-  const PatientVitals({this.bloodPressure, this.heartRate, this.height, this.weight});
+  const PatientVitals({
+    this.bloodPressure,
+    this.heartRate,
+    this.height,
+    this.weight,
+  });
 
   factory PatientVitals.fromJson(Map<String, dynamic> json) {
     return PatientVitals(
@@ -63,7 +71,11 @@ class PatientVitals {
     );
   }
 
-  bool get isEmpty => bloodPressure == null && heartRate == null && height == null && weight == null;
+  bool get isEmpty =>
+      bloodPressure == null &&
+      heartRate == null &&
+      height == null &&
+      weight == null;
 }
 
 /// One medicine exactly as the AI read it. Any field may be null.
@@ -114,8 +126,11 @@ class ExtractedMedicine {
       durationText: extracted['duration_text'] as String?,
       durationDays: extracted['duration_days'] as int?,
       instructions: extracted['instructions'] as String?,
-      unclearFields: ((extracted['unclear_fields'] as List?) ?? []).cast<String>(),
-      verification: MedicineVerification.fromJson(json['verification'] as Map<String, dynamic>),
+      unclearFields: ((extracted['unclear_fields'] as List?) ?? [])
+          .cast<String>(),
+      verification: MedicineVerification.fromJson(
+        json['verification'] as Map<String, dynamic>,
+      ),
       needsReview: json['needs_review'] as bool,
     );
   }
@@ -126,14 +141,21 @@ class MedicineVerification {
   final String reason; // exact_name_match / similar_names_found / no_match / lookup_unavailable / name_missing
   final List<CatalogueMedicine> suggestions;
 
-  const MedicineVerification({required this.status, required this.reason, this.suggestions = const []});
+  const MedicineVerification({
+    required this.status,
+    required this.reason,
+    this.suggestions = const [],
+  });
 
   factory MedicineVerification.fromJson(Map<String, dynamic> json) {
     return MedicineVerification(
       status: json['status'] as String,
       reason: json['reason'] as String,
       suggestions: ((json['suggestions'] as List?) ?? [])
-          .map((suggestion) => CatalogueMedicine.fromJson(suggestion as Map<String, dynamic>))
+          .map(
+            (suggestion) =>
+                CatalogueMedicine.fromJson(suggestion as Map<String, dynamic>),
+          )
           .toList(),
     );
   }
@@ -186,7 +208,9 @@ class ReviewedMedicine {
       genericName: '',
       strength: extracted.strength ?? '',
       form: extracted.form ?? '',
-      dosageAmount: (extracted.dosageAmount != null && extracted.dosageAmount!.trim().isNotEmpty)
+      dosageAmount:
+          (extracted.dosageAmount != null &&
+              extracted.dosageAmount!.trim().isNotEmpty)
           ? extracted.dosageAmount!
           : '',
       foodInstruction: extracted.foodInstruction ?? 'not_specified',
@@ -194,32 +218,37 @@ class ReviewedMedicine {
       instructions: extracted.instructions ?? '',
       doses: const [], // Choose actual clock times during review; never assume them.
       reminderEnabled: false,
-      selectedSuggestion: null, // Explicitly confirm the correct product, even if names match.
+      selectedSuggestion:
+          null, // Explicitly confirm the correct product, even if names match.
       selected: false,
       reviewed: false,
     );
   }
 
   /// Required information is present (the server checks the same rules).
-  bool get isComplete => name.trim().isNotEmpty && dosageAmount.trim().isNotEmpty && doses.isNotEmpty;
+  bool get isComplete =>
+      name.trim().isNotEmpty &&
+      dosageAmount.trim().isNotEmpty &&
+      doses.isNotEmpty;
 
   /// Can this medicine be saved right now?
   bool get isReadyToSave => isComplete && reviewed;
 
   /// One item of the POST /prescriptions/{id}/confirm/ body.
   Map<String, dynamic> toConfirmJson() => {
-        'extracted_index': extracted.index,
-        'reviewed': reviewed,
-        'name': name.trim(),
-        'generic_name': genericName.trim(),
-        'strength': strength.trim(),
-        'form': form,
-        'dosage_amount': dosageAmount.trim(),
-        'food_instruction': foodInstruction,
-        'instructions': instructions.trim(),
-        'duration_days': durationDays,
-        'reminder_enabled': reminderEnabled,
-        'doses': doses.map((dose) => dose.toJson()).toList(),
-        if (selectedSuggestion != null) 'catalogue_medicine_id': selectedSuggestion!.catalogueMedicineId,
-      };
+    'extracted_index': extracted.index,
+    'reviewed': reviewed,
+    'name': name.trim(),
+    'generic_name': genericName.trim(),
+    'strength': strength.trim(),
+    'form': form,
+    'dosage_amount': dosageAmount.trim(),
+    'food_instruction': foodInstruction,
+    'instructions': instructions.trim(),
+    'duration_days': durationDays,
+    'reminder_enabled': reminderEnabled,
+    'doses': doses.map((dose) => dose.toJson()).toList(),
+    if (selectedSuggestion != null)
+      'catalogue_medicine_id': selectedSuggestion!.catalogueMedicineId,
+  };
 }

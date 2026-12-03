@@ -33,10 +33,7 @@ class LabSlotPicker extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return LabError(
-            message: snapshot.error.toString(),
-            retry: onRetry,
-          );
+          return LabError(message: snapshot.error.toString(), retry: onRetry);
         }
         final slots = snapshot.data!;
         if (slots.isEmpty) {
@@ -44,15 +41,13 @@ class LabSlotPicker extends StatelessWidget {
             child: Text('No available times for this center.'),
           );
         }
-        final days = slots.map((slot) => slot.dayOfWeek).toSet().toList()..sort();
+        final days = slots.map((slot) => slot.dayOfWeek).toSet().toList()
+          ..sort();
         return LabPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Select day',
-                style: TextStyle(color: muted),
-              ),
+              const Text('Select day', style: TextStyle(color: muted)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,

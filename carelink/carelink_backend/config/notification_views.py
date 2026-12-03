@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from doctors.models import Appointment
 from labs.models import LabBooking, PatientNotificationRead
-from medication.authentication import FixedPatientAuthentication
+from patients.authentication import PatientAuthentication
 from medicines.cart_models import MedicineOrder
 
 
@@ -42,7 +42,7 @@ def patient_events(patient):
 
 
 class PatientNotificationsView(APIView):
-    authentication_classes = [FixedPatientAuthentication]
+    authentication_classes = [PatientAuthentication]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):

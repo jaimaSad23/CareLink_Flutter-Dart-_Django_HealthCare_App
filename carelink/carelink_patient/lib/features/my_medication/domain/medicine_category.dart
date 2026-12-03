@@ -90,7 +90,8 @@ class MedicineCategory {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || (other is MedicineCategory && other.name == name);
+      identical(this, other) ||
+      (other is MedicineCategory && other.name == name);
 
   @override
   int get hashCode => name.hashCode;
@@ -189,4 +190,3 @@ MedicineCategory categoryForGeneric(String genericName) {
 
   return MedicineCategory.general;
 }
-

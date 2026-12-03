@@ -16,8 +16,12 @@ class PaymentDetails {
 }
 
 class PaymentSelection {
-  const PaymentSelection({required this.checkoutId, required this.method,
-    required this.walletProvider, required this.expectedAmount});
+  const PaymentSelection({
+    required this.checkoutId,
+    required this.method,
+    required this.walletProvider,
+    required this.expectedAmount,
+  });
 
   final String checkoutId, method, walletProvider, expectedAmount;
 

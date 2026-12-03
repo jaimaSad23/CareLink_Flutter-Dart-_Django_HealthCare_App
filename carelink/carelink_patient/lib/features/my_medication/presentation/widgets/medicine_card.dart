@@ -21,7 +21,8 @@ import 'verification_badge.dart';
 class MedicineCard extends StatefulWidget {
   final Medicine medicine;
   final ValueChanged<bool> onReminderChanged; // Set Reminder switch
-  final VoidCallback onEdit; // ⋮ → Edit, Edit Schedule button, tapping a dose tile
+  final VoidCallback
+  onEdit; // ⋮ → Edit, Edit Schedule button, tapping a dose tile
   final VoidCallback onDelete; // ⋮ → Delete
 
   const MedicineCard({
@@ -60,11 +61,7 @@ class _MedicineCardState extends State<MedicineCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MedicineIcon(
-                  form: medicine.form,
-                  category: category,
-                  size: 46,
-                ),
+                MedicineIcon(form: medicine.form, category: category, size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -86,7 +83,13 @@ class _MedicineCardState extends State<MedicineCard> {
                         runSpacing: 4,
                         children: [
                           if (medicine.subtitle.isNotEmpty)
-                            Text(medicine.subtitle, style: const TextStyle(color: muted, fontSize: 13)),
+                            Text(
+                              medicine.subtitle,
+                              style: const TextStyle(
+                                color: muted,
+                                fontSize: 13,
+                              ),
+                            ),
                           MedicineCategoryChip(category: category),
                         ],
                       ),
@@ -96,10 +99,17 @@ class _MedicineCardState extends State<MedicineCard> {
                 // Top-right clean Delete button
                 IconButton(
                   tooltip: 'Delete medicine',
-                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFF9CA3AF), size: 21),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Color(0xFF9CA3AF),
+                    size: 21,
+                  ),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   onPressed: widget.onDelete,
                 ),
               ],
@@ -120,10 +130,19 @@ class _MedicineCardState extends State<MedicineCard> {
                 children: [
                   Row(
                     children: [
-                      const Text('Schedule', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                      const Text(
+                        'Schedule',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: mint,
                           borderRadius: BorderRadius.circular(8),
@@ -148,10 +167,14 @@ class _MedicineCardState extends State<MedicineCard> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final dose in medicine.doses)
-                      DoseTimeTile(dose: dose, onTap: widget.onEdit),
-                  ]),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final dose in medicine.doses)
+                        DoseTimeTile(dose: dose, onTap: widget.onEdit),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -166,25 +189,35 @@ class _MedicineCardState extends State<MedicineCard> {
                   activeTrackColor: green,
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(
-                  medicine.reminderEnabled ? 'Reminder On' : 'Reminder Off',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: medicine.reminderEnabled ? green : muted,
+                Expanded(
+                  child: Text(
+                    medicine.reminderEnabled ? 'Reminder On' : 'Reminder Off',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: medicine.reminderEnabled ? green : muted,
+                    ),
                   ),
-                )),
+                ),
                 const SizedBox(width: 4),
                 FilledButton.icon(
                   onPressed: widget.onEdit,
                   icon: const Icon(Icons.edit_calendar_outlined, size: 16),
-                  label: const Text('Edit', style: TextStyle(fontWeight: FontWeight.w600)),
+                  label: const Text(
+                    'Edit',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: mint,
                     foregroundColor: green,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ],
@@ -212,15 +245,27 @@ class _MedicineDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <(String, String)>[
-      if (medicine.form.isNotEmpty) ('Form', medicine.form[0].toUpperCase() + medicine.form.substring(1)),
-      ('Duration', medicine.durationDays == null ? 'Ongoing' : '${medicine.durationDays} days'),
+      if (medicine.form.isNotEmpty)
+        ('Form', medicine.form[0].toUpperCase() + medicine.form.substring(1)),
+      (
+        'Duration',
+        medicine.durationDays == null
+            ? 'Ongoing'
+            : '${medicine.durationDays} days',
+      ),
       if (medicine.startDate != null) ('Started', medicine.startDate!),
       if (medicine.endDate != null) ('Ends', medicine.endDate!),
-      if (medicine.instructions.isNotEmpty) ('Instructions', medicine.instructions),
-      ('Added', medicine.source == 'prescription' ? 'From prescription' : 'Manually'),
-      if (medicine.extractedName.isNotEmpty && medicine.extractedName != medicine.name)
+      if (medicine.instructions.isNotEmpty)
+        ('Instructions', medicine.instructions),
+      (
+        'Added',
+        medicine.source == 'prescription' ? 'From prescription' : 'Manually',
+      ),
+      if (medicine.extractedName.isNotEmpty &&
+          medicine.extractedName != medicine.name)
         ('Read from prescription as', medicine.extractedName),
-      if (medicine.catalogue != null) ('Catalogue match', medicine.catalogue!.details),
+      if (medicine.catalogue != null)
+        ('Catalogue match', medicine.catalogue!.details),
     ];
     return Padding(
       padding: const EdgeInsets.only(left: 8, right: 16, bottom: 4),
@@ -233,8 +278,16 @@ class _MedicineDetails extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 130, child: Text(label, style: const TextStyle(color: muted, fontSize: 13))),
-                  Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
+                  SizedBox(
+                    width: 130,
+                    child: Text(
+                      label,
+                      style: const TextStyle(color: muted, fontSize: 13),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(value, style: const TextStyle(fontSize: 13)),
+                  ),
                 ],
               ),
             ),

@@ -34,11 +34,7 @@ class LabTestSummary extends StatelessWidget {
                   color: mint,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  labIcon(test.category),
-                  color: green,
-                  size: 42,
-                ),
+                child: Icon(labIcon(test.category), color: green, size: 42),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -53,10 +49,7 @@ class LabTestSummary extends StatelessWidget {
                         fontSize: 21,
                       ),
                     ),
-                    Text(
-                      test.sampleType,
-                      style: const TextStyle(color: muted),
-                    ),
+                    Text(test.sampleType, style: const TextStyle(color: muted)),
                     Text(
                       labMoney(amount),
                       style: const TextStyle(
@@ -77,19 +70,11 @@ class LabTestSummary extends StatelessWidget {
             children: [
               if (test.reportHours != null)
                 Chip(
-                  avatar: const Icon(
-                    Icons.schedule,
-                    size: 17,
-                    color: green,
-                  ),
-                  label: Text(
-                    'Estimated report: ${test.reportHours}h',
-                  ),
+                  avatar: const Icon(Icons.schedule, size: 17, color: green),
+                  label: Text('Estimated report: ${test.reportHours}h'),
                 )
               else
-                const Chip(
-                  label: Text('Report timing: ask center'),
-                ),
+                const Chip(label: Text('Report timing: ask center')),
               if (isSample)
                 const Chip(label: Text('Center confirmation required')),
             ],

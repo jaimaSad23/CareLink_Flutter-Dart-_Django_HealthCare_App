@@ -1,11 +1,10 @@
 from uuid import UUID
-from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count
-from rest_framework.exceptions import NotFound, PermissionDenied, APIException, ValidationError
+from rest_framework.exceptions import NotFound, APIException, ValidationError
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
+from patients.authentication import PatientAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .gemini_service import AIServiceError, generate_ai_response
@@ -13,25 +12,17 @@ from .models import ChatMessage, ChatSession
 from .serializers import ChatRequestSerializer, ChatMessageSerializer, ChatSessionSerializer
 
 
-FIXED_PATIENT_ID = 1
-
-
 class ServiceUnavailable(APIException):
     status_code = 503
 
 
-class FixedPatientView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
+class PatientChatView(APIView):
+    authentication_classes = [PatientAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        if not settings.DEBUG:
-            raise PermissionDenied('Fixed-patient chat is for local development only.')
-        self.patient = get_user_model().objects.filter(pk=FIXED_PATIENT_ID, is_active=True,
-                                                       is_staff=False, is_superuser=False).first()
-        if self.patient is None:
-            raise ServiceUnavailable('An active non-staff patient with ID 1 is required.')
+        self.patient = request.user
 
     def get_session(self, session_id):
         try:
@@ -44,7 +35,7 @@ class FixedPatientView(APIView):
         return session
 
 
-class AIChatView(FixedPatientView):
+class AIChatView(PatientChatView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request):
@@ -82,7 +73,7 @@ class AIChatView(FixedPatientView):
                          'created_at': bot.created_at.isoformat()})
 
 
-class ChatHistoryView(FixedPatientView):
+class ChatHistoryView(PatientChatView):
     def get(self, request):
         session = self.get_session(request.query_params.get('session_id'))
         messages = session.messages.filter(user=self.patient)
@@ -90,7 +81,7 @@ class ChatHistoryView(FixedPatientView):
                          'session_title': session.title, 'messages': ChatMessageSerializer(messages, many=True).data})
 
 
-class ChatSessionsView(FixedPatientView):
+class ChatSessionsView(PatientChatView):
     def get(self, request):
         sessions = ChatSession.objects.filter(user=self.patient).annotate(message_count=Count('messages')).filter(message_count__gt=0)
         return Response({'user_id': self.patient.pk, 'sessions': ChatSessionSerializer(sessions, many=True).data})

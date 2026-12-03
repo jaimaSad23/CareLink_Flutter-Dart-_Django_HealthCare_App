@@ -65,8 +65,14 @@ class MedicineIcon extends StatelessWidget {
         f.contains('liquid') ||
         f.contains('solution') ||
         f.contains('elixir')) {
-      return Icon(Icons.medication_liquid, color: category.colour, size: size * 0.54);
-    } else if (f.contains('inj') || f.contains('vaccine') || f.contains('infusion')) {
+      return Icon(
+        Icons.medication_liquid,
+        color: category.colour,
+        size: size * 0.54,
+      );
+    } else if (f.contains('inj') ||
+        f.contains('vaccine') ||
+        f.contains('infusion')) {
       return Icon(Icons.vaccines, color: category.colour, size: size * 0.54);
     } else if (f.contains('drop')) {
       return Icon(Icons.water_drop, color: category.colour, size: size * 0.54);
@@ -151,9 +157,18 @@ class MedicineIcon extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border(
-                  left: BorderSide(color: category.colour.withValues(alpha: 0.5), width: 1),
-                  right: BorderSide(color: category.colour.withValues(alpha: 0.5), width: 1),
-                  bottom: BorderSide(color: category.colour.withValues(alpha: 0.5), width: 1),
+                  left: BorderSide(
+                    color: category.colour.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                  right: BorderSide(
+                    color: category.colour.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                  bottom: BorderSide(
+                    color: category.colour.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
                 ),
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(capsuleWidth / 2),

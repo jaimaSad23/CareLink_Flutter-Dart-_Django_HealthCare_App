@@ -170,3 +170,11 @@ GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 # Prescription analysis shares the existing Gemini key/model.
 PRESCRIPTION_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 GEMINI_TIMEOUT_SECONDS = 45
+
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['patients.authentication.AccountAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'NUM_PROXIES': 0,  # Local development: rate-limit by direct client IP. Configure trusted proxies before deployment.
+    'DEFAULT_THROTTLE_RATES': {'account_login': '10/min', 'account_register': '5/hour', 'account_recover': '5/hour'},
+}

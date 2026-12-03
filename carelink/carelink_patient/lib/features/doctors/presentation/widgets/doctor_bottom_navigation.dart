@@ -6,7 +6,6 @@ class DoctorBottomNavigation extends StatelessWidget {
   const DoctorBottomNavigation({super.key});
 
   @override
-  Widget build(BuildContext context) => PatientBottomNavigation(
-    selectedTab: 'Doctors',
-  );
+  Widget build(BuildContext context) =>
+      PatientBottomNavigation(selectedTab: 'Doctors');
 }

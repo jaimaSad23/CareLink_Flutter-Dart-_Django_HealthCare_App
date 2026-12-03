@@ -46,7 +46,8 @@ class _CartIconState extends State<CartIcon> with WidgetsBindingObserver {
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(),
       onPressed: () async {
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartPage()));
+        await Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const CartPage()));
         if (mounted) _refresh();
       },
       icon: ListenableBuilder(

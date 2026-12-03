@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/doctor.dart';
 
@@ -32,6 +33,7 @@ class DoctorDetails extends StatelessWidget {
       ],
     );
   }
+
   Widget _infoLine(IconData icon, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

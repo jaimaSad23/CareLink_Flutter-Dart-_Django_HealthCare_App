@@ -5,7 +5,6 @@ import '../../../../core/theme/carelink_colors.dart';
 class LabHero extends StatelessWidget {
   const LabHero({super.key});
 
-
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -38,11 +37,7 @@ class LabHero extends StatelessWidget {
             color: mint,
             borderRadius: BorderRadius.circular(22),
           ),
-          child: const Icon(
-            Icons.biotech_outlined,
-            color: green,
-            size: 54,
-          ),
+          child: const Icon(Icons.biotech_outlined, color: green, size: 54),
         ),
       ],
     );

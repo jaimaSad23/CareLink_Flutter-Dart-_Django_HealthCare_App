@@ -31,18 +31,33 @@ class AppointmentOptionCard extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Row(
             children: [
-              CircleAvatar(radius: 28, backgroundColor: mint,
-                  child: Icon(icon, color: green, size: 29)),
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: mint,
+                child: Icon(icon, color: green, size: 29),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: navy,
-                        fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: navy,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 5),
-                    Text(description, style: const TextStyle(color: muted,
-                        fontSize: 13, height: 1.4)),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        color: muted,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
                   ],
                 ),
               ),

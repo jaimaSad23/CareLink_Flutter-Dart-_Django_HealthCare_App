@@ -2,7 +2,7 @@
 # API VIEWS (endpoint handlers)
 # PURPOSE: Each function below handles one URL. It checks the request,
 #          calls serializers / services / the database, and returns JSON.
-#          Every endpoint uses a DEBUG-only fixed patient assigned server-side,
+#          Every endpoint uses the authenticated patient assigned server-side,
 #          and every query is limited to request.user's own records.
 #
 #   Page 1 (Your Medication)
@@ -25,7 +25,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, throttle_classes, authentication_classes, permission_classes
 from rest_framework.permissions import IsAuthenticated
-from .authentication import FixedPatientAuthentication
+from patients.authentication import PatientAuthentication
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 # ==================================================
 class PrescriptionAnalyzeThrottle(UserRateThrottle):
     scope = "prescription_analyze"
-    rate = "10/hour"  # fixed patient; no global DRF settings changes
+    rate = "10/hour"  # per authenticated patient
 
 
 def error_response(detail, code, http_status):
@@ -62,7 +62,7 @@ def error_response(detail, code, http_status):
 # TALKS TO: PostgreSQL (medication_medicine, medication_doseschedule)
 # ==================================================
 @api_view(["GET", "POST"])
-@authentication_classes([FixedPatientAuthentication])
+@authentication_classes([PatientAuthentication])
 @permission_classes([IsAuthenticated])
 def medicine_list_create(request):
     if request.method == "POST":
@@ -100,7 +100,7 @@ def medicine_list_create(request):
 # TALKS TO: PostgreSQL (UPDATE / DELETE)
 # ==================================================
 @api_view(["PATCH", "DELETE"])
-@authentication_classes([FixedPatientAuthentication])
+@authentication_classes([PatientAuthentication])
 @permission_classes([IsAuthenticated])
 def medicine_detail(request, medicine_id):
     # SECTION 1: Load the medicine. Someone else's ID gives 404 (not 403), so IDs can't be probed.
@@ -125,7 +125,7 @@ def medicine_detail(request, medicine_id):
 # TALKS TO: PostgreSQL medication_cataloguemedicine (the Bangladesh medicine list)
 # ==================================================
 @api_view(["GET"])
-@authentication_classes([FixedPatientAuthentication])
+@authentication_classes([PatientAuthentication])
 @permission_classes([IsAuthenticated])
 def catalogue_search(request):
     # SECTION 1: Validate the search text
@@ -161,7 +161,7 @@ def catalogue_search(request):
 # NOTE: Creates NO Medicine rows. The result is a draft for the patient to review.
 # ==================================================
 @api_view(["POST"])
-@authentication_classes([FixedPatientAuthentication])
+@authentication_classes([PatientAuthentication])
 @permission_classes([IsAuthenticated])
 @throttle_classes([PrescriptionAnalyzeThrottle])
 def prescription_analyze(request):
@@ -267,7 +267,7 @@ def mark_analysis_failed(prescription, message):
 # TALKS TO: PostgreSQL (INSERT Medicine + DoseSchedule, UPDATE Prescription)
 # ==================================================
 @api_view(["POST"])
-@authentication_classes([FixedPatientAuthentication])
+@authentication_classes([PatientAuthentication])
 @permission_classes([IsAuthenticated])
 @transaction.atomic
 def prescription_confirm(request, prescription_id):
@@ -348,7 +348,7 @@ def find_stored_suggestion(stored_medicine, catalogue_medicine_id):
 # TALKS TO: Disk (image file) + PostgreSQL. Saved medicines stay (prescription_id → NULL).
 # ==================================================
 @api_view(["DELETE"])
-@authentication_classes([FixedPatientAuthentication])
+@authentication_classes([PatientAuthentication])
 @permission_classes([IsAuthenticated])
 def prescription_delete(request, prescription_id):
     prescription = get_object_or_404(Prescription, id=prescription_id, patient=request.user)

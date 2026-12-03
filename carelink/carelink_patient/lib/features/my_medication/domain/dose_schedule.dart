@@ -9,7 +9,11 @@ class DoseSchedule {
   final String timeOfDay; // morning / noon / evening / night / custom
   final String doseTime; // "HH:MM" in 24-hour format, e.g. "20:00"
 
-  const DoseSchedule({this.id, required this.timeOfDay, required this.doseTime});
+  const DoseSchedule({
+    this.id,
+    required this.timeOfDay,
+    required this.doseTime,
+  });
 
   /// Default clock times (same as the backend and the design).
   static const Map<String, String> defaultTimes = {
@@ -29,7 +33,10 @@ class DoseSchedule {
 
   /// Creates a dose from "morning"/"noon"/... using the default time.
   factory DoseSchedule.fromTimeOfDay(String timeOfDay) {
-    return DoseSchedule(timeOfDay: timeOfDay, doseTime: defaultTimes[timeOfDay] ?? '08:00');
+    return DoseSchedule(
+      timeOfDay: timeOfDay,
+      doseTime: defaultTimes[timeOfDay] ?? '08:00',
+    );
   }
 
   /// Picks the label for a clock time: before 12 → morning, before 17 → noon, ...
@@ -40,7 +47,10 @@ class DoseSchedule {
     return 'night';
   }
 
-  Map<String, dynamic> toJson() => {'time_of_day': timeOfDay, 'dose_time': doseTime};
+  Map<String, dynamic> toJson() => {
+    'time_of_day': timeOfDay,
+    'dose_time': doseTime,
+  };
 
   int get hour => int.parse(doseTime.split(':')[0]);
   int get minute => int.parse(doseTime.split(':')[1]);

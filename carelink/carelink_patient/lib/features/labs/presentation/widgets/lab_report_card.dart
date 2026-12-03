@@ -5,7 +5,11 @@ import '../../domain/lab_models.dart';
 import 'lab_panel.dart';
 
 class LabReportCard extends StatelessWidget {
-  const LabReportCard({super.key, required this.report, required this.onDownload});
+  const LabReportCard({
+    super.key,
+    required this.report,
+    required this.onDownload,
+  });
   final LabReport report;
   final VoidCallback onDownload;
 
@@ -14,12 +18,17 @@ class LabReportCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Report from diagnostic center', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+        const Text(
+          'Report from diagnostic center',
+          style: TextStyle(color: navy, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         Text(report.filename),
         const SizedBox(height: 8),
         Text(
-          report.summary.isEmpty ? 'No separate summary supplied. Refer to the PDF.' : report.summary,
+          report.summary.isEmpty
+              ? 'No separate summary supplied. Refer to the PDF.'
+              : report.summary,
           style: const TextStyle(color: navy, height: 1.4),
         ),
         const SizedBox(height: 10),

@@ -35,7 +35,11 @@ class _LabReportPageState extends State<LabReportPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: pageBackground,
-    appBar: AppBar(backgroundColor: pageBackground, foregroundColor: navy, title: const Text('Detailed Report')),
+    appBar: AppBar(
+      backgroundColor: pageBackground,
+      foregroundColor: navy,
+      title: const Text('Detailed Report'),
+    ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -44,7 +48,14 @@ class _LabReportPageState extends State<LabReportPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.booking.testName, style: const TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.bold)),
+                Text(
+                  widget.booking.testName,
+                  style: const TextStyle(
+                    color: navy,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 Text(widget.booking.centerName),
                 Text(labWhen(context, widget.booking.startsAt)),
               ],
@@ -58,11 +69,14 @@ class _LabReportPageState extends State<LabReportPage> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return LabError(message: snapshot.error.toString(), retry: _reload);
+                return LabError(
+                  message: snapshot.error.toString(),
+                  retry: _reload,
+                );
               }
               return LabReportCard(
                 report: snapshot.data!,
-                onDownload: () => openLabLink(context, LabApiService.reportDownload(widget.booking.id)),
+                onDownload: () => downloadLabReport(context, widget.booking.id),
               );
             },
           ),

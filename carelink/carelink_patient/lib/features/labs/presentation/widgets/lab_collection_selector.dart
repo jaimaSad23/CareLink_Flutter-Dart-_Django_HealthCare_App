@@ -35,10 +35,7 @@ class LabCollectionSelector extends StatelessWidget {
             ),
             title: const Text(
               'Visit Diagnostic Center',
-              style: TextStyle(
-                color: navy,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: navy, fontWeight: FontWeight.w600),
             ),
             subtitle: const Text(
               'Go to the selected center for sample collection.',
@@ -52,16 +49,11 @@ class LabCollectionSelector extends StatelessWidget {
               collectionMethod == 'home'
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
-              color: offering?.homeCollection == true
-                  ? green
-                  : muted,
+              color: offering?.homeCollection == true ? green : muted,
             ),
             title: const Text(
               'Home Sample Collection',
-              style: TextStyle(
-                color: navy,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: navy, fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               offering?.homeCollection == true

@@ -94,9 +94,7 @@ class _PatientHomePageState extends State<PatientHomePage> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: PatientBottomNavigation(
-          selectedTab: 'Home',
-        ),
+        child: PatientBottomNavigation(selectedTab: 'Home'),
       ),
     );
   }

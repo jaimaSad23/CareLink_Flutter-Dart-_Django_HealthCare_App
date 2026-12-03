@@ -51,16 +51,28 @@ class FrequencyScheduleSelector extends StatelessWidget {
             children: [
               const Icon(Icons.repeat_rounded, size: 18, color: green),
               const SizedBox(width: 6),
-              const Expanded(child: Text(
-                'Schedule Frequency',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: navy),
-              )),
+              const Expanded(
+                child: Text(
+                  'Schedule Frequency',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: navy,
+                  ),
+                ),
+              ),
               const SizedBox(width: 6),
-              Flexible(child: Text(
-                isDaily ? 'Daily schedule' : intervalLabel(intervalDays),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: green),
-                textAlign: TextAlign.end,
-              )),
+              Flexible(
+                child: Text(
+                  isDaily ? 'Daily schedule' : intervalLabel(intervalDays),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: green,
+                  ),
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -96,11 +108,19 @@ class FrequencyScheduleSelector extends StatelessWidget {
               children: [
                 const Text(
                   'Select Repeat Day Interval:',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
                 ),
                 Text(
                   'Day $intervalDays of 30',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: green),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: green,
+                  ),
                 ),
               ],
             ),
@@ -148,7 +168,9 @@ class FrequencyScheduleSelector extends StatelessWidget {
                       '$dayNumber',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: isSelected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
                         color: isSelected ? Colors.white : navy,
                       ),
                     ),
@@ -187,9 +209,7 @@ class _ToggleButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? green : Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? green : const Color(0xFFD1D5DB),
-          ),
+          border: Border.all(color: selected ? green : const Color(0xFFD1D5DB)),
           boxShadow: selected
               ? [
                   BoxShadow(

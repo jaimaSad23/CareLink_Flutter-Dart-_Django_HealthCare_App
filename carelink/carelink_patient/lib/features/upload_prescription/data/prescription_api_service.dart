@@ -16,7 +16,8 @@ import '../../../core/network/medication_api_client.dart';
 class PrescriptionApiService {
   final ApiClient _api;
 
-  PrescriptionApiService({ApiClient? apiClient}) : _api = apiClient ?? ApiClient();
+  PrescriptionApiService({ApiClient? apiClient})
+    : _api = apiClient ?? ApiClient();
 
   /// Sends the prescription photo for AI analysis.
   /// CALLS: POST /api/medication/prescriptions/analyze/  (multipart field "image")
@@ -36,10 +37,17 @@ class PrescriptionApiService {
   /// CALLS: POST /api/medication/prescriptions/{id}/confirm/
   /// SENDS: {"medicines": [ReviewedMedicine.toConfirmJson(), ...]}
   /// RECEIVES: {"saved_medicines": [...]} → List<Medicine>
-  Future<List<Medicine>> confirmMedicines(int prescriptionId, List<ReviewedMedicine> medicines) async {
+  Future<List<Medicine>> confirmMedicines(
+    int prescriptionId,
+    List<ReviewedMedicine> medicines,
+  ) async {
     final body = await _api.postJson(
       '/api/medication/prescriptions/$prescriptionId/confirm/',
-      {'medicines': medicines.map((medicine) => medicine.toConfirmJson()).toList()},
+      {
+        'medicines': medicines
+            .map((medicine) => medicine.toConfirmJson())
+            .toList(),
+      },
     );
     return (body['saved_medicines'] as List)
         .map((json) => Medicine.fromJson(json as Map<String, dynamic>))

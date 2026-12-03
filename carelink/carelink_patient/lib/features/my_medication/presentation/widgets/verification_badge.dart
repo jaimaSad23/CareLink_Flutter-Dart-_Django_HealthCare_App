@@ -46,9 +46,7 @@ class VerificationBadge extends StatelessWidget {
       ];
     }
     if (reason == 'name_missing') {
-      return const [
-        BadgeTag('Name Unreadable', danger, mint),
-      ];
+      return const [BadgeTag('Name Unreadable', danger, mint)];
     }
     // no_match / unlisted medicine
     return const [

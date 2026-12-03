@@ -1,4 +1,4 @@
-"""CareLink: weekly doctor slots and single-patient local booking.
+"""CareLink: weekly doctor slots and authenticated patient booking.
 
 Use your existing Django URL configuration to register both views.
 Patients select a repeating weekday. For each booking Django resolves
@@ -7,10 +7,7 @@ The concrete date is saved inside the patient_card JSON.
 """
 
 from datetime import datetime, time, timedelta, timezone as datetime_timezone
-import os
 
-from django.conf import settings
-from django.contrib.auth import get_user_model
 
 from django.utils import timezone
 
@@ -20,6 +17,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from patients.authentication import PatientAuthentication
 from ..models import Appointment, DoctorSlot
 from payments.models import Payment
 from payments.services import parse_selection, create_payment, payment_receipt
@@ -51,27 +49,6 @@ def next_appointment_datetime(weekday, start_time, *, current_time=None):
     if planned <= now:
         planned += timedelta(days=7)
     return planned
-
-
-def _fixed_patient():
-    """Find the fixed local patient; never trust an ID supplied by Flutter.
-
-    CARELINK_FIXED_PATIENT_ID pins bookings to one account. If it is not
-    configured, accept the single active non-staff account, if exactly one
-    exists. Never silently select among multiple patients.
-    """
-    User = get_user_model()
-    eligible = User.objects.filter(is_active=True, is_staff=False, is_superuser=False)
-    configured_id = os.environ.get("CARELINK_FIXED_PATIENT_ID", "").strip()
-    if configured_id:
-        try:
-            return eligible.filter(pk=int(configured_id)).first()
-        except ValueError:
-            return None
-    ids = list(eligible.values_list("pk", flat=True)[:2])
-    if len(ids) == 1:
-        return eligible.get(pk=ids[0])
-    return None
 
 
 def _clock(value):
@@ -145,33 +122,12 @@ def _appointment_response(appointment, payment, *, replay=False):
 
 
 class AppointmentConfirmView(APIView):
-    """POST /api/appointments/confirm/ -> saved patient_card receipt.
-
-    Local development ONLY: always book as the one configured patient,
-    without any Flutter login, token, or user-controlled patient_id.
-    """
-
-    authentication_classes = []  # Do not require a Session/Token/JWT.
-    permission_classes = [permissions.AllowAny]
+    """Create an appointment for the authenticated patient."""
+    authentication_classes = [PatientAuthentication]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        # Never expose anonymous booking on a production deployment.
-        if not settings.DEBUG:
-            return Response(
-                {"detail": "Single-patient guest booking is disabled in production."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        patient = _fixed_patient()
-        if patient is None:
-            return Response(
-                {"detail": (
-                    "No unique fixed patient is configured. Set "
-                    "CARELINK_FIXED_PATIENT_ID to an active non-staff user ID "
-                    "in your backend .env and restart Django."
-                )},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
+        patient = request.user
 
         try:
             slot_id = int(request.data.get("slot"))

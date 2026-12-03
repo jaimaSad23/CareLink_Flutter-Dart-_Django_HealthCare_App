@@ -29,11 +29,7 @@ class LabCategoryFilter extends StatelessWidget {
                 selected: selectedCategory == category,
                 onSelected: (_) => onSelected(category),
                 selectedColor: mint,
-                avatar: Icon(
-                  labIcon(category),
-                  color: green,
-                  size: 18,
-                ),
+                avatar: Icon(labIcon(category), color: green, size: 18),
               ),
             ),
         ],

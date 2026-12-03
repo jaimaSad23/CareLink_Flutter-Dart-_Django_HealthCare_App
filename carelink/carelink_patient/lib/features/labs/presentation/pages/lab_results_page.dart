@@ -42,10 +42,10 @@ class _LabResultsPageState extends State<LabResultsPage> {
 
   Widget _bookingCard(LabBooking booking) => LabBookingCard(
     booking: booking,
-    onDownload: () => openLabLink(context, LabApiService.reportDownload(booking.id)),
-    onViewReport: () => Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => LabReportPage(booking: booking)),
-    ),
+    onDownload: () => downloadLabReport(context, booking.id),
+    onViewReport: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => LabReportPage(booking: booking))),
   );
 
   @override
@@ -54,8 +54,17 @@ class _LabResultsPageState extends State<LabResultsPage> {
     appBar: AppBar(
       backgroundColor: pageBackground,
       foregroundColor: navy,
-      title: const Text('Test Results', style: TextStyle(fontWeight: FontWeight.bold)),
-      actions: [IconButton(onPressed: _refresh, tooltip: 'Refresh', icon: const Icon(Icons.refresh))],
+      title: const Text(
+        'Test Results',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+      actions: [
+        IconButton(
+          onPressed: _refresh,
+          tooltip: 'Refresh',
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
     ),
     body: SafeArea(
       child: Center(
@@ -67,31 +76,82 @@ class _LabResultsPageState extends State<LabResultsPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('Recent Test Summaries', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 23)),
-                const Text('Your bookings and reports', style: TextStyle(color: muted)),
+                const Text(
+                  'Recent Test Summaries',
+                  style: TextStyle(
+                    color: navy,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 23,
+                  ),
+                ),
+                const Text(
+                  'Your bookings and reports',
+                  style: TextStyle(color: muted),
+                ),
                 FutureBuilder<List<LabBooking>>(
                   future: _bookingsFuture,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
-                      return const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator()));
+                      return const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(30),
+                          child: CircularProgressIndicator(),
+                        ),
+                      );
                     }
                     if (snapshot.hasError) {
-                      return LabError(message: snapshot.error.toString(), retry: _refresh);
+                      return LabError(
+                        message: snapshot.error.toString(),
+                        retry: _refresh,
+                      );
                     }
                     final bookings = snapshot.data!;
-                    final completed = bookings.where((booking) => booking.status == 'completed').toList();
-                    final ongoing = bookings.where((booking) => ['pending', 'confirmed', 'processing'].contains(booking.status)).toList();
-                    final closed = bookings.where((booking) => ['declined', 'cancelled'].contains(booking.status)).toList();
+                    final completed = bookings
+                        .where((booking) => booking.status == 'completed')
+                        .toList();
+                    final ongoing = bookings
+                        .where(
+                          (booking) => [
+                            'pending',
+                            'confirmed',
+                            'processing',
+                          ].contains(booking.status),
+                        )
+                        .toList();
+                    final closed = bookings
+                        .where(
+                          (booking) => [
+                            'declined',
+                            'cancelled',
+                          ].contains(booking.status),
+                        )
+                        .toList();
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const LabHeading('Completed Tests', Icons.check_circle_outline),
-                        if (completed.isEmpty) const LabPanel(child: Text('No completed reports yet.')),
+                        const LabHeading(
+                          'Completed Tests',
+                          Icons.check_circle_outline,
+                        ),
+                        if (completed.isEmpty)
+                          const LabPanel(
+                            child: Text('No completed reports yet.'),
+                          ),
                         for (final booking in completed) _bookingCard(booking),
-                        const LabHeading('Bookings / In Progress', Icons.schedule),
-                        if (ongoing.isEmpty) const LabPanel(child: Text('No current lab bookings.')),
+                        const LabHeading(
+                          'Bookings / In Progress',
+                          Icons.schedule,
+                        ),
+                        if (ongoing.isEmpty)
+                          const LabPanel(
+                            child: Text('No current lab bookings.'),
+                          ),
                         for (final booking in ongoing) _bookingCard(booking),
-                        if (closed.isNotEmpty) const LabHeading('Closed Bookings', Icons.event_busy_outlined),
+                        if (closed.isNotEmpty)
+                          const LabHeading(
+                            'Closed Bookings',
+                            Icons.event_busy_outlined,
+                          ),
                         for (final booking in closed) _bookingCard(booking),
                       ],
                     );

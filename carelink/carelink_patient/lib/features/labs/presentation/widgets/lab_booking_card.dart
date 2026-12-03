@@ -38,9 +38,22 @@ class LabBookingCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(booking.testName, style: const TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
-                      Text(booking.centerName, style: const TextStyle(color: muted)),
-                      Text(labWhen(context, booking.startsAt), style: const TextStyle(color: muted, fontSize: 12)),
+                      Text(
+                        booking.testName,
+                        style: const TextStyle(
+                          color: navy,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        booking.centerName,
+                        style: const TextStyle(color: muted),
+                      ),
+                      Text(
+                        labWhen(context, booking.startsAt),
+                        style: const TextStyle(color: muted, fontSize: 12),
+                      ),
                     ],
                   ),
                 ),
@@ -53,11 +66,22 @@ class LabBookingCard extends StatelessWidget {
               children: [
                 Chip(
                   label: Text(booking.statusLabel),
-                  backgroundColor: booking.status == 'completed' ? mint : const Color(0xFFFFF3DC),
+                  backgroundColor: booking.status == 'completed'
+                      ? mint
+                      : const Color(0xFFFFF3DC),
                 ),
-                Text(labMoney(booking.fee), style: const TextStyle(color: green, fontWeight: FontWeight.w600)),
+                Text(
+                  labMoney(booking.fee),
+                  style: const TextStyle(
+                    color: green,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 if (booking.isSample)
-                  const Text('Center confirmation required', style: TextStyle(color: muted, fontSize: 12)),
+                  const Text(
+                    'Center confirmation required',
+                    style: TextStyle(color: muted, fontSize: 12),
+                  ),
               ],
             ),
             if (booking.paymentStatus != null)
@@ -75,7 +99,11 @@ class LabBookingCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  OutlinedButton.icon(onPressed: onDownload, icon: const Icon(Icons.download), label: const Text('Download PDF')),
+                  OutlinedButton.icon(
+                    onPressed: onDownload,
+                    icon: const Icon(Icons.download),
+                    label: const Text('Download PDF'),
+                  ),
                   FilledButton.icon(
                     onPressed: onViewReport,
                     style: FilledButton.styleFrom(backgroundColor: green),
@@ -85,9 +113,15 @@ class LabBookingCard extends StatelessWidget {
                 ],
               )
             else if (booking.status == 'processing')
-              const Text('Sample collected. Report is being prepared.', style: TextStyle(color: muted))
+              const Text(
+                'Sample collected. Report is being prepared.',
+                style: TextStyle(color: muted),
+              )
             else if (booking.status == 'pending')
-              const Text('Waiting for approval.', style: TextStyle(color: muted)),
+              const Text(
+                'Waiting for approval.',
+                style: TextStyle(color: muted),
+              ),
           ],
         ),
       ),

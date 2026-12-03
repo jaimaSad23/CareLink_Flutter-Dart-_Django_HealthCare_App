@@ -25,8 +25,14 @@ class PatientHeader extends StatelessWidget {
                 height: 48,
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
-                errorBuilder: (_, _, _) => const Text('CareLink',
-                  style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 24)),
+                errorBuilder: (_, _, _) => const Text(
+                  'CareLink',
+                  style: TextStyle(
+                    color: navy,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 24,
+                  ),
+                ),
               ),
             ),
           ),
@@ -46,8 +52,11 @@ class PatientHeader extends StatelessWidget {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(radius: 17, backgroundColor: mint,
-                  child: Icon(Icons.person_rounded, color: green, size: 22)),
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: mint,
+                  child: Icon(Icons.person_rounded, color: green, size: 22),
+                ),
                 Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
               ],
             ),

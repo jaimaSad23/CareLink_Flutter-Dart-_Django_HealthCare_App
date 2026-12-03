@@ -7,7 +7,8 @@ abstract final class PatientAccountService {
   static Future<PatientAccount> fetchAccount() async {
     final client = http.Client();
     try {
-      final response = await ApiClient(httpClient: client).get('/api/patient/me/');
+      final response = await ApiClient(httpClient: client)
+          .get('/api/patient/me/');
       if (response is! Map<String, dynamic>) {
         throw ApiException('Invalid patient account response.');
       }
@@ -16,7 +17,10 @@ abstract final class PatientAccountService {
       client.close();
     }
   }
-  static Future<PatientAccount> updateHealth(Map<String, dynamic> values) async {
+
+  static Future<PatientAccount> updateHealth(
+    Map<String, dynamic> values,
+  ) async {
     final client = http.Client();
     try {
       final response = await ApiClient(httpClient: client)

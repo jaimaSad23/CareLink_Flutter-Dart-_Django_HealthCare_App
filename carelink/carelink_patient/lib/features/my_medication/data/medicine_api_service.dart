@@ -26,22 +26,33 @@ class MedicineApiService {
       '/api/medication/medicines/',
       query: search.trim().isEmpty ? null : {'search': search.trim()},
     );
-    return (body['results'] as List).map((json) => Medicine.fromJson(json as Map<String, dynamic>)).toList();
+    return (body['results'] as List)
+        .map((json) => Medicine.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 
   /// Adds a medicine manually.
   /// CALLS: POST /api/medication/medicines/   SENDS: medicine fields + doses (+ catalogue choice)
   /// RECEIVES: the saved medicine (with its new id)
   Future<Medicine> createMedicine(Medicine medicine) async {
-    final body = await _api.postJson('/api/medication/medicines/', medicine.toCreateJson());
+    final body = await _api.postJson(
+      '/api/medication/medicines/',
+      medicine.toCreateJson(),
+    );
     return Medicine.fromJson(body as Map<String, dynamic>);
   }
 
   /// Changes some fields of a medicine (e.g. {"reminder_enabled": false} or new doses).
   /// CALLS: PATCH /api/medication/medicines/{id}/   SENDS: only the changed fields
   /// RECEIVES: the updated medicine
-  Future<Medicine> updateMedicine(int medicineId, Map<String, dynamic> changes) async {
-    final body = await _api.patchJson('/api/medication/medicines/$medicineId/', changes);
+  Future<Medicine> updateMedicine(
+    int medicineId,
+    Map<String, dynamic> changes,
+  ) async {
+    final body = await _api.patchJson(
+      '/api/medication/medicines/$medicineId/',
+      changes,
+    );
     return Medicine.fromJson(body as Map<String, dynamic>);
   }
 
@@ -55,7 +66,10 @@ class MedicineApiService {
   /// CALLS: GET /api/medication/catalogue/search/?q=<text>
   /// RECEIVES: {"results": [...]} → List<CatalogueMedicine>
   Future<List<CatalogueMedicine>> searchCatalogue(String query) async {
-    final body = await _api.get('/api/medication/catalogue/search/', query: {'q': query.trim()});
+    final body = await _api.get(
+      '/api/medication/catalogue/search/',
+      query: {'q': query.trim()},
+    );
     return (body['results'] as List)
         .map((json) => CatalogueMedicine.fromJson(json as Map<String, dynamic>))
         .toList();
