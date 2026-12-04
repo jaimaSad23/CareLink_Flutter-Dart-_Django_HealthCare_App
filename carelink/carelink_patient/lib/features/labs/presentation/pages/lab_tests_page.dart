@@ -49,13 +49,12 @@ class _LabTestsPageState extends State<LabTestsPage> {
     });
   }
 
-  void _openResults() => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => const LabResultsPage()),
-  );
+  void _openResults() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LabResultsPage()));
 
-  void _openTestDetails(LabTest test) => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => LabTestDetailsPage(test: test)),
-  );
+  void _openTestDetails(LabTest test) => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => LabTestDetailsPage(test: test)));
 
   void _resetFilters() {
     setState(() {
@@ -69,103 +68,140 @@ class _LabTestsPageState extends State<LabTestsPage> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: pageBackground,
     body: PostLoginBackground(
-        child: SafeArea(
-      bottom: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    const PatientHeader(),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(onPressed: _openResults,
-                        icon: const Icon(Icons.assignment_outlined, color: deepMint),
-                        label: const Text('My tests and reports', style: TextStyle(color: deepMint))),
-                    ),
-                    const SizedBox(height: 14),
-                    const LabHero(),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Fees and appointment availability are subject to confirmation by the diagnostic center.',
-                      style: TextStyle(color: muted, fontSize: 12),
-                    ),
-                    const SizedBox(height: 12),
-                    LabSearchBar(
-                      controller: _searchController,
-                      onChanged: (value) => setState(
-                        () => _searchQuery = value.trim().toLowerCase(),
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const PatientHeader(),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _openResults,
+                          icon: const Icon(
+                            Icons.assignment_outlined,
+                            color: deepMint,
+                          ),
+                          label: const Text(
+                            'My tests and reports',
+                            style: TextStyle(color: deepMint),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    FutureBuilder<LabCatalogue>(
-                      future: _catalogueFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(30),
-                              child: CircularProgressIndicator(),
-                            ),
-                          );
-                        }
-                        if (snapshot.hasError) {
-                          return LabError(message: snapshot.error.toString(), retry: _reload);
-                        }
-                        final catalogue = snapshot.data!;
-                        final categories = labCategories(catalogue.tests);
-                        final tests = filterLabTests(catalogue.tests, _selectedCategory, _searchQuery);
-                        final centers = filterDiagnosticCenters(catalogue.centers, _searchQuery);
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            LabCategoryFilter(
-                              categories: categories,
-                              selectedCategory: _selectedCategory,
-                              onSelected: (category) => setState(() => _selectedCategory = category),
-                            ),
-                            LabHeading(
-                              'Available Tests',
-                              Icons.science_outlined,
-                              action: TextButton(onPressed: _resetFilters, child: const Text('All tests')),
-                            ),
-                            if (tests.isEmpty) const LabPanel(child: Text('No matching tests.')),
-                            for (final test in tests)
-                              LabTestCard(test: test, onSelect: () => _openTestDetails(test)),
-                            const LabHeading('Available Diagnostic Centers', Icons.local_hospital_outlined),
-                            if (centers.isEmpty) const LabPanel(child: Text('No matching centers.')),
-                            for (final center in centers) DiagnosticCenterCard(center: center),
-                            const SizedBox(height: 10),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: _openResults,
-                                icon: const Icon(Icons.assignment_outlined),
-                                label: const Text('My Lab Bookings & Test Results'),
+                      const SizedBox(height: 14),
+                      const LabHero(),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Fees and appointment availability are subject to confirmation by the diagnostic center.',
+                        style: TextStyle(color: muted, fontSize: 12),
+                      ),
+                      const SizedBox(height: 12),
+                      LabSearchBar(
+                        controller: _searchController,
+                        onChanged: (value) => setState(
+                          () => _searchQuery = value.trim().toLowerCase(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FutureBuilder<LabCatalogue>(
+                        future: _catalogueFuture,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(30),
+                                child: CircularProgressIndicator(),
                               ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ]),
+                            );
+                          }
+                          if (snapshot.hasError) {
+                            return LabError(
+                              message: snapshot.error.toString(),
+                              retry: _reload,
+                            );
+                          }
+                          final catalogue = snapshot.data!;
+                          final categories = labCategories(catalogue.tests);
+                          final tests = filterLabTests(
+                            catalogue.tests,
+                            _selectedCategory,
+                            _searchQuery,
+                          );
+                          final centers = filterDiagnosticCenters(
+                            catalogue.centers,
+                            _searchQuery,
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              LabCategoryFilter(
+                                categories: categories,
+                                selectedCategory: _selectedCategory,
+                                onSelected: (category) => setState(
+                                  () => _selectedCategory = category,
+                                ),
+                              ),
+                              LabHeading(
+                                'Available Tests',
+                                Icons.science_outlined,
+                                action: TextButton(
+                                  onPressed: _resetFilters,
+                                  child: const Text('All tests'),
+                                ),
+                              ),
+                              if (tests.isEmpty)
+                                const LabPanel(
+                                  child: Text('No matching tests.'),
+                                ),
+                              for (final test in tests)
+                                LabTestCard(
+                                  test: test,
+                                  onSelect: () => _openTestDetails(test),
+                                ),
+                              const LabHeading(
+                                'Available Diagnostic Centers',
+                                Icons.local_hospital_outlined,
+                              ),
+                              if (centers.isEmpty)
+                                const LabPanel(
+                                  child: Text('No matching centers.'),
+                                ),
+                              for (final center in centers)
+                                DiagnosticCenterCard(center: center),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: _openResults,
+                                  icon: const Icon(Icons.assignment_outlined),
+                                  label: const Text(
+                                    'My Lab Bookings & Test Results',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ]),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     ),
     bottomNavigationBar: SafeArea(
       top: false,
-      child: PatientBottomNavigation(
-        selectedTab: 'Labs',
-      ),
+      child: PatientBottomNavigation(selectedTab: 'Labs'),
     ),
   );
 }

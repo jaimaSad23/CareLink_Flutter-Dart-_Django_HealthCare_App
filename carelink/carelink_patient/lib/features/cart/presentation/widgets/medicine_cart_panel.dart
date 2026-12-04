@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
 
 class MedicineCartPanel extends StatelessWidget {
@@ -8,8 +9,11 @@ class MedicineCartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: mintSurface,
-      borderRadius: BorderRadius.circular(16), border: Border.all(color: cardBorder)),
+    decoration: BoxDecoration(
+      color: mintSurface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: cardBorder),
+    ),
     child: child,
   );
 }

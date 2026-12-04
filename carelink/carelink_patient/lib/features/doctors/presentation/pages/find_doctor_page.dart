@@ -32,9 +32,14 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
 
   // Preserved from the uploaded snapshot. Can later be generated from API data.
   final List<String> specialties = const [
-    'All Specialties', 'Internal Medicine', 'Endocrinology',
-    'Cardiology', 'Pediatrics', 'Obstetrics & Gynecology',
-    'Neurology', 'Orthopedics',
+    'All Specialties',
+    'Internal Medicine',
+    'Endocrinology',
+    'Cardiology',
+    'Pediatrics',
+    'Obstetrics & Gynecology',
+    'Neurology',
+    'Orthopedics',
   ];
 
   final List<IconData> specialtyIcons = const [
@@ -44,7 +49,8 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
     Icons.favorite_border_rounded,
     Icons.child_care_outlined,
     Icons.female_rounded,
-    Icons.psychology_outlined, Icons.accessibility_new_outlined,
+    Icons.psychology_outlined,
+    Icons.accessibility_new_outlined,
   ];
 
   @override
@@ -82,15 +88,21 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
           children: [
             const Padding(
               padding: EdgeInsets.all(18),
-              child: Text('Choose a Specialty',
-                style: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.bold),
+              child: Text(
+                'Choose a Specialty',
+                style: TextStyle(
+                  color: navy,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             for (final specialty in specialties)
               ListTile(
                 title: Text(specialty),
                 trailing: selectedSpecialty == specialty
-                    ? const Icon(Icons.check, color: green) : null,
+                    ? const Icon(Icons.check, color: green)
+                    : null,
                 onTap: () {
                   setState(() => selectedSpecialty = specialty);
                   Navigator.pop(sheetContext);
@@ -108,70 +120,81 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
       backgroundColor: pageBackground,
       body: PostLoginBackground(
         child: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 980),
-                      child: CustomScrollView(
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const PatientHeader(),
-                                  const SizedBox(height: 28),
-                                  const DoctorDirectoryHero(),
-                                  const SizedBox(height: 22),
-                                  DoctorSearchBar(
-                                    controller: searchController,
-                                    onSearchChanged: (value) => setState(() => searchText = value),
-                                    onFilterPressed: showSpecialtyPicker,
-                                  ),
-                                  const SizedBox(height: 18),
-                                  SpecialtyCarousel(
-                                    specialties: specialties,
-                                    specialtyIcons: specialtyIcons,
-                                    selectedSpecialty: selectedSpecialty,
-                                    onSelected: (value) => setState(() => selectedSpecialty = value),
-                                  ),
-                                  const SizedBox(height: 28),
-                                  DoctorListHeading(
-                                    sortBy: sortBy,
-                                    onSortChanged: (value) {
-                                      if (value != null) setState(() => sortBy = value);
-                                    },
-                                  ),
-                                  const SizedBox(height: 15),
-                                ],
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 980),
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  0,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const PatientHeader(),
+                                    const SizedBox(height: 28),
+                                    const DoctorDirectoryHero(),
+                                    const SizedBox(height: 22),
+                                    DoctorSearchBar(
+                                      controller: searchController,
+                                      onSearchChanged: (value) =>
+                                          setState(() => searchText = value),
+                                      onFilterPressed: showSpecialtyPicker,
+                                    ),
+                                    const SizedBox(height: 18),
+                                    SpecialtyCarousel(
+                                      specialties: specialties,
+                                      specialtyIcons: specialtyIcons,
+                                      selectedSpecialty: selectedSpecialty,
+                                      onSelected: (value) => setState(
+                                        () => selectedSpecialty = value,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 28),
+                                    DoctorListHeading(
+                                      sortBy: sortBy,
+                                      onSortChanged: (value) {
+                                        if (value != null)
+                                          setState(() => sortBy = value);
+                                      },
+                                    ),
+                                    const SizedBox(height: 15),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          DoctorResultsSliver(
-                            doctorsFuture: doctorsFuture,
-                            searchText: searchText,
-                            selectedSpecialty: selectedSpecialty,
-                            sortBy: sortBy,
-                            onRetry: refreshDoctors,
-                            onBook: openDoctorProfile,
-                          ),
-                          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                        ],
+                            DoctorResultsSliver(
+                              doctorsFuture: doctorsFuture,
+                              searchText: searchText,
+                              selectedSpecialty: selectedSpecialty,
+                              sortBy: sortBy,
+                              onRetry: refreshDoctors,
+                              onBook: openDoctorProfile,
+                            ),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 24),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const DoctorBottomNavigation(),
-              ],
-            ),
-          ],
+                  const DoctorBottomNavigation(),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

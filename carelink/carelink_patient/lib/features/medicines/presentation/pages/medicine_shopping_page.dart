@@ -194,111 +194,109 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
       backgroundColor: pageBackground,
       bottomNavigationBar: SafeArea(
         top: false,
-        child: PatientBottomNavigation(
-          selectedTab: 'Medicines',
-        ),
+        child: PatientBottomNavigation(selectedTab: 'Medicines'),
       ),
       body: PostLoginBackground(
         child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: LayoutBuilder(
-              builder: (context, constraints) => CustomScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          top: 50,
-                          right: 0,
-                          child: IgnorePointer(
-                            child: Image.asset(
-                              'assets/images/medicine_header_bg.png',
-                              width: 210,
-                            ),
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                              child: PatientHeader(),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Medicines',
-                                    style: TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.bold,
-                                      color: navy,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    'Order authentic medicines and health essentials, delivered to your doorstep.',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: muted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SearchBox(
-                                    controller: searchController,
-                                    onChanged: (text) => loadMedicines(),
-                                    onFilterTap: openFilter,
-                                    isFilterActive: filter.isActive,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  buildCategoryList(),
-                                  const SizedBox(height: 16),
-                                  const PrescriptionBanner(),
-                                ],
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: LayoutBuilder(
+                builder: (context, constraints) => CustomScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            top: 50,
+                            right: 0,
+                            child: IgnorePointer(
+                              child: Image.asset(
+                                'assets/images/medicine_header_bg.png',
+                                width: 210,
                               ),
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    sliver: DecoratedSliver(
-                      decoration: BoxDecoration(
-                        color: mintSurface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: cardBorder),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                                child: PatientHeader(),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Medicines',
+                                      style: TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                        color: navy,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Order authentic medicines and health essentials, delivered to your doorstep.',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: muted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    SearchBox(
+                                      controller: searchController,
+                                      onChanged: (text) => loadMedicines(),
+                                      onFilterTap: openFilter,
+                                      isFilterActive: filter.isActive,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    buildCategoryList(),
+                                    const SizedBox(height: 16),
+                                    const PrescriptionBanner(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      sliver: SliverPadding(
-                        padding: const EdgeInsets.all(10),
-                        sliver: SliverMainAxisGroup(
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: buildMedicineSectionTitle(),
-                            ),
-                            const SliverToBoxAdapter(
-                              child: SizedBox(height: 8),
-                            ),
-                            buildMedicineGrid(constraints.maxWidth),
-                          ],
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: DecoratedSliver(
+                        decoration: BoxDecoration(
+                          color: mintSurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: cardBorder),
+                        ),
+                        sliver: SliverPadding(
+                          padding: const EdgeInsets.all(10),
+                          sliver: SliverMainAxisGroup(
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: buildMedicineSectionTitle(),
+                              ),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 8),
+                              ),
+                              buildMedicineGrid(constraints.maxWidth),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

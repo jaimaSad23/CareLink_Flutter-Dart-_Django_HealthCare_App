@@ -120,6 +120,9 @@ abstract final class AIChatService {
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 90));
     final data = _decode(response);
+    if (data['actions_version'] != 2) {
+      throw const AIChatException('Interactive chat backend is outdated. Deploy the matching AI update to Oregon.');
+    }
     return ChatMessage(
       id: data['message_id'].toString(),
       sender: MessageSender.assistant,

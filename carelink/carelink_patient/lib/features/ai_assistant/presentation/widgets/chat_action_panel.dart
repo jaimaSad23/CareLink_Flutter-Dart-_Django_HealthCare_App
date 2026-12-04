@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
-import '../../../appointments/domain/appointment_receipt.dart';
 import '../../../cart/data/medicine_cart_service.dart';
 import '../../../cart/data/lab_cart_service.dart';
 import '../../../doctors/data/doctor_api_service.dart';
 import '../../../doctors/domain/doctor.dart';
-import '../../../doctors/presentation/pages/doctor_profile_page.dart';
+import '../../../doctors/data/doctor_slot_service.dart';
+import '../../../doctors/domain/doctor_slot.dart';
+import 'prescription_card.dart';
 import '../../../labs/data/lab_api_service.dart';
 import '../../../medicines/data/medicine_api_service.dart';
 import '../../../../core/network/medication_api_client.dart';
@@ -29,8 +30,8 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
   final Set<int> _medSelected = {}, _medAttempted = {}, _testSelected = {};
   final Map<int, int> _qty = {};
   bool _working = false, _showLabs = false, _doctorAnswered = false;
-  final Set<int> _bookedDoctors = {};
   Future<List<Doctor>>? _doctorFuture;
+  Future<List<DoctorSlot>>? _slotFuture;
   @override bool get wantKeepAlive => true;
   List<MedicineItem> get medicines => widget.message.medicines ?? [];
   List<Map<String,dynamic>> get tests {
@@ -38,6 +39,7 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
     return raw is List ? raw.whereType<Map>().map((m) => Map<String,dynamic>.from(m)).toList() : [];
   }
   String get specialist => widget.message.actions['show_doctors']?.toString() ?? '';
+  int? get scheduleDoctor => widget.message.actions['show_slots'] is int ? widget.message.actions['show_slots'] as int : null;
   bool get active => widget.enabled && !_working;
 
   @override
@@ -48,10 +50,18 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
       if (n != null && n >= 1 && n <= 10) _qty[i] = n;
     }
     if (specialist.isNotEmpty) _doctorFuture = _loadDoctors();
+    if (scheduleDoctor != null) _slotFuture = DoctorSlotService.getAvailableSlots(scheduleDoctor!);
   }
   Future<List<Doctor>> _loadDoctors() async {
     final rows = (await DoctorApiService.getDoctors()).where((d) =>
       d.isActive && d.specialty.trim().toLowerCase() == specialist.trim().toLowerCase()).toList();
+    final rawIds = widget.message.actions['doctor_ids'];
+    if (rawIds is List) {
+      final ids = rawIds.whereType<int>().toList();
+      rows.retainWhere((d) => ids.contains(d.id));
+      rows.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+      return rows;
+    }
     rows.sort((a,b) {
       final rating = (b.rating ?? -1).compareTo(a.rating ?? -1);
       return rating != 0 ? rating : b.ratingCount.compareTo(a.ratingCount);
@@ -103,26 +113,6 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
       if (mounted) setState(() => _medSelected.clear());
     }
   }
-  Future<void> _book(Doctor doctor) async {
-    if (!active || _bookedDoctors.contains(doctor.id)) return;
-    _busy(true);
-    try {
-      final receipt = await Navigator.of(context).push<AppointmentReceipt>(
-        MaterialPageRoute<AppointmentReceipt>(builder: (_) => DoctorProfilePage(doctor: doctor, returnReceipt: true)));
-      if (!mounted || receipt == null) return;
-      _bookedDoctors.add(doctor.id);
-      final method = receipt.paymentMethod == 'wallet' ? receipt.walletProvider : receipt.paymentMethod;
-      widget.onResult('✓ Appointment request submitted\n\n'
-        'Appointment ID: #${receipt.appointmentId}\n'
-        'Doctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\n'
-        'Hospital: ${receipt.hospital}\nDate: ${receipt.appointmentDate}\n'
-        'Time: ${receipt.time} (${receipt.dayOfWeek})\n'
-        'Consultation: ${receipt.mode}\nFee: ৳${receipt.fee}\n'
-        'Booking status: ${receipt.status}\nPayment method: $method\n'
-        'Payment status: ${receipt.paymentStatus}\n\n'
-        'The existing CareLink payment flow records a payment choice; it does not collect money. Check your appointments for the latest status.');
-    } finally { _busy(false); }
-  }
   Widget _section(String title, List<Widget> children) => Container(
     margin: const EdgeInsets.fromLTRB(6, 4, 6, 10), padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(color: mintSurface, borderRadius: BorderRadius.circular(16), border: Border.all(color: cardBorder)),
@@ -132,16 +122,20 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
     ]),
   );
   Widget _medSection() => _section('Medicines on your prescription', [
-    const Text('Verify each extracted name, strength and written instructions with a pharmacist. Quantity means catalogue sale units (for example strips), not doses.', style: TextStyle(color: muted, fontSize: 12)),
+    const Text('Verify the extracted instructions with a pharmacist. Choose catalogue sale units, not doses.', style: TextStyle(color: muted, fontSize: 12)),
+    CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
+      title: const Text('Select all medicines'),
+      value: medicines.asMap().keys.where((i) => !_medAttempted.contains(i)).every(_medSelected.contains) && _medSelected.isNotEmpty,
+      onChanged: active ? (v) => setState(() {
+        _medSelected.clear();
+        if (v == true) _medSelected.addAll(medicines.asMap().keys.where((i) => !_medAttempted.contains(i)));
+      }) : null),
     for (var i = 0; i < medicines.length; i++) ...[
-      const Divider(),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
-        title: Text(medicines[i].name, style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
-        subtitle: Text('${medicines[i].purpose}\nWritten dose: ${medicines[i].dosage}\nFrequency: ${medicines[i].frequency}\nMeal timing: ${medicines[i].mealTiming}\nDuration: ${medicines[i].duration}\nWritten quantity: ${medicines[i].writtenQuantity}\n${medicines[i].medicineId == null ? 'No exact catalogue match' : medicines[i].inStock ? 'Available when analyzed' : 'Out of stock when analyzed'}'),
-        value: _medSelected.contains(i),
-        onChanged: active && !_medAttempted.contains(i) ? (v) => setState(() { if (v == true) { _medSelected.add(i); } else { _medSelected.remove(i); } }) : null,
-      ),
+      PrescriptionMedicineCard(medicine: medicines[i], selected: _medSelected.contains(i),
+        onSelected: active && !_medAttempted.contains(i) ? (v) => setState(() { if (v == true) { _medSelected.add(i); } else { _medSelected.remove(i); } }) : null),
+      Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: Text(
+        medicines[i].medicineId == null ? 'Not matched in CareLink catalogue' : medicines[i].inStock ? 'Available when analyzed' : 'Out of stock when analyzed',
+        style: TextStyle(color: medicines[i].inStock ? green : muted, fontSize: 12))),
       if (medicines[i].medicineId != null && medicines[i].inStock && !_medAttempted.contains(i)) ...[
         Text('Catalogue unit: ${medicines[i].dosageForm}', style: const TextStyle(fontSize: 12, color: muted)),
         DropdownButton<int>(
@@ -150,10 +144,16 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
           onChanged: active ? (v) { if (v != null) setState(() => _qty[i] = v); } : null,
         ),
       ],
-      if (_medAttempted.contains(i)) const Text('Processed. Review the cart or the reply below.', style: TextStyle(fontSize: 12, color: muted)),
+      if (_medAttempted.contains(i)) const Text('Processed. Review your cart or the reply below.', style: TextStyle(fontSize: 12, color: muted)),
     ],
     FilledButton.icon(
-      onPressed: active && _medSelected.isNotEmpty && !_medSelected.any((i) => medicines[i].medicineId != null && medicines[i].inStock && _qty[i] == null) ? _addMedicines : null,
+      onPressed: active && _medSelected.isNotEmpty ? () {
+        if (_medSelected.any((i) => medicines[i].medicineId != null && medicines[i].inStock && _qty[i] == null)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Confirm the quantity of each selected available medicine first.')));
+          return;
+        }
+        _addMedicines();
+      } : null,
       icon: const Icon(Icons.shopping_cart_outlined), label: const Text('Add to medicine cart')),
   ]);
   Widget _labSection() => _section('Tests ordered on your prescription', [
@@ -182,10 +182,25 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
       if (doctors.isEmpty) return const Text('No active doctors in this specialty are listed. Please consult an appropriate clinician.');
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final d in doctors) Padding(padding: const EdgeInsets.only(bottom: 8), child: OutlinedButton(
-          onPressed: active && !_bookedDoctors.contains(d.id) ? () => _book(d) : null,
+          onPressed: active ? () => widget.onSay('doctor id ${d.id}') : null,
           style: OutlinedButton.styleFrom(padding: const EdgeInsets.all(12), alignment: Alignment.centerLeft),
-          child: Text('${d.fullName}\n${d.hospital}\n${d.rating == null ? 'Not rated' : '★ ${d.rating} (${d.ratingCount})'} • ৳${d.consultationFee.toStringAsFixed(2)}\nView schedule & book', style: const TextStyle(color: navy)),
+          child: Text('${widget.message.actions['doctor_ids'] is List ? (widget.message.actions['doctor_ids'] as List).indexOf(d.id) + 1 : doctors.indexOf(d) + 1}. ${d.fullName}\n${d.hospital}\n${d.rating == null ? 'Not rated' : '★ ${d.rating} (${d.ratingCount})'} • ৳${d.consultationFee.toStringAsFixed(2)}\nView schedule & book', style: const TextStyle(color: navy)),
         )),
+      ]);
+    }),
+  ]);
+  Widget _scheduleSection() => _section('Available consultation schedules', [
+    FutureBuilder<List<DoctorSlot>>(future: _slotFuture, builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+      if (snap.hasError) return TextButton(onPressed: active ? () => setState(() => _slotFuture = DoctorSlotService.getAvailableSlots(scheduleDoctor!)) : null, child: const Text('Could not load schedules. Retry'));
+      final ids = (widget.message.actions['slot_ids'] as List?)?.whereType<int>().toList() ?? <int>[];
+      final slots = (snap.data ?? <DoctorSlot>[]).where((s) => ids.contains(s.id)).toList();
+      slots.sort((a,b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+      if (slots.isEmpty) return const Text('No listed schedules remain available. Ask to see the doctor list again.');
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final slot in slots) OutlinedButton(
+          onPressed: active ? () => widget.onSay('slot id ${slot.id}') : null,
+          child: Text('${ids.indexOf(slot.id)+1}. ${slot.dayOfWeek} · ${slot.startTime}\n${slot.consultationType == 'video' ? 'Video consultation' : 'Visit doctor'}')),
       ]);
     }),
   ]);
@@ -203,6 +218,12 @@ class _ChatActionPanelState extends State<ChatActionPanel> with AutomaticKeepAli
         ]),
       ]),
       if (specialist.isNotEmpty) _doctorSection(),
+      if (scheduleDoctor != null) _scheduleSection(),
+      if (widget.message.actions['selected_slot'] is int && widget.message.actions['open_booking'] != true)
+        _section('Appointment selection', [
+          FilledButton(onPressed: active ? () => widget.onSay('book appointment') : null, child: const Text('Book appointment')),
+          OutlinedButton(onPressed: active ? () => widget.onSay('change schedule') : null, child: const Text('Change schedule')),
+        ]),
     ]);
   }
 }
@@ -226,6 +247,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
   String? _method;
   final _address = TextEditingController();
   bool _added = false, _saving = false;
+  int? get scheduleDoctor => widget.message.actions['show_slots'] is int ? widget.message.actions['show_slots'] as int : null;
   bool get active => widget.enabled && !_saving && !_added;
   @override void initState() { super.initState(); _offerings = LabApiService.offerings(widget.testId); }
   @override void dispose() { _address.dispose(); super.dispose(); }

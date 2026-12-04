@@ -6,7 +6,10 @@ import '../../../../core/theme/carelink_colors.dart';
 class PrescriptionMedicineCard extends StatelessWidget {
   final MedicineItem medicine;
 
-  const PrescriptionMedicineCard({super.key, required this.medicine});
+  final bool? selected;
+  final ValueChanged<bool?>? onSelected;
+
+  const PrescriptionMedicineCard({super.key, required this.medicine, this.selected, this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +77,10 @@ class PrescriptionMedicineCard extends StatelessWidget {
                         mint,
                         green,
                       ),
+                    if (medicine.duration.isNotEmpty)
+                      _buildChip(Icons.calendar_today_outlined, 'Duration: ${medicine.duration}', mint, navy),
+                    if (medicine.writtenQuantity.isNotEmpty)
+                      _buildChip(Icons.inventory_2_outlined, 'Written quantity: ${medicine.writtenQuantity}', mint, navy),
                     if (medicine.mealTiming.isNotEmpty)
                       _buildChip(
                         Icons.restaurant_rounded,
@@ -86,6 +93,8 @@ class PrescriptionMedicineCard extends StatelessWidget {
               ],
             ),
           ),
+          if (selected != null)
+            Checkbox(value: selected!, onChanged: onSelected, activeColor: green, visualDensity: VisualDensity.compact),
         ],
       ),
     );

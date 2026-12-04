@@ -74,7 +74,7 @@ class AIChatView(PatientChatView):
                 text=result['reply'], medicines=result.get('medicines'),
                 doctor_recommendation=result.get('doctor_recommendation'), actions=result.get('actions', {}))
             session.save(update_fields=['updated_at'])
-        return Response({**result, 'message_id': str(bot.pk), 'session_id': str(session.pk),
+        return Response({**result, 'actions_version': 2, 'message_id': str(bot.pk), 'session_id': str(session.pk),
                          'session_title': session.title, 'user_id': self.patient.pk,
                          'created_at': bot.created_at.isoformat()})
 

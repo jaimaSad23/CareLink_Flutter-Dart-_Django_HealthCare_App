@@ -64,7 +64,8 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
         }
       }
     } catch (e) {
-      if (mounted && revision == _revision) setState(() => _error = e.toString());
+      if (mounted && revision == _revision)
+        setState(() => _error = e.toString());
     } finally {
       if (mounted && revision == _revision) setState(() => _loading = false);
     }
@@ -75,7 +76,9 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
 
   Future<void> _edit() async {
     final updated = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const PatientProfilePage(showLogout: false)),
+      MaterialPageRoute(
+        builder: (_) => const PatientProfilePage(showLogout: false),
+      ),
     );
     if (mounted && updated == true) await _load();
   }
@@ -125,8 +128,11 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
           imageQuality: 85,
         );
         if (!mounted || image == null) return;
-        final data = await _api.postFile(_photoPath, 'photo', File(image.path))
-            as Map<String, dynamic>;
+        final data = await _api.postFile(
+          _photoPath,
+          'photo',
+          File(image.path),
+        ) as Map<String, dynamic>;
         if (mounted) setState(() => _photo = _decodePhoto(data));
       }
     } catch (e) {
@@ -164,9 +170,17 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
     );
   }
 
-  Widget _menuTile(IconData icon, String title, String subtitle, VoidCallback action, {bool logout = false}) {
+  Widget _menuTile(
+    IconData icon,
+    String title,
+    String subtitle,
+    VoidCallback action, {
+    bool logout = false,
+  }) {
     final accent = logout ? danger : green;
-    final bg = logout ? const Color(0xFFFFF0EF) : glassMint.withValues(alpha: 0.90);
+    final bg = logout
+        ? const Color(0xFFFFF0EF)
+        : glassMint.withValues(alpha: 0.90);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: ClipRRect(
@@ -180,10 +194,15 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
               splashColor: mintPressed.withValues(alpha: .30),
               highlightColor: mintPressed.withValues(alpha: .24),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 15,
+                ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: accent.withValues(alpha: 0.05),
@@ -219,12 +238,20 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                           const SizedBox(height: 4),
                           Text(
                             subtitle,
-                            style: const TextStyle(color: muted, fontSize: 13.2, height: 1.25),
+                            style: const TextStyle(
+                              color: muted,
+                              fontSize: 13.2,
+                              height: 1.25,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: logout ? danger : muted, size: 28),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: logout ? danger : muted,
+                      size: 28,
+                    ),
                   ],
                 ),
               ),
@@ -292,7 +319,11 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 18),
+                          : const Icon(
+                              Icons.camera_alt_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                     ),
                   ),
                 ),
@@ -306,27 +337,45 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
               children: [
                 Text(
                   account?.displayName ?? AuthSession.username ?? 'Patient',
-                  style: const TextStyle(color: navy, fontSize: 22, fontWeight: FontWeight.w900),
+                  style: const TextStyle(
+                    color: navy,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                Text('@${account?.username ?? AuthSession.username ?? ''}', style: const TextStyle(color: muted, fontSize: 14.2)),
+                Text(
+                  '@${account?.username ?? AuthSession.username ?? ''}',
+                  style: const TextStyle(color: muted, fontSize: 14.2),
+                ),
                 if (account?.email.isNotEmpty == true)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(account!.email, style: const TextStyle(color: muted, fontSize: 14.2)),
+                    child: Text(
+                      account!.email,
+                      style: const TextStyle(color: muted, fontSize: 14.2),
+                    ),
                   ),
                 if (account?.phoneNumber.isNotEmpty == true)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(account!.phoneNumber, style: const TextStyle(color: muted, fontSize: 14.2)),
+                    child: Text(
+                      account!.phoneNumber,
+                      style: const TextStyle(color: muted, fontSize: 14.2),
+                    ),
                   ),
                 const SizedBox(height: 14),
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     backgroundColor: mint,
                     foregroundColor: green,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                   ),
                   onPressed: _edit,
                   icon: const Icon(Icons.edit_outlined, size: 18),
@@ -358,7 +407,10 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               children: [
-                PatientHeader(onProfilePage: true, profilePhoto: _photo == null ? null : MemoryImage(_photo!)),
+                PatientHeader(
+                  onProfilePage: true,
+                  profilePhoto: _photo == null ? null : MemoryImage(_photo!),
+                ),
                 const SizedBox(height: 16),
                 _identity(_account),
                 const SizedBox(height: 16),
@@ -373,22 +425,81 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(_error ?? _photoError!, style: const TextStyle(color: navy)),
+                          child: Text(
+                            _error ?? _photoError!,
+                            style: const TextStyle(color: navy),
+                          ),
                         ),
-                        TextButton(onPressed: _photoBusy ? null : _load, child: const Text('Retry')),
+                        TextButton(
+                          onPressed: _photoBusy ? null : _load,
+                          child: const Text('Retry'),
+                        ),
                       ],
                     ),
                   ),
-                _menuTile(Icons.person_outline, 'Personal Information', 'View and update your personal details', _edit),
-                _menuTile(Icons.groups_rounded, 'Family Care Hub', 'Manage family members and their health profiles', () => _open(const FamilyCarePage())),
-                _menuTile(Icons.medical_information_outlined, 'Health Records', 'View and manage your medical records', () => _open(const LabResultsPage())),
-                _menuTile(Icons.calendar_month_outlined, 'Appointments', 'View upcoming and past appointments', () => _open(const ProfileHistoryPage(prescriptions: false))),
-                _menuTile(Icons.medication_outlined, 'My Medicines', 'Track and manage your medicines', () => _open(const MedicationFeatureTheme(child: MyMedicationPage()))),
-                _menuTile(Icons.receipt_long_outlined, 'Prescriptions', 'View and manage your prescriptions', () => _open(const ProfileHistoryPage(prescriptions: true))),
-                _menuTile(Icons.verified_user_outlined, 'Account and Security', 'Change password, security settings and more', () => _open(const AccountSecurityPage())),
-                _menuTile(Icons.help_outline, 'Help and Support', 'FAQs, contact support and app guidance', () => _open(const ProfileInformationPage(about: false))),
-                _menuTile(Icons.info_outline, 'About', 'Learn more about CareLink', () => _open(const ProfileInformationPage(about: true))),
-                _menuTile(Icons.logout_rounded, 'Log Out', 'Sign out from your account', () => signOut(context), logout: true),
+                _menuTile(
+                  Icons.person_outline,
+                  'Personal Information',
+                  'View and update your personal details',
+                  _edit,
+                ),
+                _menuTile(
+                  Icons.groups_rounded,
+                  'Family Care Hub',
+                  'Manage family members and their health profiles',
+                  () => _open(const FamilyCarePage()),
+                ),
+                _menuTile(
+                  Icons.medical_information_outlined,
+                  'Health Records',
+                  'View and manage your medical records',
+                  () => _open(const LabResultsPage()),
+                ),
+                _menuTile(
+                  Icons.calendar_month_outlined,
+                  'Appointments',
+                  'View upcoming and past appointments',
+                  () => _open(const ProfileHistoryPage(prescriptions: false)),
+                ),
+                _menuTile(
+                  Icons.medication_outlined,
+                  'My Medicines',
+                  'Track and manage your medicines',
+                  () => _open(
+                    const MedicationFeatureTheme(child: MyMedicationPage()),
+                  ),
+                ),
+                _menuTile(
+                  Icons.receipt_long_outlined,
+                  'Prescriptions',
+                  'View and manage your prescriptions',
+                  () => _open(const ProfileHistoryPage(prescriptions: true)),
+                ),
+                _menuTile(
+                  Icons.verified_user_outlined,
+                  'Account and Security',
+                  'Change password, security settings and more',
+                  () => _open(const AccountSecurityPage()),
+                ),
+                _menuTile(
+                  Icons.help_outline,
+                  'Help and Support',
+                  'FAQs, contact support and app guidance',
+                  () => _open(const ProfileInformationPage(about: false)),
+                ),
+                _menuTile(
+                  Icons.info_outline,
+                  'About',
+                  'Learn more about CareLink',
+                  () => _open(const ProfileInformationPage(about: true)),
+                ),
+                _menuTile(
+                  Icons.logout_rounded,
+                  'Log Out',
+                  'Sign out from your account',
+                  () => signOut(context),
+                  logout: true,
+                ),
                 const SizedBox(height: 6),
               ],
             ),

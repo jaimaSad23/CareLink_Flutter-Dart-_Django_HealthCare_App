@@ -57,62 +57,62 @@ class _ActionCard extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: Colors.transparent,
     child: InkWell(
-    borderRadius: BorderRadius.circular(18),
-    splashColor: mintPressed.withValues(alpha: .30),
-    highlightColor: mintPressed.withValues(alpha: .24),
-    onTap: destination == null
-        ? null
-        : () {
-            Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute(
-                builder: (_) => destination is LabResultsPage
-                    ? destination!
-                    : MedicationFeatureTheme(child: destination!),
+      borderRadius: BorderRadius.circular(18),
+      splashColor: mintPressed.withValues(alpha: .30),
+      highlightColor: mintPressed.withValues(alpha: .24),
+      onTap: destination == null
+          ? null
+          : () {
+              Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute(
+                  builder: (_) => destination is LabResultsPage
+                      ? destination!
+                      : MedicationFeatureTheme(child: destination!),
+                ),
+              );
+            },
+      child: Ink(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+        decoration: BoxDecoration(
+          color: mintSurface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: mint,
+                shape: BoxShape.circle,
               ),
-            );
-          },
-    child: Ink(
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-      decoration: BoxDecoration(
-        color: mintSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: const BoxDecoration(
-              color: mint,
-              shape: BoxShape.circle,
+              child: Icon(icon, color: green, size: 23),
             ),
-            child: Icon(icon, color: green, size: 23),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            label,
-            style: const TextStyle(
-              color: navy,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
+            const SizedBox(height: 7),
+            Text(
+              label,
+              style: const TextStyle(
+                color: navy,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
+              ),
             ),
-          ),
-          const Spacer(),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Icon(
-              Icons.arrow_forward_rounded,
-              color: destination == null ? muted : green,
-              size: 17,
+            const Spacer(),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                color: destination == null ? muted : green,
+                size: 17,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
-  ),
   );
 }

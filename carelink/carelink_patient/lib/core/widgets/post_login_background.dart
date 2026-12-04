@@ -16,7 +16,9 @@ class PostLoginBackground extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _MintPattern()))),
+        Positioned.fill(
+          child: IgnorePointer(child: CustomPaint(painter: _MintPattern())),
+        ),
         child,
       ],
     ),
@@ -32,13 +34,28 @@ class _MintPattern extends CustomPainter {
       ..strokeWidth = 1.1;
     final center = Offset(size.width * 1.16, size.height * .22);
     for (var i = 0; i < 8; i++) {
-      canvas.drawOval(Rect.fromCenter(center: center, width: 180 + i * 47.0, height: 320 + i * 63.0), line);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center,
+          width: 180 + i * 47.0,
+          height: 320 + i * 63.0,
+        ),
+        line,
+      );
     }
     final lower = Offset(-size.width * .18, size.height * .83);
     for (var i = 0; i < 6; i++) {
-      canvas.drawOval(Rect.fromCenter(center: lower, width: 140 + i * 48.0, height: 220 + i * 58.0), line);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: lower,
+          width: 140 + i * 48.0,
+          height: 220 + i * 58.0,
+        ),
+        line,
+      );
     }
   }
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/doctor.dart';
 import 'doctor_avatar.dart';
@@ -22,26 +23,27 @@ class DoctorCard extends StatelessWidget {
           onTap: () => onBook(doctor),
           borderRadius: BorderRadius.circular(17),
           child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: mintSurface,
-            borderRadius: BorderRadius.circular(17),
-            boxShadow: [
-              BoxShadow(
-                color: navy.withValues(alpha: 0.045),
-                blurRadius: 13,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: compact
-              ? _buildCompactDoctorCard(doctor)
-              : _buildWideDoctorCard(doctor),
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: mintSurface,
+              borderRadius: BorderRadius.circular(17),
+              boxShadow: [
+                BoxShadow(
+                  color: navy.withValues(alpha: 0.045),
+                  blurRadius: 13,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: compact
+                ? _buildCompactDoctorCard(doctor)
+                : _buildWideDoctorCard(doctor),
           ),
         );
       },
     );
   }
+
   Widget _buildWideDoctorCard(Doctor doctor) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -69,6 +71,7 @@ class DoctorCard extends StatelessWidget {
       ],
     );
   }
+
   Widget _buildCompactDoctorCard(Doctor doctor) {
     return Column(
       children: [

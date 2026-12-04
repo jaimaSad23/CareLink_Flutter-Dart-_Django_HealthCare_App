@@ -1,5 +1,7 @@
 import re
+from django.db.models import F
 from doctors.models import Doctor
+from doctors.api.booking_views import DoctorWeeklySlotsView
 from medicines.models import Medicine
 from labs.models import LabTest
 
@@ -17,20 +19,87 @@ def plain(reply, actions=None):
     return {'reply': reply, 'doctor_recommendation': None, 'medicines': None, 'actions': actions or {}}
 
 
+def doctor_list(specialty):
+    rows = list(Doctor.objects.filter(is_active=True, specialty__iexact=specialty)
+                .order_by(F('rating').desc(nulls_last=True), '-rating_count', 'id')[:5])
+    if not rows:
+        return plain(f'No active {specialty} doctors are currently listed in CareLink.')
+    return plain(f'Here are the available {specialty} doctors. Tap one or type “doctor 1” (or another list number) to see schedules.',
+                 {'show_doctors': specialty, 'doctor_ids': [d.pk for d in rows]})
+
+
+def available_slots(doctor_id):
+    # Use the same availability rules as the main doctor directory.
+    return [s for s in DoctorWeeklySlotsView().get(None, doctor_id).data
+            if s['consultation_type'] in ('physical', 'video')]
+
+
+def doctor_schedule(doctor):
+    slots = available_slots(doctor.pk)
+    if not slots:
+        return plain(f'{doctor.full_name} has no available consultation slots at the moment. You can ask to see the doctor list again.',
+                     {'offer_doctors': doctor.specialty})
+    return plain(f'Available schedules for {doctor.full_name}. Choose a time below or type “slot 1” (or another list number).',
+                 {'show_slots': doctor.pk, 'slot_ids': [s['id'] for s in slots], 'specialty': doctor.specialty})
+
+
 def direct_reply(query, image, previous):
     if image:
         return None
     text = re.sub(r'[^\w\s]', '', query.casefold()).strip()
+    text = ' '.join(text.split())
     if text in {'hi','hey','hello','good morning','good evening','good afternoon','assalamu alaikum','thanks','thank you'}:
         return plain('Hello! How can I assist you with your health today?')
     if text in {'i feel sick','i feel unwell','i am not feeling well','i dont feel well','feeling not well','not feeling well','feeling sick','i am sick','i feel bad','i am unwell','im not feeling well','im feeling sick','im feeling unwell','i dont feel good','i am feeling unwell'}:
         return plain('I am sorry you are feeling unwell. Can you describe your symptoms, how long they have been present, and how severe they are?')
-    if previous and (previous.actions or {}).get('offer_doctors'):
-        specialty = previous.actions['offer_doctors']
-        if text in {'yes','yes please','sure','show doctors','show me the doctors','show list','yes show doctors','show specialists'}:
-            return plain('Here are available doctors in the requested specialty. Select a doctor to view their schedule and book a consultation.', {'show_doctors': specialty})
-        if text in {'no','no thanks','not now'}:
-            return plain('Of course. How else can I help with your health?')
+    actions = (previous.actions or {}) if previous else {}
+    specialty = actions.get('offer_doctors') or actions.get('show_doctors') or actions.get('specialty')
+    list_requests = {'yes','yes please','sure','show doctors','show me the doctors','show list','yes show doctors','show specialists','where','where is the list','i want to see here','show me here','show here','show me the list','show the list','list','show doctor list','see doctors','other doctors','show doctors again','back to doctors'}
+    if specialty and text in list_requests:
+        return doctor_list(specialty)
+    if actions.get('offer_doctors') and text in {'no','no thanks','not now'}:
+        return plain('Of course. How else can I help with your health?')
+    if actions.get('show_doctors'):
+        ids = actions.get('doctor_ids', [])
+        # Numbers always refer to the displayed ordering; explicit IDs must also be on that list.
+        match = re.fullmatch(r'(?:book |choose |select )?(?:doctor )?(?:(id) )?(\d+)', text)
+        chosen = None
+        if match:
+            n = int(match[2])
+            chosen = n if match[1] and n in ids else (ids[n-1] if not match[1] and 1 <= n <= len(ids) else None)
+        else:
+            name = re.sub(r'^(?:book|choose|select)\s+', '', text)
+            variants = {normalized(name), normalized(re.sub(r'^doctor\s+', '', name))}
+            matches = [d for d in Doctor.objects.filter(pk__in=ids, is_active=True) if normalized(d.full_name) in variants]
+            if len(matches) == 1:
+                chosen = matches[0].pk
+        if chosen is not None:
+            doctor = Doctor.objects.filter(pk=chosen, is_active=True, specialty__iexact=specialty).first()
+            if doctor:
+                return doctor_schedule(doctor)
+            return doctor_list(specialty)
+        if match:
+            return plain('Please choose a doctor from the displayed list.', actions)
+    if actions.get('show_slots'):
+        match = re.fullmatch(r'(?:choose |select )?(?:slot |schedule )?(?:(id) )?(\d+)', text)
+        if match:
+            ids = actions.get('slot_ids', [])
+            n = int(match[2])
+            chosen = n if match[1] and n in ids else (ids[n-1] if not match[1] and 1 <= n <= len(ids) else None)
+            doctor = Doctor.objects.filter(pk=actions['show_slots'], is_active=True).first()
+            slot = next((s for s in available_slots(doctor.pk) if s['id'] == chosen), None) if doctor else None
+            if slot:
+                return plain(f"You selected {doctor.full_name}, {slot['day_of_week']} at {slot['start_time'][:5]} ({slot['consultation_type']}). Fee: ৳{doctor.consultation_fee}. Type ‘book appointment’ or tap the button to continue to confirmation and payment.",
+                             {'selected_doctor': doctor.pk, 'selected_slot': chosen, 'specialty': doctor.specialty})
+            return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
+    if actions.get('selected_doctor') and actions.get('selected_slot'):
+        doctor = Doctor.objects.filter(pk=actions['selected_doctor'], is_active=True).first()
+        if text in {'book appointment','book consultation','confirm appointment','proceed to payment','book','confirm'}:
+            if doctor and any(s['id'] == actions['selected_slot'] for s in available_slots(doctor.pk)):
+                return plain('Review the appointment and payment details before confirming.', {**actions, 'open_booking': True})
+            return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
+        if text in {'change schedule','change slot','show schedules','show slots'}:
+            return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
     return None
 
 
@@ -104,6 +173,14 @@ def prepare_actions(result, image):
             seen.add(key)
             selected.append({'name': name, 'test_id': matches[0]['id'] if len(matches)==1 else None})
         actions['tests'] = selected
+        if result.get('medicines'):
+            lines = ['These are the possible purposes of the medicines shown on your prescription:']
+            for med in result['medicines']:
+                purpose = med.get('purpose', '').strip()
+                lines.append(f"• {med['name']}: {purpose or 'Purpose not clear from the prescription.'}")
+            lines.append('Only your prescribing clinician can confirm why each was prescribed. Verify the extracted instructions with your pharmacist.')
+            result['reply'] = '\n\n'.join(lines)
+
     else:
         result['medicines'] = None
     result['actions'] = actions

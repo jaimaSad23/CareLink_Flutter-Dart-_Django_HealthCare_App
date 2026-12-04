@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/carelink_colors.dart';
 
 class LabPanel extends StatelessWidget {
-  const LabPanel({super.key, required this.child, this.padding = const EdgeInsets.all(14)});
+  const LabPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+  });
   final Widget child;
   final EdgeInsets padding;
 

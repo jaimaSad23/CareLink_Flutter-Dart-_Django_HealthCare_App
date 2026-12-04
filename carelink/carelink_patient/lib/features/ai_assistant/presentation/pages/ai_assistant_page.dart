@@ -11,6 +11,9 @@ import '../widgets/chat_bubble.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_action_panel.dart';
 import 'chat_history_page.dart';
+import '../../../doctors/data/doctor_api_service.dart';
+import '../../../doctors/data/doctor_slot_service.dart';
+import '../../../appointments/presentation/dialogs/appointment_confirmation.dart';
 
 class AIAssistantPage extends StatefulWidget {
   const AIAssistantPage({super.key, this.initialMessage});
@@ -101,6 +104,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         _sessionId = reply.sessionId;
         _messages.add(reply);
       });
+      if (reply.actions['open_booking'] == true) await _confirmBooking(reply);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -114,6 +118,39 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         setState(() => _busy = false);
         _scrollToBottom();
       }
+    }
+  }
+
+  void _appendLocal(String text) {
+    if (!mounted) return;
+    setState(() => _messages.add(ChatMessage(id: 'local-${DateTime.now().microsecondsSinceEpoch}', sender: MessageSender.assistant,
+      text: text, timestamp: DateTime.now(), sessionId: _sessionId)));
+    _scrollToBottom();
+  }
+
+  Future<void> _confirmBooking(ChatMessage message) async {
+    final doctorId = message.actions['selected_doctor'];
+    final slotId = message.actions['selected_slot'];
+    if (doctorId is! int || slotId is! int) return;
+    try {
+      final doctors = await DoctorApiService.getDoctors();
+      final matches = doctors.where((d) => d.id == doctorId && d.isActive).toList();
+      final slots = await DoctorSlotService.getAvailableSlots(doctorId);
+      final available = slots.where((s) => s.id == slotId).toList();
+      if (!mounted) return;
+      if (matches.length != 1 || available.length != 1) {
+        _appendLocal('This doctor or schedule is no longer available. Ask to change schedule.');
+        return;
+      }
+      final receipt = await showAppointmentConfirmationDialog(context: context, doctor: matches.single, slot: available.single);
+      if (!mounted) return;
+      if (receipt == null) {
+        _appendLocal('Booking not confirmed. Type book appointment to review again, or change schedule.');
+        return;
+      }
+      _appendLocal('Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDate: ${receipt.appointmentDate}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}\n\nCareLink records payment choices; it does not collect money.');
+    } catch (_) {
+      _appendLocal('Could not confirm booking. Check My Appointments before trying again.');
     }
   }
 
