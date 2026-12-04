@@ -9,8 +9,6 @@
 
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import '../../../core/network/api_config.dart';
 import '../../../core/network/session_http.dart';
 import '../domain/category_model.dart';

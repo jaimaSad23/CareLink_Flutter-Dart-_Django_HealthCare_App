@@ -23,34 +23,23 @@ import 'frequency_schedule_selector.dart';
 
 class MedicineFormSheet extends StatefulWidget {
   final Medicine? existing; // null = add mode
-  final Future<List<CatalogueMedicine>> Function(String query)
-  onSearchCatalogue;
+  final Future<List<CatalogueMedicine>> Function(String query) onSearchCatalogue;
 
-  const MedicineFormSheet({
-    super.key,
-    this.existing,
-    required this.onSearchCatalogue,
-  });
+  const MedicineFormSheet({super.key, this.existing, required this.onSearchCatalogue});
 
   /// Opens the sheet and waits for the result (null if the patient closed it).
   static Future<Medicine?> show(
     BuildContext context, {
     Medicine? existing,
-    required Future<List<CatalogueMedicine>> Function(String query)
-    onSearchCatalogue,
+    required Future<List<CatalogueMedicine>> Function(String query) onSearchCatalogue,
   }) {
     return showModalBottomSheet<Medicine>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true, // keeps the sheet below the status bar
       backgroundColor: pageBackground,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => MedicineFormSheet(
-        existing: existing,
-        onSearchCatalogue: onSearchCatalogue,
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => MedicineFormSheet(existing: existing, onSearchCatalogue: onSearchCatalogue),
     );
   }
 
@@ -60,13 +49,7 @@ class MedicineFormSheet extends StatefulWidget {
 
 class _MedicineFormSheetState extends State<MedicineFormSheet> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name,
-      _generic,
-      _strength,
-      _purpose,
-      _dosage,
-      _duration,
-      _instructions;
+  late final TextEditingController _name, _generic, _strength, _purpose, _dosage, _duration, _instructions;
   final _catalogueQuery = TextEditingController();
   late String _form, _foodInstruction;
   late List<DoseSchedule> _doses;
@@ -92,9 +75,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
     _strength = TextEditingController(text: existing?.strength ?? '');
     _purpose = TextEditingController(text: existing?.purpose ?? '');
     _dosage = TextEditingController(text: existing?.dosageAmount ?? '');
-    _duration = TextEditingController(
-      text: existing?.durationDays?.toString() ?? '',
-    );
+    _duration = TextEditingController(text: existing?.durationDays?.toString() ?? '');
     _instructions = TextEditingController(text: existing?.instructions ?? '');
     _form = existing?.form ?? '';
     _foodInstruction = existing?.foodInstruction ?? 'not_specified';
@@ -103,10 +84,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
 
     // Detect frequency from instructions if editing
     if (existing != null) {
-      final match = RegExp(
-        r'every\s+(\d+)\s+days?',
-        caseSensitive: false,
-      ).firstMatch(existing.instructions);
+      final match = RegExp(r'every\s+(\d+)\s+days?', caseSensitive: false).firstMatch(existing.instructions);
       if (match != null) {
         _intervalDays = int.tryParse(match.group(1)!)?.clamp(1, 30) ?? 7;
         _isDaily = _intervalDays == 1;
@@ -125,16 +103,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
 
   @override
   void dispose() {
-    for (final controller in [
-      _name,
-      _generic,
-      _strength,
-      _purpose,
-      _dosage,
-      _duration,
-      _instructions,
-      _catalogueQuery,
-    ]) {
+    for (final controller in [_name, _generic, _strength, _purpose, _dosage, _duration, _instructions, _catalogueQuery]) {
       controller.dispose();
     }
     super.dispose();
@@ -156,9 +125,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
       if (!mounted) return;
       setState(() {
         _catalogueResults = results;
-        _searchMessage = results.isEmpty
-            ? 'Not found in catalogue. Check the spelling.'
-            : null;
+        _searchMessage = results.isEmpty ? 'Not found in catalogue. Check the spelling.' : null;
       });
     } catch (error) {
       if (mounted) setState(() => _searchMessage = error.toString());
@@ -195,34 +162,21 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
   void _onSavePressed() {
     if (!_isEditing && _selectedCatalogue == null && !_manualEntry) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please search and select a medicine from the catalogue.',
-          ),
-        ),
+        const SnackBar(content: Text('Please search and select a medicine from the catalogue.')),
       );
       return;
     }
     if (!_formKey.currentState!.validate()) return;
     if (_doses.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one dose time.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Add at least one dose time.')));
       return;
     }
     final catalogue = _selectedCatalogue ?? widget.existing?.catalogue;
 
     String finalInstructions = _instructions.text.trim();
-    finalInstructions = finalInstructions
-        .replaceAll(
-          RegExp(r'^Every\s+\d+\s+days?\s*•?\s*', caseSensitive: false),
-          '',
-        )
-        .trim();
+    finalInstructions = finalInstructions.replaceAll(RegExp(r'^Every\s+\d+\s+days?\s*•?\s*', caseSensitive: false), '').trim();
     final prefix = _isDaily ? 'Every 1 day' : 'Every $_intervalDays days';
-    finalInstructions = finalInstructions.isEmpty
-        ? prefix
-        : '$prefix • $finalInstructions';
+    finalInstructions = finalInstructions.isEmpty ? prefix : '$prefix • $finalInstructions';
 
     Navigator.pop(
       context,
@@ -247,14 +201,11 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final hasSelectedMedicine =
-        _isEditing || _selectedCatalogue != null || _manualEntry;
+    final hasSelectedMedicine = _isEditing || _selectedCatalogue != null || _manualEntry;
 
     return Padding(
       // Moves the sheet up when the keyboard opens
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -265,27 +216,15 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
               children: [
                 // Drag handle
                 Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.black26,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+                  child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2))),
                 ),
                 const SizedBox(height: 8),
 
                 // SECTION 1: Header with Close Button
                 Row(
                   children: [
-                    Text(
-                      _isEditing ? 'Edit Medicine' : 'Add New Medicine',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Text(_isEditing ? 'Edit Medicine' : 'Add New Medicine',
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.close_rounded),
@@ -297,58 +236,25 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
                 const SizedBox(height: 12),
 
                 // SECTION 2: Catalogue Search (when no medicine selected yet in Add mode)
-                if (!_isEditing &&
-                    _selectedCatalogue == null &&
-                    !_manualEntry) ...[
+                if (!_isEditing && _selectedCatalogue == null && !_manualEntry) ...[
                   ..._buildCatalogueSearch(),
-                  TextButton(
-                    onPressed: () => setState(() => _manualEntry = true),
-                    child: const Text('Enter medicine manually'),
-                  ),
+                  TextButton(onPressed: () => setState(() => _manualEntry = true), child: const Text('Enter medicine manually')),
                 ],
 
                 // SECTION 3: Selected Medicine Details Card (locked identity)
                 if (hasSelectedMedicine) ...[
                   if (_manualEntry) ...[
-                    _textField(
-                      _name,
-                      'Medicine name *',
-                      required: true,
-                      maxLength: 120,
-                    ),
-                    _textField(
-                      _generic,
-                      'Generic name (optional)',
-                      maxLength: 120,
-                    ),
-                    _textField(
-                      _strength,
-                      'Strength (as prescribed)',
-                      maxLength: 50,
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() => _manualEntry = false),
-                      child: const Text('Search catalogue instead'),
-                    ),
-                  ] else
-                    _buildSelectedMedicineCard(),
+                    _textField(_name, 'Medicine name *', required: true, maxLength: 120),
+                    _textField(_generic, 'Generic name (optional)', maxLength: 120),
+                    _textField(_strength, 'Strength (as prescribed)', maxLength: 50),
+                    TextButton(onPressed: () => setState(() => _manualEntry = false), child: const Text('Search catalogue instead')),
+                  ] else _buildSelectedMedicineCard(),
 
                   // SECTION 4: Schedule & Instructions
-                  _textField(
-                    _purpose,
-                    'Purpose (e.g. Pain Relief & Fever)',
-                    maxLength: 120,
-                  ),
+                  _textField(_purpose, 'Purpose (e.g. Pain Relief & Fever)', maxLength: 120),
                   Row(
                     children: [
-                      Expanded(
-                        child: _textField(
-                          _dosage,
-                          'Dosage * (e.g. 1 tablet)',
-                          required: true,
-                          maxLength: 50,
-                        ),
-                      ),
+                      Expanded(child: _textField(_dosage, 'Dosage * (e.g. 1 tablet)', required: true, maxLength: 50)),
                       const SizedBox(width: 12),
                       Expanded(child: _foodDropdown()),
                     ],
@@ -357,33 +263,18 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
                     isDaily: _isDaily,
                     intervalDays: _intervalDays,
                     onDailyChanged: (daily) => setState(() => _isDaily = daily),
-                    onIntervalDaysChanged: (days) =>
-                        setState(() => _intervalDays = days),
+                    onIntervalDaysChanged: (days) => setState(() => _intervalDays = days),
                   ),
-                  DoseTimesEditor(
-                    doses: _doses,
-                    onChanged: (doses) => setState(() => _doses = doses),
-                  ),
+                  DoseTimesEditor(doses: _doses, onChanged: (doses) => setState(() => _doses = doses)),
                   const SizedBox(height: 12),
-                  _textField(
-                    _duration,
-                    'Confirmed duration in days (blank if ongoing)',
-                    number: true,
-                  ),
-                  _textField(
-                    _instructions,
-                    'Instructions (optional)',
-                    maxLines: 2,
-                  ),
+                  _textField(_duration, 'Confirmed duration in days (blank if ongoing)', number: true),
+                  _textField(_instructions, 'Instructions (optional)', maxLines: 2),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Set Reminder'),
-                    subtitle: const Text(
-                      'Enable only for a clinician-confirmed schedule.',
-                    ),
+                    subtitle: const Text('Enable only for a clinician-confirmed schedule.'),
                     value: _reminderEnabled,
-                    onChanged: (value) =>
-                        setState(() => _reminderEnabled = value),
+                    onChanged: (value) => setState(() => _reminderEnabled = value),
                   ),
                   const SizedBox(height: 12),
 
@@ -393,9 +284,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
+                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
                           child: const Text('Cancel'),
                         ),
                       ),
@@ -404,12 +293,8 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
                         flex: 2,
                         child: FilledButton(
                           onPressed: _onSavePressed,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          child: Text(
-                            _isEditing ? 'Save Changes' : 'Add to Medication',
-                          ),
+                          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                          child: Text(_isEditing ? 'Save Changes' : 'Add to Medication'),
                         ),
                       ),
                     ],
@@ -427,23 +312,19 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
     final title = _isEditing
         ? _name.text
         : (_selectedCatalogue!.strength.isEmpty
-              ? _selectedCatalogue!.name
-              : '${_selectedCatalogue!.name} ${_selectedCatalogue!.strength}');
+            ? _selectedCatalogue!.name
+            : '${_selectedCatalogue!.name} ${_selectedCatalogue!.strength}');
     final subtitle = _isEditing
-        ? [
-            _generic.text,
-            _strength.text,
-            _form.isNotEmpty
-                ? (_form[0].toUpperCase() + _form.substring(1))
-                : '',
-          ].where((s) => s.isNotEmpty).join(' • ')
+        ? [_generic.text, _strength.text, _form.isNotEmpty ? (_form[0].toUpperCase() + _form.substring(1)) : '']
+            .where((s) => s.isNotEmpty)
+            .join(' • ')
         : _selectedCatalogue!.details;
 
     return Container(
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mintSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
@@ -451,10 +332,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: mint,
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(8)),
             child: const Icon(Icons.verified, color: green, size: 24),
           ),
           const SizedBox(width: 12),
@@ -462,18 +340,9 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 if (subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    style: const TextStyle(color: muted, fontSize: 13),
-                  ),
+                  Text(subtitle, style: const TextStyle(color: muted, fontSize: 13)),
               ],
             ),
           ),
@@ -489,10 +358,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
 
   List<Widget> _buildCatalogueSearch() {
     return [
-      const Text(
-        'Search Bangladesh Catalogue',
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-      ),
+      const Text('Search Bangladesh Catalogue', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
       const SizedBox(height: 4),
       const Text(
         'Search the catalogue by brand name, or enter a clinician-confirmed medicine manually:',
@@ -540,10 +406,7 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
       else if (_searchMessage != null)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(
-            _searchMessage!,
-            style: const TextStyle(color: muted, fontSize: 13),
-          ),
+          child: Text(_searchMessage!, style: const TextStyle(color: muted, fontSize: 13)),
         )
       else if (_catalogueResults.isNotEmpty) ...[
         const SizedBox(height: 8),
@@ -555,35 +418,17 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
               side: const BorderSide(color: Color(0xFFE5E7EB)),
             ),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 4,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               leading: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: mint,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.medication_rounded,
-                  color: green,
-                  size: 22,
-                ),
+                decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.medication_rounded, color: green, size: 22),
               ),
               title: Text(
-                entry.strength.isEmpty
-                    ? entry.name
-                    : '${entry.name} ${entry.strength}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
+                entry.strength.isEmpty ? entry.name : '${entry.name} ${entry.strength}',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
-              subtitle: Text(
-                entry.details,
-                style: const TextStyle(fontSize: 12, color: muted),
-              ),
+              subtitle: Text(entry.details, style: const TextStyle(fontSize: 12, color: muted)),
               trailing: const Icon(Icons.add_circle_outline, color: green),
               onTap: () => _selectCatalogueEntry(entry),
             ),
@@ -615,14 +460,8 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
     ];
   }
 
-  Widget _textField(
-    TextEditingController controller,
-    String label, {
-    bool required = false,
-    int? maxLength,
-    bool number = false,
-    int maxLines = 1,
-  }) {
+  Widget _textField(TextEditingController controller, String label,
+      {bool required = false, int? maxLength, bool number = false, int maxLines = 1}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
@@ -652,16 +491,12 @@ class _MedicineFormSheetState extends State<MedicineFormSheet> {
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Food'),
         items: const [
-          DropdownMenuItem(
-            value: 'not_specified',
-            child: Text('Not specified'),
-          ),
+          DropdownMenuItem(value: 'not_specified', child: Text('Not specified')),
           DropdownMenuItem(value: 'before_food', child: Text('Before food')),
           DropdownMenuItem(value: 'after_food', child: Text('After food')),
           DropdownMenuItem(value: 'with_food', child: Text('With food')),
         ],
-        onChanged: (value) =>
-            setState(() => _foodInstruction = value ?? 'not_specified'),
+        onChanged: (value) => setState(() => _foodInstruction = value ?? 'not_specified'),
       ),
     );
   }

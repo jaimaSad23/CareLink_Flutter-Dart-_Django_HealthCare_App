@@ -54,7 +54,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
       if (session.id == widget.activeSessionId) _activeDeleted = true;
       _reload();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -62,6 +62,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
@@ -71,8 +72,9 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
   Widget build(BuildContext context) => PopScope<String>(
     canPop: !_activeDeleted && !_deleting,
     onPopInvokedWithResult: (didPop, result) {
-      if (!didPop && _activeDeleted && !_deleting)
+      if (!didPop && _activeDeleted && !_deleting) {
         Navigator.of(context).pop('');
+      }
     },
     child: Scaffold(
       backgroundColor: pageBackground,
@@ -98,9 +100,10 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
             child: FutureBuilder<List<ChatSessionSummary>>(
               future: _sessions,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting)
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
-                if (snapshot.hasError)
+                }
+                if (snapshot.hasError) {
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
@@ -120,14 +123,16 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                       ),
                     ),
                   );
+                }
                 final sessions = snapshot.data ?? [];
-                if (sessions.isEmpty)
+                if (sessions.isEmpty) {
                   return const Center(
                     child: Text(
                       'No previous conversations.',
                       style: TextStyle(color: muted),
                     ),
                   );
+                }
                 return RefreshIndicator(
                   onRefresh: () async {
                     _reload();

@@ -47,9 +47,10 @@ class _LabCartPageState extends State<LabCartPage> {
       final rows = await LabCartService.remove(id);
       if (mounted) setState(() => items = rows);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }

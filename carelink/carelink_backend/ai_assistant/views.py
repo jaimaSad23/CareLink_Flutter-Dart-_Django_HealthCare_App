@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from patients.authentication import PatientAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .action_engine import enrich_result, handle_action_request
+from .conversation_actions import direct_reply, prepare_actions
 from .gemini_service import AIServiceError, generate_ai_response
 from .models import ChatMessage, ChatSession
 from .serializers import ChatRequestSerializer, ChatMessageSerializer, ChatSessionSerializer
@@ -47,14 +47,16 @@ class AIChatView(PatientChatView):
         image = data.get('file')
         session = self.get_session(data['session_id']) if 'session_id' in data else None
         history = []
+        latest = None
         if session:
-            previous = session.messages.filter(user=self.patient).order_by('-created_at', '-id')[:4]
+            previous = session.messages.filter(user=self.patient).order_by('-created_at', '-id')[:8]
+            latest = session.messages.filter(user=self.patient, role='model').order_by('-created_at', '-id').first()
             history = list(reversed([{'role': m.role, 'text': m.text[:2000]} for m in previous]))
-        action_result = handle_action_request(self.patient, session, query)
+        action_result = direct_reply(query, image, latest)
         try:
             result = action_result or generate_ai_response(query, image_file=image, history=history)
             if not action_result:
-                result = enrich_result(result, query, session=session)
+                result = prepare_actions(result, image)
         except AIServiceError as exc:
             raise ServiceUnavailable(str(exc)) from exc
         # No chat rows are written if the AI request fails. No prescription image is retained.
@@ -70,7 +72,7 @@ class AIChatView(PatientChatView):
                 text=query or 'Prescription upload', has_attachment=bool(image))
             bot = ChatMessage.objects.create(session=session, user=self.patient, role='model',
                 text=result['reply'], medicines=result.get('medicines'),
-                doctor_recommendation=result.get('doctor_recommendation'))
+                doctor_recommendation=result.get('doctor_recommendation'), actions=result.get('actions', {}))
             session.save(update_fields=['updated_at'])
         return Response({**result, 'message_id': str(bot.pk), 'session_id': str(session.pk),
                          'session_title': session.title, 'user_id': self.patient.pk,

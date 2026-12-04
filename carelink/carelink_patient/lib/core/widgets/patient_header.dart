@@ -1,7 +1,5 @@
 import 'dart:ui';
-
 import 'package:flutter/material.dart';
-
 import '../../features/cart/presentation/widgets/cart_icon.dart';
 import '../../features/home/presentation/pages/patient_profile_hub.dart';
 import '../theme/carelink_colors.dart';
@@ -13,89 +11,52 @@ class PatientHeader extends StatelessWidget {
   final bool onProfilePage;
   final ImageProvider? profilePhoto;
 
-  Widget _glassCapsule({required Widget child}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.75),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-            boxShadow: [
-              BoxShadow(
-                color: green.withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(19),
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+      child: Material(
+        color: glassMint.withValues(alpha: .86),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19), side: const BorderSide(color: Color(0xDFFFFFFF))),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          height: 56,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Theme(
+              data: Theme.of(context).copyWith(iconButtonTheme: IconButtonThemeData(style: ButtonStyle(
+                overlayColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.pressed) || states.contains(WidgetState.hovered) ? mintPressed.withValues(alpha: .30) : null),
+              ))),
+              child: Row(
+                children: [
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: Image.asset(
+                    'assets/images/carelink_logo.png', width: 136, height: 38, fit: BoxFit.contain, alignment: Alignment.centerLeft,
+                    errorBuilder: (_, __, ___) => const Text('CareLink', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 20)),
+                  ))),
+                  const SizedBox(width: 4),
+                  const CartIcon(width: 44, size: 23),
+                  const NotificationIcon(width: 44, size: 23),
+                  const SizedBox(width: 2),
+                  Tooltip(message: 'Profile', child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    splashColor: mintPressed.withValues(alpha: .30),
+                    highlightColor: mintPressed.withValues(alpha: .28),
+                    onTap: onProfilePage ? null : () async {
+                      await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const PatientProfileHub()));
+                      if (context.mounted) onProfileUpdated?.call();
+                    },
+                    child: SizedBox(width: 44, height: 44, child: Center(child: CircleAvatar(
+                      radius: 16, backgroundColor: const Color(0xFFC8EBDD), foregroundImage: profilePhoto,
+                      child: profilePhoto == null ? const Icon(Icons.person_outline_rounded, color: deepMint, size: 21) : null,
+                    ))),
+                  )),
+                ],
               ),
-            ],
+            ),
           ),
-          child: child,
         ),
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: Colors.transparent,
-        child: SizedBox(
-          height: 58,
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Image.asset(
-                    'assets/images/carelink_logo.png',
-                    width: 170,
-                    height: 50,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
-                    errorBuilder: (_, _, _) => const Text(
-                      'CareLink',
-                      style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 24),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              _glassCapsule(child: const CartIcon(width: 34)),
-              const SizedBox(width: 8),
-              _glassCapsule(child: const NotificationIcon()),
-              const SizedBox(width: 8),
-              InkWell(
-                borderRadius: BorderRadius.circular(22),
-                onTap: onProfilePage
-                    ? null
-                    : () async {
-                        await Navigator.of(context).push<void>(
-                          MaterialPageRoute(builder: (_) => const PatientProfileHub()),
-                        );
-                        if (context.mounted) onProfileUpdated?.call();
-                      },
-                child: _glassCapsule(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(
-                        radius: 17,
-                        backgroundColor: mint,
-                        foregroundImage: profilePhoto,
-                        child: profilePhoto == null
-                            ? const Icon(Icons.person_rounded, color: green, size: 22)
-                            : null,
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.keyboard_arrow_down_rounded, color: muted, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    ),
+  );
 }

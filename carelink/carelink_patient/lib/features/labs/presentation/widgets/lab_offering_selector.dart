@@ -26,15 +26,18 @@ class LabOfferingSelector extends StatelessWidget {
     return FutureBuilder<List<LabOffering>>(
       future: offeringFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done)
+        if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError)
+        }
+        if (snapshot.hasError) {
           return LabError(message: snapshot.error.toString(), retry: onRetry);
+        }
         final options = snapshot.data!;
-        if (options.isEmpty)
+        if (options.isEmpty) {
           return const LabPanel(
             child: Text('No centers currently offer this test.'),
           );
+        }
         return Column(
           children: [
             for (final option in options)

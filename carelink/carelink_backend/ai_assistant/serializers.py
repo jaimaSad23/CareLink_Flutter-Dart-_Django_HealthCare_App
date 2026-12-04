@@ -29,7 +29,7 @@ class ChatMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChatMessage
         fields = ('id', 'user_id', 'session_id', 'role', 'text', 'has_attachment',
-                  'medicines', 'doctor_recommendation', 'created_at')
+                  'medicines', 'doctor_recommendation', 'actions', 'created_at')
 
 
 class ChatSessionSerializer(serializers.ModelSerializer):

@@ -132,12 +132,14 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done)
+          if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError)
+          }
+          if (snapshot.hasError) {
             return _retry(snapshot.error.toString(), _refresh);
+          }
           final items = snapshot.data ?? [];
-          if (items.isEmpty)
+          if (items.isEmpty) {
             return Center(
               child: Text(
                 widget.prescriptions
@@ -146,6 +148,7 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
                 style: const TextStyle(color: muted),
               ),
             );
+          }
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
@@ -227,9 +230,10 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
       await _api.delete('${_profilePath}family/${member['id']}/');
       if (mounted) _refresh();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
@@ -250,10 +254,12 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
       child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done)
+          if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError)
+          }
+          if (snapshot.hasError) {
             return _retry(snapshot.error.toString(), _refresh);
+          }
           final members = snapshot.data ?? [];
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -483,10 +489,11 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> {
         'password': _new.text,
         'confirm_password': _confirm.text,
       });
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Password changed. Sign in again.')),
         );
+      }
       await AuthSession.clear();
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());

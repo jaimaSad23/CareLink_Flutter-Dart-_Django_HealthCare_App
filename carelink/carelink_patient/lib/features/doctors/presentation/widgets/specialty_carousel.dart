@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../../../../core/theme/carelink_colors.dart';
 
 class SpecialtyCarousel extends StatelessWidget {
@@ -37,7 +36,7 @@ class SpecialtyCarousel extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected
                     ? const Color(0xFFE3FAF2)
-                    : Colors.white.withValues(alpha: 0.92),
+                    : mintSurface,
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(
                   color: selected ? const Color(0xFFB9EEDD) : Colors.white,

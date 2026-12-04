@@ -34,7 +34,7 @@ class DoctorProfileSummary extends StatelessWidget {
                   ? Image.network(
                       doctor.photoUrl!,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, error, __) => const Icon(
+                      errorBuilder: (_, error, _) => const Icon(
                         Icons.person_rounded,
                         size: 52,
                         color: green,

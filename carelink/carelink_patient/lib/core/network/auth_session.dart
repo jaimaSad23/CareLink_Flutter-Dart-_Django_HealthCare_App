@@ -47,8 +47,9 @@ abstract final class AuthSession {
     await _pending.catchError((Object _) {});
     final value = data['token'] as String;
     final accountRole = data['role'] as String;
-    if (!['patient', 'admin'].contains(accountRole))
+    if (!['patient', 'admin'].contains(accountRole)) {
       throw StateError('Unknown account role.');
+    }
     // Store only the session, never a password, recovery code or medical profile.
     try {
       await _storage.write(
@@ -91,8 +92,9 @@ abstract final class AuthSession {
   }
 
   static void check(int original) {
-    if (generation != original)
+    if (generation != original) {
       throw StateError('The account session changed.');
+    }
   }
 
   static void expired(int original) {

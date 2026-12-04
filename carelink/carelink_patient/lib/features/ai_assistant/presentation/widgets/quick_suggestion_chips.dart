@@ -88,7 +88,7 @@ class _QuickSuggestionChipsState extends State<QuickSuggestionChips> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected ? mint : Colors.white,
+                  color: isSelected ? mint : mintSurface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isSelected ? green : cardBorder,

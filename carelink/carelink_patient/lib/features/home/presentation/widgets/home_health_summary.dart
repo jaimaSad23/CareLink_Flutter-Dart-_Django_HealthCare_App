@@ -16,27 +16,15 @@ class HomeHealthSummary extends StatelessWidget {
         : '${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1)} $unit';
     final items = [
       (Icons.height_rounded, 'Height', measure(account.heightCm, 'cm')),
-      (
-        Icons.monitor_weight_outlined,
-        'Weight',
-        measure(account.weightKg, 'kg'),
-      ),
-      (
-        Icons.monitor_heart_outlined,
-        'BMI',
-        account.bmi?.toStringAsFixed(1) ?? '—',
-      ),
-      (
-        Icons.cake_outlined,
-        'Age',
-        account.age == null ? '—' : '${account.age} yrs',
-      ),
+      (Icons.monitor_weight_outlined, 'Weight', measure(account.weightKg, 'kg')),
+      (Icons.monitor_heart_outlined, 'BMI', account.bmi?.toStringAsFixed(1) ?? '—'),
+      (Icons.cake_outlined, 'Age', account.age == null ? '—' : '${account.age} yrs'),
     ];
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mintSurface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: cardBorder),
       ),

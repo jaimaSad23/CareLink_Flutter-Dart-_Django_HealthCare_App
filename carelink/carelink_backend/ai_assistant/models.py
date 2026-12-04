@@ -29,6 +29,7 @@ class ChatMessage(models.Model):
     # Keep the fact that an image was submitted, not the sensitive image itself.
     has_attachment = models.BooleanField(default=False)
     medicines = models.JSONField(null=True, blank=True)
+    actions = models.JSONField(default=dict, blank=True, null=True)
     doctor_recommendation = models.CharField(max_length=255, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

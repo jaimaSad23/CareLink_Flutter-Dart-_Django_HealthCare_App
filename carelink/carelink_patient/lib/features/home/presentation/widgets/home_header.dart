@@ -51,7 +51,7 @@ class HomeGreeting extends StatelessWidget {
           child: Image.asset(
             'assets/images/home_health_hero.jpg',
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const ColoredBox(
+            errorBuilder: (_, _, _) => const ColoredBox(
               color: mint,
               child: Center(
                 child: Icon(Icons.favorite_rounded, size: 50, color: green),
@@ -59,7 +59,7 @@ class HomeGreeting extends StatelessWidget {
             ),
           ),
         );
-        if (compact)
+        if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -68,6 +68,7 @@ class HomeGreeting extends StatelessWidget {
               SizedBox(height: 110, child: illustration),
             ],
           );
+        }
         return Row(
           children: [
             Expanded(flex: 6, child: message),

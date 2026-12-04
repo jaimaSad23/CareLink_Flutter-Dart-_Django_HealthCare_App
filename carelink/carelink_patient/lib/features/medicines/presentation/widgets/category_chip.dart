@@ -29,7 +29,7 @@ class CategoryChip extends StatelessWidget {
         margin: const EdgeInsets.only(right: 6),
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? mint : Colors.white,
+          color: isSelected ? mint : mintSurface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? green : cardBorder,

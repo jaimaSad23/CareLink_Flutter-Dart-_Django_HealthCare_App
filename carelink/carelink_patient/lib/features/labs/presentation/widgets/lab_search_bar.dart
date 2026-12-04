@@ -21,7 +21,7 @@ class LabSearchBar extends StatelessWidget {
         hintText: 'Search tests or diagnostic centers',
         prefixIcon: const Icon(Icons.search, color: navy),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: glassMint,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: cardBorder),

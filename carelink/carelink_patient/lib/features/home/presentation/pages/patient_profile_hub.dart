@@ -13,6 +13,7 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/theme/medication_feature_theme.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../../../core/widgets/patient_header.dart';
+import '../../../../core/widgets/post_login_background.dart';
 import '../../../labs/presentation/pages/lab_results_page.dart';
 import '../../../my_medication/presentation/pages/my_medication_page.dart';
 import '../../data/patient_account_service.dart';
@@ -146,7 +147,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
         child: Container(
           padding: padding ?? const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.72),
+            color: glassMint.withValues(alpha: 0.87),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: Colors.white.withValues(alpha: 0.88)),
             boxShadow: [
@@ -165,7 +166,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
 
   Widget _menuTile(IconData icon, String title, String subtitle, VoidCallback action, {bool logout = false}) {
     final accent = logout ? danger : green;
-    final bg = logout ? const Color(0xFFFFF0EF) : Colors.white.withValues(alpha: 0.78);
+    final bg = logout ? const Color(0xFFFFF0EF) : glassMint.withValues(alpha: 0.90);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: ClipRRect(
@@ -176,6 +177,8 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
             color: bg,
             child: InkWell(
               onTap: action,
+              splashColor: mintPressed.withValues(alpha: .30),
+              highlightColor: mintPressed.withValues(alpha: .24),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                 decoration: BoxDecoration(
@@ -344,14 +347,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: pageBackground,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFF7FFFC), Color(0xFFE6FBF3), Color(0xFFF2FFFB)],
-          ),
-        ),
+      body: PostLoginBackground(
         child: SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -377,7 +373,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(_error ?? _photoError!, style: const TextStyle(color: danger)),
+                          child: Text(_error ?? _photoError!, style: const TextStyle(color: navy)),
                         ),
                         TextButton(onPressed: _photoBusy ? null : _load, child: const Text('Retry')),
                       ],

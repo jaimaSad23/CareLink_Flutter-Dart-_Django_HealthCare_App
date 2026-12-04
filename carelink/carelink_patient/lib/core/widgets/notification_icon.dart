@@ -54,8 +54,9 @@ class _NotificationIconState extends State<NotificationIcon>
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted &&
           ModalRoute.of(context)?.isCurrent == true &&
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed)
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         _refresh();
+      }
     });
   }
 
@@ -94,7 +95,7 @@ class _NotificationIconState extends State<NotificationIcon>
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: events.length,
-                    separatorBuilder: (_, __) => const Divider(),
+                    separatorBuilder: (_, _) => const Divider(),
                     itemBuilder: (_, index) {
                       final event = events[index];
                       return ListTile(
@@ -130,9 +131,10 @@ class _NotificationIconState extends State<NotificationIcon>
         _count.value = updated['unread_count'] as int;
       }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     } finally {
       if (epoch == AuthSession.generation) {
         _reading = false;
@@ -151,7 +153,7 @@ class _NotificationIconState extends State<NotificationIcon>
       onPressed: _open,
       icon: ValueListenableBuilder<int>(
         valueListenable: _count,
-        builder: (_, count, __) => Stack(
+        builder: (_, count, _) => Stack(
           clipBehavior: Clip.none,
           children: [
             Icon(

@@ -41,7 +41,7 @@ class DoseTimeTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: mintSurface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: const Color(0xFFE5E7EB)),
         ),
@@ -57,19 +57,11 @@ class DoseTimeTile extends StatelessWidget {
               children: [
                 Text(
                   dose.label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                    color: navy,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: navy),
                 ),
                 Text(
                   dose.displayTime,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: muted,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: const TextStyle(fontSize: 10.5, color: muted, fontWeight: FontWeight.w500),
                 ),
               ],
             ),

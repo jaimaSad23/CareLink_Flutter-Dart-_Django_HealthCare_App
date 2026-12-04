@@ -39,6 +39,8 @@ abstract final class AIChatService {
     return data;
   }
 
+  static Map<String, dynamic> _actions(Object? raw) => raw is Map ? Map<String, dynamic>.from(raw) : {};
+
   static List<MedicineItem>? _medicines(Object? raw) => raw is List
       ? raw
             .map(
@@ -78,6 +80,7 @@ abstract final class AIChatService {
             DateTime.now(),
         hasAttachment: m['has_attachment'] == true,
         medicines: _medicines(m['medicines']),
+        actions: _actions(m['actions']),
         doctorRecommendation: m['doctor_recommendation']?.toString(),
         sessionId: sessionId,
       );
@@ -125,6 +128,7 @@ abstract final class AIChatService {
           DateTime.tryParse(data['created_at']?.toString() ?? '') ??
           DateTime.now(),
       medicines: _medicines(data['medicines']),
+      actions: _actions(data['actions']),
       doctorRecommendation: data['doctor_recommendation']?.toString(),
       sessionId: data['session_id'] as String,
     );

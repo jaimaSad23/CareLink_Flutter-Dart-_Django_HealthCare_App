@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/medication_feature_theme.dart';
-import '../../../upload_prescription/presentation/pages/upload_prescription_page.dart';
 
 import 'package:image_picker/image_picker.dart';
 
@@ -82,31 +80,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: mint,
-                  child: Icon(Icons.description_outlined, color: green),
-                ),
-                title: const Text('Upload Prescription'),
-                subtitle: const Text(
-                  'Review and save medicines to Your Medication',
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context, rootNavigator: true).push<bool>(
-                    MaterialPageRoute<bool>(
-                      builder: (_) => const MedicationFeatureTheme(
-                        child: UploadPrescriptionPage(),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: mint,
                   child: Icon(Icons.camera_alt, color: green),
                 ),
                 title: const Text('Take a Photo'),
                 subtitle: const Text(
-                  'Capture clear photo of your prescription',
+                  'Capture a clear photo of a prescription or report',
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -140,7 +118,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
     if (widget.isBusy) return;
 
     widget.onSendMessage(
-      text.isEmpty ? "Please analyze my uploaded prescription." : text,
+      text.isEmpty ? "Please analyze this uploaded medical image." : text,
       _selectedImage,
     );
 
@@ -166,7 +144,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
         bottom: MediaQuery.of(context).padding.bottom + 8,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mintSurface,
         border: Border(
           top: BorderSide(color: cardBorder.withValues(alpha: 0.8), width: 1),
         ),
@@ -207,7 +185,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Prescription Image Attached',
+                          'Medical Image Attached',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -242,7 +220,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   color: green,
                   size: 24,
                 ),
-                tooltip: 'Upload your prescription',
+                tooltip: 'Attach an image',
                 onPressed: widget.isBusy ? null : _showAttachmentOptions,
               ),
 

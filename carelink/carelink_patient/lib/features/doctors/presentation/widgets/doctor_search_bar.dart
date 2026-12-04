@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
-
 import '../../../../core/theme/carelink_colors.dart';
 
 /// Extracted from the original directory screen; owns only its UI.
 class DoctorSearchBar extends StatelessWidget {
-  const DoctorSearchBar({
-    super.key,
-    required this.controller,
-    required this.onSearchChanged,
-    required this.onFilterPressed,
-  });
+  const DoctorSearchBar({super.key, required this.controller, required this.onSearchChanged, required this.onFilterPressed});
   final TextEditingController controller;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onFilterPressed;
@@ -18,7 +12,7 @@ class DoctorSearchBar extends StatelessWidget {
     return Container(
       height: 60,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mintSurface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -57,4 +51,5 @@ class DoctorSearchBar extends StatelessWidget {
       ),
     );
   }
+
 }

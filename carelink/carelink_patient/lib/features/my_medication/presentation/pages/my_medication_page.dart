@@ -360,17 +360,19 @@ class _MyMedicationPageState extends State<MyMedicationPage> {
   }
 
   List<Widget> _buildMedicineList() {
-    if (_isLoading && _medicines.isEmpty)
+    if (_isLoading && _medicines.isEmpty) {
       return const [
         StateMessageView.loading(message: 'Loading your medicines...'),
       ];
-    if (_errorMessage != null)
+    }
+    if (_errorMessage != null) {
       return [
         StateMessageView.error(
           message: _errorMessage!,
           onRetry: _loadMedicines,
         ),
       ];
+    }
     if (_medicines.isEmpty) {
       return [
         StateMessageView.empty(

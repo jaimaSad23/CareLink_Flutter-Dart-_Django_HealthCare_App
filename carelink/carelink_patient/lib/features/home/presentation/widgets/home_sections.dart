@@ -13,7 +13,7 @@ class HomeCard extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: mintSurface,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: cardBorder),
       boxShadow: [

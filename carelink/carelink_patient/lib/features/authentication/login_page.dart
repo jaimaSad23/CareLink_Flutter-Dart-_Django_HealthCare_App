@@ -478,10 +478,11 @@ class _LoginBackdrop extends CustomPainter {
               const Color(0xFF83B69A).withValues(alpha: opacity * .8),
             ],
           ).createShader(Rect.fromLTRB(-65, y - 50, 65, y + 8));
-        if (blur > 0)
+        if (blur > 0) {
           paint.maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
+        }
         canvas.drawPath(leaf, paint);
-        if (blur == 0)
+        if (blur == 0) {
           canvas.drawLine(
             Offset(0, y),
             tip,
@@ -489,6 +490,7 @@ class _LoginBackdrop extends CustomPainter {
               ..color = const Color(0xFFB8D7B5).withValues(alpha: opacity * .6)
               ..strokeWidth = .7,
           );
+        }
       }
       canvas.restore();
     }

@@ -136,8 +136,9 @@ class ApiClient {
 
     final dynamic body = _decode(response);
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (body == null)
+      if (body == null) {
         throw ApiException('The server returned an invalid response.');
+      }
       return body;
     }
     throw _errorFrom(response.statusCode, body);
@@ -166,18 +167,21 @@ class ApiClient {
         fieldErrors: body,
       );
     }
-    if (statusCode == 401)
+    if (statusCode == 401) {
       return ApiException(
         'Invalid credentials or expired session.',
         statusCode: statusCode,
       );
-    if (statusCode == 404)
+    }
+    if (statusCode == 404) {
       return ApiException('This item was not found.', statusCode: statusCode);
-    if (statusCode == 429)
+    }
+    if (statusCode == 429) {
       return ApiException(
         'Too many requests. Please try again later.',
         statusCode: statusCode,
       );
+    }
     return ApiException(
       'Something went wrong. Please try again.',
       statusCode: statusCode,
@@ -187,10 +191,12 @@ class ApiClient {
   /// Finds the first readable message inside nested DRF errors.
   String _firstFieldError(dynamic errors) {
     if (errors is String) return errors;
-    if (errors is List && errors.isNotEmpty)
+    if (errors is List && errors.isNotEmpty) {
       return _firstFieldError(errors.first);
-    if (errors is Map && errors.isNotEmpty)
+    }
+    if (errors is Map && errors.isNotEmpty) {
       return _firstFieldError(errors.values.first);
+    }
     return 'Please check the information and try again.';
   }
 }

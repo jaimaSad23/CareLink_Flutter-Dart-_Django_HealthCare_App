@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../domain/chat_message.dart';
 import '../../../../core/theme/carelink_colors.dart';
-import 'prescription_card.dart';
 
 class ChatBubble extends StatelessWidget {
   final ChatMessage message;
@@ -44,7 +43,7 @@ class ChatBubble extends StatelessWidget {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: isUser ? mint : Colors.white,
+                    color: isUser ? mint : mintSurface,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(16),
                       topRight: const Radius.circular(16),
@@ -82,7 +81,7 @@ class ChatBubble extends StatelessWidget {
                       // Message text
                       if (message.text.isNotEmpty)
                         Text(
-                          message.text,
+                          message.text.replaceAll('**', ''),
                           style: TextStyle(
                             fontSize: 14,
                             height: 1.4,
@@ -137,15 +136,6 @@ class ChatBubble extends StatelessWidget {
                           ),
                         ),
                       ],
-
-                      // Medicine items list (Page 9 prescription breakdown)
-                      if (message.medicines != null &&
-                          message.medicines!.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        ...message.medicines!.map(
-                          (med) => PrescriptionMedicineCard(medicine: med),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -173,7 +163,7 @@ class ChatBubble extends StatelessWidget {
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mintSurface,
         shape: BoxShape.circle,
         border: Border.all(color: green.withValues(alpha: 0.25), width: 1.2),
         boxShadow: [
@@ -250,7 +240,7 @@ class ChatBubble extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: mintSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: cardBorder),
               ),

@@ -49,9 +49,10 @@ class _CareLinkAdminPageState extends State<CareLinkAdminPage> {
           FutureBuilder<dynamic>(
             future: _overview,
             builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done)
+              if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
-              if (snapshot.hasError)
+              }
+              if (snapshot.hasError) {
                 return Column(
                   children: [
                     Text(snapshot.error.toString()),
@@ -63,6 +64,7 @@ class _CareLinkAdminPageState extends State<CareLinkAdminPage> {
                     ),
                   ],
                 );
+              }
               final counts = (snapshot.data as Map)['counts'] as Map;
               return Column(
                 children: [
@@ -92,19 +94,21 @@ class _CareLinkAdminPageState extends State<CareLinkAdminPage> {
                 Uri.parse('${ApiConfig.baseUrl}/admin/'),
                 mode: LaunchMode.externalApplication,
               );
-              if (!opened && context.mounted)
+              if (!opened && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Could not open administration.'),
                   ),
                 );
+              }
             } catch (_) {
-              if (context.mounted)
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Could not open administration.'),
                   ),
                 );
+              }
             }
           }),
           const SizedBox(height: 8),

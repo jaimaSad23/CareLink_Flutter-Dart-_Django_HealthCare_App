@@ -49,8 +49,9 @@ class ReminderService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       if (android != null &&
-          await android.requestNotificationsPermission() == false)
+          await android.requestNotificationsPermission() == false) {
         return false;
+      }
       _ready = true;
       return true;
     } catch (error) {
@@ -74,8 +75,9 @@ class ReminderService {
         );
       }
       for (final item in await _plugin.pendingNotificationRequests()) {
-        if (item.payload?.startsWith(_prefix) ?? false)
+        if (item.payload?.startsWith(_prefix) ?? false) {
           await _plugin.cancel(id: item.id);
+        }
       }
     } catch (_) {
       /* Notifications may be unavailable. */
@@ -86,19 +88,22 @@ class ReminderService {
     final epoch = AuthSession.generation;
     if (!await init() ||
         epoch != AuthSession.generation ||
-        AuthSession.role != 'patient')
+        AuthSession.role != 'patient') {
       return false;
+    }
     try {
       // Never cancel notifications owned by other CareLink features.
       for (final item in await _plugin.pendingNotificationRequests()) {
-        if (item.payload?.startsWith(_prefix) ?? false)
+        if (item.payload?.startsWith(_prefix) ?? false) {
           await _plugin.cancel(id: item.id);
+        }
       }
       var success = true;
       for (final medicine in medicines) {
         if (epoch != AuthSession.generation ||
-            !await _schedule(medicine, epoch))
+            !await _schedule(medicine, epoch)) {
           success = false;
+        }
       }
       return success;
     } catch (error) {
@@ -111,8 +116,9 @@ class ReminderService {
     final epoch = AuthSession.generation;
     if (!await init() ||
         epoch != AuthSession.generation ||
-        AuthSession.role != 'patient')
+        AuthSession.role != 'patient') {
       return false;
+    }
     if (medicine.id == null) return false;
     if (!await cancelForMedicine(medicine.id!)) return false;
     return _schedule(medicine, epoch);
@@ -122,8 +128,9 @@ class ReminderService {
     if (!await init()) return false;
     try {
       for (final item in await _plugin.pendingNotificationRequests()) {
-        if (item.payload == '$_prefix$medicineId')
+        if (item.payload == '$_prefix$medicineId') {
           await _plugin.cancel(id: item.id);
+        }
       }
       return true;
     } catch (error) {
@@ -135,11 +142,13 @@ class ReminderService {
   }
 
   static Future<bool> _schedule(Medicine medicine, int epoch) async {
-    if (epoch != AuthSession.generation || AuthSession.role != 'patient')
+    if (epoch != AuthSession.generation || AuthSession.role != 'patient') {
       return false;
+    }
     if (medicine.id == null) return false;
-    if (!medicine.reminderEnabled || !medicine.isActive || medicine.hasEnded)
+    if (!medicine.reminderEnabled || !medicine.isActive || medicine.hasEnded) {
       return true;
+    }
     try {
       final now = tz.TZDateTime.now(tz.local);
       final today = tz.TZDateTime(tz.local, now.year, now.month, now.day);
@@ -152,8 +161,9 @@ class ReminderService {
           ? null
           : tz.TZDateTime(tz.local, end.year, end.month, end.day);
       final interval = medicine.confirmedIntervalDays;
-      if (interval == null)
+      if (interval == null) {
         return false; // a legacy/unconfirmed schedule must be reviewed first
+      }
       final recurring =
           interval == 1 && endDay == null && !startDay.isAfter(today);
       for (var i = 0; i < medicine.doses.length; i++) {
@@ -170,8 +180,9 @@ class ReminderService {
           final date = tz.TZDateTime(tz.local, at.year, at.month, at.day);
           if (date.isBefore(startDay) ||
               (endDay != null && date.isAfter(endDay)) ||
-              !at.isAfter(now))
+              !at.isAfter(now)) {
             continue;
+          }
           final daysSinceStart = DateTime.utc(date.year, date.month, date.day)
               .difference(
                 DateTime.utc(startDay.year, startDay.month, startDay.day),

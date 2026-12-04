@@ -41,7 +41,7 @@ class SearchBox extends StatelessWidget {
           onPressed: onFilterTap,
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: glassMint,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

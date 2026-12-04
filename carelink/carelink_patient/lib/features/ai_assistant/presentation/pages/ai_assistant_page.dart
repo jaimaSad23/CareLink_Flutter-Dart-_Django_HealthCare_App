@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
+import '../../../../core/widgets/post_login_background.dart';
 import '../../data/ai_chat_service.dart';
 import '../../domain/chat_message.dart';
 import '../widgets/chat_bubble.dart';
 import '../widgets/chat_input_bar.dart';
-import '../widgets/quick_suggestion_chips.dart';
+import '../widgets/chat_action_panel.dart';
 import 'chat_history_page.dart';
 
 class AIAssistantPage extends StatefulWidget {
@@ -25,6 +26,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   final List<ChatMessage> _messages = [];
   String? _sessionId;
   bool _busy = false;
+  bool _actionBusy = false;
   String? _error;
   String? _failedText;
   File? _failedAttachment;
@@ -61,7 +63,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   }
 
   void _newChat() {
-    if (_busy) return;
+    if (_busy || _actionBusy) return;
     setState(() {
       _messages.clear();
       _sessionId = null;
@@ -73,7 +75,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   }
 
   Future<void> _send(String text, File? attachment) async {
-    if (_busy || (text.trim().isEmpty && attachment == null)) return;
+    if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null)) return;
     final message = ChatMessage.user(
       text: text,
       attachmentPath: attachment?.path,
@@ -116,7 +118,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   }
 
   Future<void> _openHistory() async {
-    if (_busy) return;
+    if (_busy || _actionBusy) return;
     final selected = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => ChatHistoryPage(activeSessionId: _sessionId),
@@ -164,7 +166,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       children: [
         Container(
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(color: mint, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: glassMint.withValues(alpha: 0.9), shape: BoxShape.circle),
           child: const Icon(Icons.smart_toy_outlined, color: green, size: 42),
         ),
         const SizedBox(height: 16),
@@ -187,12 +189,12 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: mintSurface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: cardBorder),
           ),
           child: const Text(
-            'AI guidance is not a diagnosis. You can ask it to analyze symptoms, prescriptions, and test reports, suggest doctors, show schedules, and help with lab/medicine cart actions. Verify important medical decisions with a clinician or pharmacist. In an emergency, seek urgent care.',
+            'AI guidance is not a diagnosis. Images and messages are processed by Gemini. Remove personal identifiers where possible and verify extracted prescriptions with a pharmacist. In an emergency, seek urgent care.',
             style: TextStyle(color: muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -205,8 +207,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     return Scaffold(
       backgroundColor: pageBackground,
       appBar: AppBar(
-        backgroundColor: pageBackground,
-        foregroundColor: navy,
+        backgroundColor: glassMint.withValues(alpha: 0.92),
+        foregroundColor: deepMint,
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
@@ -217,18 +219,19 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         actions: [
           IconButton(
             tooltip: 'Chat history',
-            onPressed: _busy ? null : _openHistory,
+            onPressed: _busy || _actionBusy ? null : _openHistory,
             icon: const Icon(Icons.history),
           ),
           IconButton(
             tooltip: 'New chat',
-            onPressed: _busy ? null : _newChat,
+            onPressed: _busy || _actionBusy ? null : _newChat,
             icon: const Icon(Icons.add_comment_outlined),
           ),
           const SizedBox(width: 4),
         ],
       ),
-      body: SafeArea(
+      body: PostLoginBackground(
+        child: SafeArea(
         top: false,
         bottom: false,
         child: Center(
@@ -250,7 +253,34 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                       if (_messages.isEmpty && index == 0) return _welcome();
                       if (index >= _messages.length)
                         return ChatBubble(message: ChatMessage.thinking());
-                      return ChatBubble(message: _messages[index]);
+                      final msg = _messages[index];
+                      final latestServer = _messages.lastIndexWhere((m) => m.sender == MessageSender.assistant && !m.id.startsWith('local-'));
+                      return Column(
+                        key: ValueKey(msg.id),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ChatBubble(message: msg),
+                          if (msg.sender == MessageSender.assistant && (msg.actions.isNotEmpty || (msg.medicines?.isNotEmpty ?? false)))
+                            ChatActionPanel(
+                              key: ValueKey('actions-${msg.id}'),
+                              message: msg,
+                              enabled: !_busy && index == latestServer,
+                              onSay: (text) => _send(text, null),
+                              onBusy: (value) { if (mounted) setState(() => _actionBusy = value); },
+                              onResult: (text) {
+                                if (!mounted || _sessionId != msg.sessionId) return;
+                                setState(() => _messages.add(ChatMessage(
+                                  id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+                                  sender: MessageSender.assistant,
+                                  text: text,
+                                  timestamp: DateTime.now(),
+                                  sessionId: _sessionId,
+                                )));
+                                _scrollToBottom();
+                              },
+                            ),
+                        ],
+                      );
                     },
                   ),
                 ),
@@ -275,20 +305,15 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                       ],
                     ),
                   ),
-                if (_messages.isEmpty &&
-                    !_busy &&
-                    MediaQuery.viewInsetsOf(context).bottom == 0)
-                  QuickSuggestionChips(
-                    onSelectSuggestion: (text) => _send(text, null),
-                  ),
                 ChatInputBar(
                   key: ValueKey(_composerVersion),
-                  isBusy: _busy,
+                  isBusy: _busy || _actionBusy,
                   onSendMessage: _send,
                 ),
               ],
             ),
           ),
+        ),
         ),
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0

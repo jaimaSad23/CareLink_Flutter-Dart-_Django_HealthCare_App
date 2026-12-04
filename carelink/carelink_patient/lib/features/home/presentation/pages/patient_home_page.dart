@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../../../core/widgets/patient_header.dart';
+import '../../../../core/widgets/post_login_background.dart';
 import '../../data/patient_account_service.dart';
 import '../../domain/patient_account.dart';
 import '../../../ai_assistant/presentation/pages/ai_assistant_page.dart';
@@ -59,35 +60,37 @@ class _PatientHomePageState extends State<PatientHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: pageBackground,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      PatientHeader(onProfileUpdated: _reloadAccount),
-                      const SizedBox(height: 12),
-                      HomePatientOverview(
-                        accountFuture: _accountFuture,
-                        onRetry: _reloadAccount,
-                      ),
-                      const SizedBox(height: 12),
-                      const HomeQuickActions(),
-                      const SizedBox(height: 12),
-                      HomeAppointmentSection(onBook: _bookAppointment),
-                      const SizedBox(height: 12),
-                      const HomeReminderSection(),
-                      const SizedBox(height: 12),
-                      HomeHealthTips(onOpenAI: _openAI, onAskTip: _askAI),
-                    ]),
+      body: PostLoginBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        PatientHeader(onProfileUpdated: _reloadAccount),
+                        const SizedBox(height: 12),
+                        HomePatientOverview(
+                          accountFuture: _accountFuture,
+                          onRetry: _reloadAccount,
+                        ),
+                        const SizedBox(height: 12),
+                        const HomeQuickActions(),
+                        const SizedBox(height: 12),
+                        HomeAppointmentSection(onBook: _bookAppointment),
+                        const SizedBox(height: 12),
+                        const HomeReminderSection(),
+                        const SizedBox(height: 12),
+                        HomeHealthTips(onOpenAI: _openAI, onAskTip: _askAI),
+                      ]),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

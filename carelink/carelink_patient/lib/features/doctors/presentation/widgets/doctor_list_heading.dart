@@ -1,13 +1,8 @@
 import 'package:flutter/material.dart';
-
 import '../../../../core/theme/carelink_colors.dart';
 
 class DoctorListHeading extends StatelessWidget {
-  const DoctorListHeading({
-    super.key,
-    required this.sortBy,
-    required this.onSortChanged,
-  });
+  const DoctorListHeading({super.key, required this.sortBy, required this.onSortChanged});
 
   final String sortBy;
   final ValueChanged<String?> onSortChanged;
@@ -32,7 +27,7 @@ class DoctorListHeading extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: mintSurface,
             borderRadius: BorderRadius.circular(10),
           ),
           child: DropdownButtonHideUnderline(

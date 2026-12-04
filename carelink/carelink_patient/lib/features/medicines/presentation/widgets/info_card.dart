@@ -24,7 +24,7 @@ class InfoCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: mintSurface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(

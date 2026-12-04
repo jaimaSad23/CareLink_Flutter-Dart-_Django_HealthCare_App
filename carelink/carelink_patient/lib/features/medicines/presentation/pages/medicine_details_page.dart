@@ -230,7 +230,7 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
   // White rounded card with a very soft shadow (used by the top card)
   BoxDecoration cardDecoration() {
     return BoxDecoration(
-      color: Colors.white,
+      color: mintSurface,
       borderRadius: BorderRadius.circular(16),
       boxShadow: const [
         BoxShadow(

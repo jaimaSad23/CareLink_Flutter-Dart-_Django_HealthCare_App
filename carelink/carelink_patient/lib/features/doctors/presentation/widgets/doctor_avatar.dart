@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/doctor.dart';
 
 class DoctorAvatar extends StatelessWidget {

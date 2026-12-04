@@ -94,7 +94,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
                                 : Image.asset(
                                     tip.$3,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Center(
+                                    errorBuilder: (_, _, _) => Center(
                                       child: Icon(
                                         tip.$4,
                                         color: green,

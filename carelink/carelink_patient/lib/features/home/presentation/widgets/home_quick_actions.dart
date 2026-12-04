@@ -54,8 +54,12 @@ class _ActionCard extends StatelessWidget {
   final Widget? destination;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(13),
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+    borderRadius: BorderRadius.circular(18),
+    splashColor: mintPressed.withValues(alpha: .30),
+    highlightColor: mintPressed.withValues(alpha: .24),
     onTap: destination == null
         ? null
         : () {
@@ -67,12 +71,11 @@ class _ActionCard extends StatelessWidget {
               ),
             );
           },
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 116),
+    child: Ink(
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(13),
+        color: mintSurface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: cardBorder),
       ),
       child: Column(
@@ -110,5 +113,6 @@ class _ActionCard extends StatelessWidget {
         ],
       ),
     ),
+  ),
   );
 }

@@ -50,7 +50,7 @@ class AppointmentSuccessPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF0FFF9),
+    backgroundColor: const Color(0xFFAAD7C6),
     appBar: AppBar(
       backgroundColor: Colors.transparent,
       title: const Text('Appointment Request'),

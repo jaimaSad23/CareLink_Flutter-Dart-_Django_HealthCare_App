@@ -31,8 +31,9 @@ Future<void> downloadLabReport(BuildContext context, int bookingId) async {
     final uri = await LabApiService.reportDownload(bookingId);
     if (context.mounted) await openLabLink(context, uri);
   } catch (error) {
-    if (context.mounted)
+    if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 }

@@ -55,15 +55,17 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
         _items = items;
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = error.toString();
         });
+      }
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
         });
+      }
     }
   }
 
@@ -74,21 +76,24 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
     });
     try {
       final items = await action();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _items = items;
           if (items.isEmpty) _promo = '';
         });
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = error.toString();
         });
+      }
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
         });
+      }
     }
   }
 
@@ -131,10 +136,11 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
         ),
       );
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
         });
+      }
     }
     if (!mounted) return;
     if (receipt != null) {
@@ -200,7 +206,7 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
 
   Widget _buildBody() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null)
+    if (_error != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -217,6 +223,7 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
           ),
         ),
       );
+    }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

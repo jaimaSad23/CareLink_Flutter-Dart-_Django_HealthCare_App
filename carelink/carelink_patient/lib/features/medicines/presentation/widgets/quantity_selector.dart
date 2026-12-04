@@ -39,7 +39,7 @@ class QuantitySelector extends StatelessWidget {
             width: 44,
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: mintSurface,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(

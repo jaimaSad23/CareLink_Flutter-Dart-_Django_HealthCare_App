@@ -1,5 +1,4 @@
 // The authentication UI follows the four supplied CareLink design references.
-import 'dart:ui' show MaskFilter, BlurStyle;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

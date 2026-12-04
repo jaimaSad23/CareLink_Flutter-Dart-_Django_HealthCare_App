@@ -6,6 +6,9 @@ class MedicineItem {
   final String dosage;
   final String frequency;
   final String mealTiming;
+  final String duration, writtenQuantity, dosageForm;
+  final int? medicineId, cartQuantity;
+  final bool inStock;
 
   MedicineItem({
     required this.name,
@@ -13,6 +16,12 @@ class MedicineItem {
     required this.dosage,
     required this.frequency,
     required this.mealTiming,
+    this.duration = 'Not specified',
+    this.writtenQuantity = 'Not specified',
+    this.dosageForm = '',
+    this.medicineId,
+    this.cartQuantity,
+    this.inStock = false,
   });
 
   factory MedicineItem.fromJson(Map<String, dynamic> json) {
@@ -22,6 +31,12 @@ class MedicineItem {
       dosage: json['dosage'] ?? '',
       frequency: json['frequency'] ?? '',
       mealTiming: json['meal_timing'] ?? '',
+      duration: json['duration']?.toString() ?? 'Not specified',
+      writtenQuantity: json['written_quantity']?.toString() ?? 'Not specified',
+      dosageForm: json['dosage_form']?.toString() ?? '',
+      medicineId: json['medicine_id'] is int ? json['medicine_id'] as int : null,
+      cartQuantity: json['cart_quantity'] is int ? json['cart_quantity'] as int : null,
+      inStock: json['in_stock'] == true,
     );
   }
 
@@ -48,6 +63,7 @@ class ChatMessage {
   final String? doctorRecommendation;
   final bool isThinking;
   final String? sessionId;
+  final Map<String, dynamic> actions;
 
   ChatMessage({
     required this.id,
@@ -61,6 +77,7 @@ class ChatMessage {
     this.doctorRecommendation,
     this.isThinking = false,
     this.sessionId,
+    this.actions = const {},
   });
 
   factory ChatMessage.user({

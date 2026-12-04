@@ -27,6 +27,7 @@ import '../widgets/medicine_card.dart';
 import '../widgets/prescription_banner.dart';
 import '../widgets/search_box.dart';
 import '../../../../core/widgets/patient_header.dart';
+import '../../../../core/widgets/post_login_background.dart';
 import 'medicine_details_page.dart';
 
 class MedicineShoppingPage extends StatefulWidget {
@@ -193,9 +194,12 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
       backgroundColor: pageBackground,
       bottomNavigationBar: SafeArea(
         top: false,
-        child: PatientBottomNavigation(selectedTab: 'Medicines'),
+        child: PatientBottomNavigation(
+          selectedTab: 'Medicines',
+        ),
       ),
-      body: SafeArea(
+      body: PostLoginBackground(
+        child: SafeArea(
         bottom: false,
         child: Center(
           child: ConstrainedBox(
@@ -269,7 +273,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     sliver: DecoratedSliver(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: mintSurface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: cardBorder),
                       ),
@@ -294,6 +298,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
