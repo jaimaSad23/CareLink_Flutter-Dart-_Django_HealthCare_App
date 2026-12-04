@@ -179,7 +179,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Ask about symptoms, understand a prescription, or find the right specialist.',
+          'Ask about symptoms, analyze a prescription or report, find top doctors, or get lab and medicine help.',
           textAlign: TextAlign.center,
           style: TextStyle(color: muted, fontSize: 14, height: 1.5),
         ),
@@ -192,7 +192,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
             border: Border.all(color: cardBorder),
           ),
           child: const Text(
-            'AI guidance is not a diagnosis. Verify medicines with a clinician or pharmacist. In an emergency, seek urgent care. Messages and selected images are sent to Gemini; chat text and AI replies are saved in Supabase. Do not share private health records on a shared installation.',
+            'AI guidance is not a diagnosis. You can ask it to analyze symptoms, prescriptions, and test reports, suggest doctors, show schedules, and help with lab/medicine cart actions. Verify important medical decisions with a clinician or pharmacist. In an emergency, seek urgent care.',
             style: TextStyle(color: muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -295,7 +295,9 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
           ? null
           : SafeArea(
               top: false,
-              child: PatientBottomNavigation(selectedTab: 'AI Assistant'),
+              child: PatientBottomNavigation(
+                selectedTab: 'AI Assistant',
+              ),
             ),
     );
   }

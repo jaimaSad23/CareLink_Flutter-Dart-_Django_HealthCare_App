@@ -17,7 +17,6 @@ import 'api_config.dart';
 import 'session_http.dart';
 import 'auth_session.dart';
 
-
 /// An error the screens can show directly: `exception.message`.
 class ApiException implements Exception {
   final String message;
@@ -36,7 +35,10 @@ class ApiClient {
   /// The HTTP client can be injected for custom networking.
   final http.Client _httpClient;
 
-  ApiClient({http.Client? httpClient}) : _httpClient = httpClient == null ? SessionHttp.shared : SessionHttp(httpClient);
+  ApiClient({http.Client? httpClient})
+    : _httpClient = httpClient == null
+          ? SessionHttp.shared
+          : SessionHttp(httpClient);
 
   // SECTION 1: Request helpers (GET, POST, PATCH, DELETE, multipart upload)
 
@@ -44,12 +46,29 @@ class ApiClient {
     return _send(() => _httpClient.get(_url(path, query), headers: _headers()));
   }
 
-  Future<dynamic> postJson(String path, Map<String, dynamic> body, {Duration? timeout}) {
-    return _send(() => _httpClient.post(_url(path), headers: _headers(json: true), body: jsonEncode(body)), timeout: timeout);
+  Future<dynamic> postJson(
+    String path,
+    Map<String, dynamic> body, {
+    Duration? timeout,
+  }) {
+    return _send(
+      () => _httpClient.post(
+        _url(path),
+        headers: _headers(json: true),
+        body: jsonEncode(body),
+      ),
+      timeout: timeout,
+    );
   }
 
   Future<dynamic> patchJson(String path, Map<String, dynamic> body) {
-    return _send(() => _httpClient.patch(_url(path), headers: _headers(json: true), body: jsonEncode(body)));
+    return _send(
+      () => _httpClient.patch(
+        _url(path),
+        headers: _headers(json: true),
+        body: jsonEncode(body),
+      ),
+    );
   }
 
   Future<dynamic> delete(String path) {
@@ -57,7 +76,12 @@ class ApiClient {
   }
 
   /// Uploads one file as multipart/form-data (used for the prescription image).
-  Future<dynamic> postFile(String path, String fieldName, File file, {Duration? timeout}) {
+  Future<dynamic> postFile(
+    String path,
+    String fieldName,
+    File file, {
+    Duration? timeout,
+  }) {
     return _send(() async {
       final epoch = AuthSession.generation;
       final request = http.MultipartRequest('POST', _url(path))
@@ -71,7 +95,8 @@ class ApiClient {
   // SECTION 2: URL and headers
 
   Uri _url(String path, [Map<String, String>? query]) {
-    return Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: query);
+    return Uri.parse('${ApiConfig.baseUrl}$path')
+        .replace(queryParameters: query);
   }
 
   Map<String, String> _headers({bool json = false}) {
@@ -84,23 +109,35 @@ class ApiClient {
   // SECTION 3: Send + error handling
   // Every problem becomes an ApiException so screens only need one catch.
 
-  Future<dynamic> _send(Future<http.Response> Function() request, {Duration? timeout}) async {
+  Future<dynamic> _send(
+    Future<http.Response> Function() request, {
+    Duration? timeout,
+  }) async {
     final http.Response response;
     try {
-      response = await request().timeout(timeout ?? const Duration(seconds: 20));
+      response = await request().timeout(
+        timeout ?? const Duration(seconds: 20),
+      );
     } on SocketException {
-      throw ApiException('Cannot reach the CareLink server. Check your internet connection.');
+      throw ApiException(
+        'Cannot reach the CareLink server. Check your internet connection.',
+      );
     } on http.ClientException {
-      throw ApiException('Cannot reach the CareLink server. Check your internet connection.');
+      throw ApiException(
+        'Cannot reach the CareLink server. Check your internet connection.',
+      );
     } on TimeoutException {
-      throw ApiException('The server took too long to answer. Please try again.');
+      throw ApiException(
+        'The server took too long to answer. Please try again.',
+      );
     }
 
     if (response.statusCode == 204) return null; // e.g. successful DELETE
 
     final dynamic body = _decode(response);
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (body == null) throw ApiException('The server returned an invalid response.');
+      if (body == null)
+        throw ApiException('The server returned an invalid response.');
       return body;
     }
     throw _errorFrom(response.statusCode, body);
@@ -123,19 +160,37 @@ class ApiClient {
     }
     // {"field": ["error"]} → show the first error, keep all for forms
     if (statusCode == 400 && body is Map<String, dynamic>) {
-      return ApiException(_firstFieldError(body), statusCode: statusCode, fieldErrors: body);
+      return ApiException(
+        _firstFieldError(body),
+        statusCode: statusCode,
+        fieldErrors: body,
+      );
     }
-    if (statusCode == 401) return ApiException('Invalid credentials or expired session.', statusCode: statusCode);
-    if (statusCode == 404) return ApiException('This item was not found.', statusCode: statusCode);
-    if (statusCode == 429) return ApiException('Too many requests. Please try again later.', statusCode: statusCode);
-    return ApiException('Something went wrong. Please try again.', statusCode: statusCode);
+    if (statusCode == 401)
+      return ApiException(
+        'Invalid credentials or expired session.',
+        statusCode: statusCode,
+      );
+    if (statusCode == 404)
+      return ApiException('This item was not found.', statusCode: statusCode);
+    if (statusCode == 429)
+      return ApiException(
+        'Too many requests. Please try again later.',
+        statusCode: statusCode,
+      );
+    return ApiException(
+      'Something went wrong. Please try again.',
+      statusCode: statusCode,
+    );
   }
 
   /// Finds the first readable message inside nested DRF errors.
   String _firstFieldError(dynamic errors) {
     if (errors is String) return errors;
-    if (errors is List && errors.isNotEmpty) return _firstFieldError(errors.first);
-    if (errors is Map && errors.isNotEmpty) return _firstFieldError(errors.values.first);
+    if (errors is List && errors.isNotEmpty)
+      return _firstFieldError(errors.first);
+    if (errors is Map && errors.isNotEmpty)
+      return _firstFieldError(errors.values.first);
     return 'Please check the information and try again.';
   }
 }

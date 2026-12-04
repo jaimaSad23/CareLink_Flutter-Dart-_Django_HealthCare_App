@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from patients.authentication import PatientAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .action_engine import enrich_result, handle_action_request
 from .gemini_service import AIServiceError, generate_ai_response
 from .models import ChatMessage, ChatSession
 from .serializers import ChatRequestSerializer, ChatMessageSerializer, ChatSessionSerializer
@@ -49,8 +50,11 @@ class AIChatView(PatientChatView):
         if session:
             previous = session.messages.filter(user=self.patient).order_by('-created_at', '-id')[:4]
             history = list(reversed([{'role': m.role, 'text': m.text[:2000]} for m in previous]))
+        action_result = handle_action_request(self.patient, session, query)
         try:
-            result = generate_ai_response(query, image_file=image, history=history)
+            result = action_result or generate_ai_response(query, image_file=image, history=history)
+            if not action_result:
+                result = enrich_result(result, query, session=session)
         except AIServiceError as exc:
             raise ServiceUnavailable(str(exc)) from exc
         # No chat rows are written if the AI request fails. No prescription image is retained.
