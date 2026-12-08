@@ -2,29 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/medication_feature_theme.dart';
 import '../../../my_medication/presentation/pages/my_medication_page.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
+import '../../../../core/widgets/carelink_ui.dart';
 
 class HomeCard extends StatelessWidget {
   const HomeCard({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: mintSurface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: cardBorder),
-      boxShadow: [
-        BoxShadow(
-          color: green.withValues(alpha: 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: child,
+    child: GlassCard(padding: const EdgeInsets.all(16), child: child),
   );
 }
 
@@ -40,31 +29,11 @@ class HomeSectionHeading extends StatelessWidget {
   final VoidCallback? onViewAll;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, color: green, size: 23),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          title,
-          style: const TextStyle(
-            color: navy,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      const SizedBox(width: 4),
-      if (onViewAll != null)
-        TextButton(
-          onPressed: onViewAll,
-          style: TextButton.styleFrom(
-            foregroundColor: green,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-          ),
-          child: const Text('View All  →', style: TextStyle(fontSize: 11)),
-        ),
-    ],
+  Widget build(BuildContext context) => SectionTitle(
+    title: title,
+    icon: icon,
+    action: onViewAll == null ? null : 'View all',
+    onAction: onViewAll,
   );
 }
 
@@ -81,36 +50,78 @@ class HomeAppointmentSection extends StatelessWidget {
           icon: Icons.event_available_outlined,
           title: 'Appointments',
         ),
-        const Divider(color: cardBorder),
-        const SizedBox(height: 10),
-        const CircleAvatar(
-          radius: 33,
-          backgroundColor: mint,
-          child: Icon(Icons.event_note_rounded, size: 34, color: green),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Schedule Your Appointment',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: navy,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: heroGradient,
+            borderRadius: BorderRadius.circular(20),
           ),
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'Choose a doctor consultation or a lab test.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 12),
-        ),
-        const SizedBox(height: 12),
-        InkWell(
-          borderRadius: BorderRadius.circular(30),
-          onTap: onBook,
-          child: const _DisplayPill(
-            label: 'Book an Appointment',
-            icon: Icons.event_available_outlined,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Schedule your appointment',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Book a doctor consultation or a lab test in a few taps.',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .82),
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Material(
+                      color: Colors.white,
+                      shape: const StadiumBorder(),
+                      child: InkWell(
+                        customBorder: const StadiumBorder(),
+                        onTap: onBook,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.event_available_rounded, color: green, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Book now',
+                                style: TextStyle(
+                                  color: tealDeep,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(Icons.arrow_forward_rounded, color: green, size: 16),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.event_note_rounded, color: Colors.white, size: 36),
+              ),
+            ],
           ),
         ),
       ],
@@ -125,10 +136,17 @@ class _DisplayPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     decoration: BoxDecoration(
-      color: green,
+      gradient: brandGradient,
       borderRadius: BorderRadius.circular(30),
+      boxShadow: [
+        BoxShadow(
+          color: green.withValues(alpha: .28),
+          blurRadius: 12,
+          offset: const Offset(0, 5),
+        ),
+      ],
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -144,8 +162,8 @@ class _DisplayPill extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
@@ -164,17 +182,12 @@ class HomeReminderSection extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: mint,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: Color(0xFFCCF2E5),
-            child: Icon(Icons.medication_outlined, color: green, size: 25),
-          ),
+          const IconBadge(icon: Icons.alarm_rounded, size: 46, filled: true),
           SizedBox(width: 10),
           Expanded(
             child: Column(

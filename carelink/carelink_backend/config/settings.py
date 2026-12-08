@@ -101,11 +101,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+_DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+if not _DATABASE_URL:
+    raise RuntimeError('DATABASE_URL must be set in carelink_backend/.env.')
 DATABASES = {
     'default': dj_database_url.parse(
-        os.environ["DATABASE_URL"],
+        _DATABASE_URL,
         conn_max_age=0,
-        ssl_require=True,
+        # SSL applies to the hosted PostgreSQL database (Supabase), not local SQLite tests.
+        ssl_require=_DATABASE_URL.startswith(('postgres://', 'postgresql://')),
     )
 }
 # Password validation
@@ -159,6 +163,9 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
 ]
+if DEBUG:
+    # `flutter run -d chrome` picks a random port; allow any local port in development.
+    CORS_ALLOWED_ORIGIN_REGEXES = [r'^http://(localhost|127\.0\.0\.1)(:\d+)?$']
 
 # Local development medicine image storage (database stays on Supabase).
 MEDIA_URL = '/media/'

@@ -39,7 +39,8 @@ abstract final class AIChatService {
     return data;
   }
 
-  static Map<String, dynamic> _actions(Object? raw) => raw is Map ? Map<String, dynamic>.from(raw) : {};
+  static Map<String, dynamic> _actions(Object? raw) =>
+      raw is Map ? Map<String, dynamic>.from(raw) : {};
 
   static List<MedicineItem>? _medicines(Object? raw) => raw is List
       ? raw
@@ -121,7 +122,9 @@ abstract final class AIChatService {
         .timeout(const Duration(seconds: 90));
     final data = _decode(response);
     if (data['actions_version'] != 2) {
-      throw const AIChatException('Interactive chat backend is outdated. Deploy the matching AI update to Oregon.');
+      throw const AIChatException(
+        'Interactive chat backend is outdated. Deploy the matching AI update to Oregon.',
+      );
     }
     return ChatMessage(
       id: data['message_id'].toString(),

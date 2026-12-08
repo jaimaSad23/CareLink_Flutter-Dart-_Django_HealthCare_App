@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
+import '../../../../core/voice/voice_service.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../../../core/widgets/post_login_background.dart';
 import '../../data/ai_chat_service.dart';
@@ -50,8 +52,15 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
 
   @override
   void dispose() {
+    VoiceService.instance.stop();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _maybeRead(ChatMessage reply) {
+    if (VoiceService.instance.autoRead.value && reply.text.trim().isNotEmpty) {
+      VoiceService.instance.speak(reply.id, reply.text);
+    }
   }
 
   void _scrollToBottom() {
@@ -67,6 +76,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
 
   void _newChat() {
     if (_busy || _actionBusy) return;
+    VoiceService.instance.stop();
     setState(() {
       _messages.clear();
       _sessionId = null;
@@ -78,7 +88,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   }
 
   Future<void> _send(String text, File? attachment) async {
-    if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null)) return;
+    if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null))
+      return;
     final message = ChatMessage.user(
       text: text,
       attachmentPath: attachment?.path,
@@ -104,6 +115,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         _sessionId = reply.sessionId;
         _messages.add(reply);
       });
+      _maybeRead(reply);
       if (reply.actions['open_booking'] == true) await _confirmBooking(reply);
     } catch (e) {
       if (!mounted) return;
@@ -123,8 +135,17 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
 
   void _appendLocal(String text) {
     if (!mounted) return;
-    setState(() => _messages.add(ChatMessage(id: 'local-${DateTime.now().microsecondsSinceEpoch}', sender: MessageSender.assistant,
-      text: text, timestamp: DateTime.now(), sessionId: _sessionId)));
+    setState(
+      () => _messages.add(
+        ChatMessage(
+          id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+          sender: MessageSender.assistant,
+          text: text,
+          timestamp: DateTime.now(),
+          sessionId: _sessionId,
+        ),
+      ),
+    );
     _scrollToBottom();
   }
 
@@ -134,23 +155,37 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     if (doctorId is! int || slotId is! int) return;
     try {
       final doctors = await DoctorApiService.getDoctors();
-      final matches = doctors.where((d) => d.id == doctorId && d.isActive).toList();
+      final matches = doctors
+          .where((d) => d.id == doctorId && d.isActive)
+          .toList();
       final slots = await DoctorSlotService.getAvailableSlots(doctorId);
       final available = slots.where((s) => s.id == slotId).toList();
       if (!mounted) return;
       if (matches.length != 1 || available.length != 1) {
-        _appendLocal('This doctor or schedule is no longer available. Ask to change schedule.');
+        _appendLocal(
+          'This doctor or schedule is no longer available. Ask to change schedule.',
+        );
         return;
       }
-      final receipt = await showAppointmentConfirmationDialog(context: context, doctor: matches.single, slot: available.single);
+      final receipt = await showAppointmentConfirmationDialog(
+        context: context,
+        doctor: matches.single,
+        slot: available.single,
+      );
       if (!mounted) return;
       if (receipt == null) {
-        _appendLocal('Booking not confirmed. Type book appointment to review again, or change schedule.');
+        _appendLocal(
+          'Booking not confirmed. Type book appointment to review again, or change schedule.',
+        );
         return;
       }
-      _appendLocal('Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDate: ${receipt.appointmentDate}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}\n\nCareLink records payment choices; it does not collect money.');
+      _appendLocal(
+        'Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDate: ${receipt.appointmentDate}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}\n\nCareLink records payment choices; it does not collect money.',
+      );
     } catch (_) {
-      _appendLocal('Could not confirm booking. Check My Appointments before trying again.');
+      _appendLocal(
+        'Could not confirm booking. Check My Appointments before trying again.',
+      );
     }
   }
 
@@ -197,42 +232,94 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     }
   }
 
+  static const _starters = [
+    (Icons.person_search_rounded, 'Book a doctor', 'I want to book a doctor appointment'),
+    (Icons.biotech_rounded, 'CBC test', 'CBC'),
+    (Icons.medication_rounded, 'About Napa', 'Tell me about Napa'),
+    (Icons.healing_rounded, 'Check symptoms', 'I am not feeling well'),
+  ];
+
   Widget _welcome() => Padding(
-    padding: const EdgeInsets.only(top: 32, bottom: 16),
+    padding: const EdgeInsets.only(top: 20, bottom: 16),
     child: Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(color: glassMint.withValues(alpha: 0.9), shape: BoxShape.circle),
-          child: const Icon(Icons.smart_toy_outlined, color: green, size: 42),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'How can I help you?',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: navy,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            gradient: heroGradient,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: elevatedShadow(1.3),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .16),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: .3)),
+                ),
+                child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 34),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Hi, I’m your CareLink assistant',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Describe symptoms, upload a prescription or report, type a doctor’s name to book, a test like “CBC” to add to your lab cart, or a medicine to learn about it. Tap the mic to speak.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .85),
+                  fontSize: 13.5,
+                  height: 1.5,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Ask about symptoms, analyze a prescription or report, find top doctors, or get lab and medicine help.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 14, height: 1.5),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final s in _starters)
+              ActionChip(
+                avatar: Icon(s.$1, size: 18, color: green),
+                label: Text(s.$2),
+                backgroundColor: Colors.white.withValues(alpha: .9),
+                onPressed: _busy ? null : () => _send(s.$3, null),
+              ),
+          ],
         ),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: mintSurface,
+            color: Colors.white.withValues(alpha: .65),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cardBorder),
           ),
-          child: const Text(
-            'AI guidance is not a diagnosis. Images and messages are processed by Gemini. Remove personal identifiers where possible and verify extracted prescriptions with a pharmacist. In an emergency, seek urgent care.',
-            style: TextStyle(color: muted, fontSize: 12, height: 1.5),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.shield_outlined, size: 18, color: muted),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'AI guidance is not a diagnosis. Messages and images are processed by Gemini — remove personal identifiers where possible and verify prescriptions with a pharmacist. In an emergency call 999.',
+                  style: TextStyle(color: muted, fontSize: 12, height: 1.45),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -244,16 +331,53 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     return Scaffold(
       backgroundColor: pageBackground,
       appBar: AppBar(
-        backgroundColor: glassMint.withValues(alpha: 0.92),
-        foregroundColor: deepMint,
+        backgroundColor: Colors.white.withValues(alpha: 0.86),
+        foregroundColor: navy,
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
-        title: const Text(
-          'AI Assistant',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: const Row(
+          children: [
+            BotAvatar(size: 32),
+            SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'AI Assistant',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: navy),
+                ),
+                Text(
+                  'Doctors • Labs • Medicines',
+                  style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ],
         ),
         actions: [
+          ValueListenableBuilder<bool>(
+            valueListenable: VoiceService.instance.autoRead,
+            builder: (context, on, _) => IconButton(
+              tooltip: on ? 'Auto voice replies: on' : 'Auto voice replies: off',
+              onPressed: () {
+                VoiceService.instance.autoRead.value = !on;
+                if (on) VoiceService.instance.stop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    duration: const Duration(seconds: 2),
+                    content: Text(
+                      on ? 'Replies will not be read aloud.' : 'New replies will be read aloud.',
+                    ),
+                  ),
+                );
+              },
+              icon: Icon(
+                on ? Icons.record_voice_over_rounded : Icons.voice_over_off_rounded,
+                color: on ? green : null,
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Chat history',
             onPressed: _busy || _actionBusy ? null : _openHistory,
@@ -269,97 +393,113 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       ),
       body: PostLoginBackground(
         child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    itemCount:
-                        _messages.length +
-                        (_messages.isEmpty ? 1 : 0) +
-                        (_busy ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (_messages.isEmpty && index == 0) return _welcome();
-                      if (index >= _messages.length)
-                        return ChatBubble(message: ChatMessage.thinking());
-                      final msg = _messages[index];
-                      final latestServer = _messages.lastIndexWhere((m) => m.sender == MessageSender.assistant && !m.id.startsWith('local-'));
-                      return Column(
-                        key: ValueKey(msg.id),
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ChatBubble(message: msg),
-                          if (msg.sender == MessageSender.assistant && (msg.actions.isNotEmpty || (msg.medicines?.isNotEmpty ?? false)))
-                            ChatActionPanel(
-                              key: ValueKey('actions-${msg.id}'),
-                              message: msg,
-                              enabled: !_busy && index == latestServer,
-                              onSay: (text) => _send(text, null),
-                              onBusy: (value) { if (mounted) setState(() => _actionBusy = value); },
-                              onResult: (text) {
-                                if (!mounted || _sessionId != msg.sessionId) return;
-                                setState(() => _messages.add(ChatMessage(
-                                  id: 'local-${DateTime.now().microsecondsSinceEpoch}',
-                                  sender: MessageSender.assistant,
-                                  text: text,
-                                  timestamp: DateTime.now(),
-                                  sessionId: _sessionId,
-                                )));
-                                _scrollToBottom();
-                              },
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _error!,
-                            style: const TextStyle(color: danger, fontSize: 12),
-                          ),
-                        ),
-                        if (_failedText != null)
-                          TextButton(
-                            onPressed: _busy
-                                ? null
-                                : () => _send(_failedText!, _failedAttachment),
-                            child: const Text('Retry'),
-                          ),
-                      ],
+          top: false,
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView.builder(
+                      controller: _scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      itemCount:
+                          _messages.length +
+                          (_messages.isEmpty ? 1 : 0) +
+                          (_busy ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (_messages.isEmpty && index == 0) return _welcome();
+                        if (index >= _messages.length)
+                          return ChatBubble(message: ChatMessage.thinking());
+                        final msg = _messages[index];
+                        final latestServer = _messages.lastIndexWhere(
+                          (m) =>
+                              m.sender == MessageSender.assistant &&
+                              !m.id.startsWith('local-'),
+                        );
+                        return Column(
+                          key: ValueKey(msg.id),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ChatBubble(message: msg),
+                            if (msg.sender == MessageSender.assistant &&
+                                (msg.actions.isNotEmpty ||
+                                    (msg.medicines?.isNotEmpty ?? false)))
+                              ChatActionPanel(
+                                key: ValueKey('actions-${msg.id}'),
+                                message: msg,
+                                enabled: !_busy && index == latestServer,
+                                onSay: (text) => _send(text, null),
+                                onBusy: (value) {
+                                  if (mounted)
+                                    setState(() => _actionBusy = value);
+                                },
+                                onResult: (text) {
+                                  if (!mounted || _sessionId != msg.sessionId)
+                                    return;
+                                  setState(
+                                    () => _messages.add(
+                                      ChatMessage(
+                                        id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+                                        sender: MessageSender.assistant,
+                                        text: text,
+                                        timestamp: DateTime.now(),
+                                        sessionId: _sessionId,
+                                      ),
+                                    ),
+                                  );
+                                  _scrollToBottom();
+                                },
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
-                ChatInputBar(
-                  key: ValueKey(_composerVersion),
-                  isBusy: _busy || _actionBusy,
-                  onSendMessage: _send,
-                ),
-              ],
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _error!,
+                              style: const TextStyle(
+                                color: danger,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          if (_failedText != null)
+                            TextButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () =>
+                                        _send(_failedText!, _failedAttachment),
+                              child: const Text('Retry'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ChatInputBar(
+                    key: ValueKey(_composerVersion),
+                    isBusy: _busy || _actionBusy,
+                    onSendMessage: _send,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         ),
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
           ? null
           : SafeArea(
               top: false,
-              child: PatientBottomNavigation(
-                selectedTab: 'AI Assistant',
-              ),
+              child: PatientBottomNavigation(selectedTab: 'AI Assistant'),
             ),
     );
   }

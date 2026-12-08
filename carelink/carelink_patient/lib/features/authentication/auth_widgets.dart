@@ -177,8 +177,15 @@ class _AuthFrame extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 28),
-                      ...children,
+                      const SizedBox(height: 22),
+                      GlassCard(
+                        radius: 28,
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: children,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -197,8 +204,8 @@ Widget _heading(String text, String subtitle, {bool serif = false}) => Column(
       text,
       textAlign: TextAlign.center,
       style: TextStyle(
-        color: _deep,
-        fontSize: serif ? 47 : 33,
+        color: tealDeep,
+        fontSize: serif ? 40 : 28,
         fontWeight: FontWeight.w800,
         height: 1.03,
         fontFamily: serif ? 'serif' : null,
@@ -214,67 +221,11 @@ Widget _heading(String text, String subtitle, {bool serif = false}) => Column(
   ],
 );
 Widget _button(String text, VoidCallback? action, {bool busy = false}) =>
-    DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(40),
-        gradient: LinearGradient(
-          colors: action == null
-              ? [const Color(0xFF91ABA4), const Color(0xFF91ABA4)]
-              : const [Color(0xFF005B56), Color(0xFF006C61), Color(0xFF004D47)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: green.withValues(alpha: .18),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(40),
-          onTap: busy ? null : action,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-            child: Row(
-              children: [
-                const SizedBox(width: 36),
-                Expanded(
-                  child: Center(
-                    child: busy
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            text,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                  ),
-                ),
-                const CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Color(0xFF159B8A),
-                  child: Icon(
-                    Icons.arrow_forward,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    GradientButton(
+      label: text,
+      onPressed: action,
+      busy: busy,
+      trailingArrow: true,
     );
 InputDecoration _decoration(
   String label,
@@ -287,7 +238,7 @@ InputDecoration _decoration(
   suffixIcon: suffix,
   suffixText: suffixText,
   filled: true,
-  fillColor: Colors.white.withValues(alpha: .93),
+  fillColor: Colors.white,
   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
   border: OutlineInputBorder(
     borderRadius: BorderRadius.circular(15),
@@ -302,16 +253,8 @@ InputDecoration _decoration(
     borderSide: const BorderSide(color: green, width: 1.5),
   ),
 );
-Widget _error(String? error) => error == null
-    ? const SizedBox.shrink()
-    : Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Text(
-          error,
-          style: const TextStyle(color: danger),
-          textAlign: TextAlign.center,
-        ),
-      );
+Widget _error(String? error) =>
+    error == null ? const SizedBox.shrink() : _ErrorBanner(message: error);
 Widget _field(
   TextEditingController controller,
   String label,

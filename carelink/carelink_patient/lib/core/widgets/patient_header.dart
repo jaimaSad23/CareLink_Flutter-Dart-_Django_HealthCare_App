@@ -19,19 +19,30 @@ class PatientHeader extends StatelessWidget {
   final ImageProvider? profilePhoto;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(19),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF0A5C49).withValues(alpha: .10),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+    borderRadius: BorderRadius.circular(22),
     child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
       child: Material(
-        color: glassMint.withValues(alpha: .86),
+        color: Colors.white.withValues(alpha: .80),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(19),
-          side: const BorderSide(color: Color(0xDFFFFFFF)),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xEFFFFFFF)),
         ),
         clipBehavior: Clip.antiAlias,
         child: SizedBox(
-          height: 56,
+          height: 60,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Theme(
@@ -94,9 +105,17 @@ class PatientHeader extends StatelessWidget {
                         width: 44,
                         height: 44,
                         child: Center(
-                          child: CircleAvatar(
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [Color(0xFF0FA37F), Color(0xFF005D55)],
+                              ),
+                            ),
+                            child: CircleAvatar(
                             radius: 16,
-                            backgroundColor: const Color(0xFFC8EBDD),
+                            backgroundColor: const Color(0xFFE3F6EE),
                             foregroundImage: profilePhoto,
                             child: profilePhoto == null
                                 ? const Icon(
@@ -105,6 +124,7 @@ class PatientHeader extends StatelessWidget {
                                     size: 21,
                                   )
                                 : null,
+                          ),
                           ),
                         ),
                       ),
@@ -117,5 +137,6 @@ class PatientHeader extends StatelessWidget {
         ),
       ),
     ),
+  ),
   );
 }

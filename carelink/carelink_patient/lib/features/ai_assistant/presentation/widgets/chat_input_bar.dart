@@ -2,10 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
+import '../../../../core/voice/voice_service.dart';
 
 class ChatInputBar extends StatefulWidget {
   final Function(String text, File? attachment) onSendMessage;
@@ -24,7 +25,40 @@ class ChatInputBar extends StatefulWidget {
 class _ChatInputBarState extends State<ChatInputBar> {
   final TextEditingController _controller = TextEditingController();
   final ImagePicker _picker = ImagePicker();
+  final VoiceService _voice = VoiceService.instance;
   File? _selectedImage;
+  bool _bangla = false;
+  String _beforeDictation = '';
+
+  Future<void> _toggleMic() async {
+    if (widget.isBusy) return;
+    if (_voice.listening.value) {
+      await _voice.stopListening();
+      return;
+    }
+    _beforeDictation = _controller.text.trim();
+    final started = await _voice.startListening(
+      bangla: _bangla,
+      onText: (words) {
+        if (!mounted) return;
+        final text = _beforeDictation.isEmpty ? words : '$_beforeDictation $words';
+        _controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        setState(() {});
+      },
+    );
+    if (!started && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Voice input is not available. Allow microphone access for CareLink, or type your message.',
+          ),
+        ),
+      );
+    }
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -116,6 +150,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final text = _controller.text.trim();
     if (text.isEmpty && _selectedImage == null) return;
     if (widget.isBusy) return;
+    if (_voice.listening.value) _voice.stopListening();
 
     widget.onSendMessage(
       text.isEmpty ? "Please analyze this uploaded medical image." : text,
@@ -130,6 +165,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
 
   @override
   void dispose() {
+    if (_voice.listening.value) _voice.stopListening();
     _controller.dispose();
     super.dispose();
   }
@@ -140,19 +176,17 @@ class _ChatInputBarState extends State<ChatInputBar> {
       padding: EdgeInsets.only(
         left: 12,
         right: 12,
-        top: 8,
-        bottom: MediaQuery.of(context).padding.bottom + 8,
+        top: 10,
+        bottom: MediaQuery.of(context).padding.bottom + 10,
       ),
       decoration: BoxDecoration(
-        color: mintSurface,
-        border: Border(
-          top: BorderSide(color: cardBorder.withValues(alpha: 0.8), width: 1),
-        ),
+        color: Colors.white.withValues(alpha: .88),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
+            color: const Color(0xFF0A5C49).withValues(alpha: .10),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
           ),
         ],
       ),
@@ -165,13 +199,13 @@ class _ChatInputBarState extends State<ChatInputBar> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: mint,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: green.withValues(alpha: 0.3)),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: green.withValues(alpha: 0.25)),
               ),
               child: Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     child: Image.file(
                       _selectedImage!,
                       width: 44,
@@ -185,10 +219,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Medical Image Attached',
+                          'Medical image attached',
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
                             color: green,
                           ),
                         ),
@@ -201,81 +235,124 @@ class _ChatInputBarState extends State<ChatInputBar> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 18, color: muted),
-                    onPressed: () {
-                      setState(() {
-                        _selectedImage = null;
-                      });
-                    },
+                    tooltip: 'Remove image',
+                    icon: const Icon(Icons.close_rounded, size: 18, color: muted),
+                    onPressed: () => setState(() => _selectedImage = null),
                   ),
                 ],
               ),
             ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _voice.listening,
+            builder: (context, listening, _) => AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: listening
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          const _ListeningWave(),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _bangla ? 'শুনছি… কথা বলুন' : 'Listening… speak now',
+                              style: const TextStyle(
+                                color: green,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _toggleMic,
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+          ),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // Attachment button (teal)
-              IconButton(
-                icon: const Icon(
-                  Icons.attach_file_rounded,
-                  color: green,
-                  size: 24,
-                ),
+              _RoundIcon(
+                icon: Icons.add_photo_alternate_outlined,
                 tooltip: 'Attach an image',
-                onPressed: widget.isBusy ? null : _showAttachmentOptions,
+                onTap: widget.isBusy ? null : _showAttachmentOptions,
               ),
-
-              // Pill Search-Style Text Field matching reference image
+              const SizedBox(width: 8),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.only(left: 16, right: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF7FAF9),
-                    borderRadius: BorderRadius.circular(28),
+                    color: const Color(0xFFF3FAF7),
+                    borderRadius: BorderRadius.circular(26),
                     border: Border.all(color: cardBorder),
                   ),
-                  child: TextField(
-                    controller: _controller,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _handleSend(),
-                    style: const TextStyle(fontSize: 14, color: navy),
-                    decoration: const InputDecoration(
-                      hintText: 'Type your message or symptoms...',
-                      hintStyle: TextStyle(fontSize: 13, color: muted),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(vertical: 11),
-                    ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _controller,
+                          minLines: 1,
+                          maxLines: 5,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _handleSend(),
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(fontSize: 14.5, color: navy),
+                          decoration: const InputDecoration(
+                            hintText: 'Ask, or try “dr Rahman”, “CBC”, “Napa”…',
+                            hintStyle: TextStyle(fontSize: 13, color: muted),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(vertical: 13),
+                          ),
+                        ),
+                      ),
+                      Tooltip(
+                        message: 'Voice language: ${_bangla ? 'Bangla' : 'English'}',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => setState(() => _bangla = !_bangla),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+                            child: Text(
+                              _bangla ? 'বাং' : 'EN',
+                              style: const TextStyle(
+                                color: muted,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _voice.listening,
+                        builder: (context, listening, _) => IconButton(
+                          tooltip: listening ? 'Stop voice input' : 'Speak your message',
+                          onPressed: widget.isBusy ? null : _toggleMic,
+                          icon: Icon(
+                            listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                            color: listening ? danger : green,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-
-              // Send action button
-              InkWell(
-                onTap: widget.isBusy ? null : _handleSend,
-                borderRadius: BorderRadius.circular(24),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: widget.isBusy ? muted : green,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: green.withValues(alpha: 0.35),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.send_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
+              _SendButton(
+                enabled: !widget.isBusy &&
+                    (_controller.text.trim().isNotEmpty || _selectedImage != null),
+                busy: widget.isBusy,
+                onTap: _handleSend,
               ),
             ],
           ),
@@ -283,4 +360,99 @@ class _ChatInputBarState extends State<ChatInputBar> {
       ),
     );
   }
+}
+
+class _RoundIcon extends StatelessWidget {
+  const _RoundIcon({required this.icon, required this.tooltip, this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: mint,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(icon, color: onTap == null ? muted : green, size: 23),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.enabled, required this.busy, required this.onTap});
+  final bool enabled, busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 200),
+    width: 48,
+    height: 48,
+    decoration: BoxDecoration(
+      gradient: enabled ? brandGradient : null,
+      color: enabled ? null : const Color(0xFFB9D3CA),
+      shape: BoxShape.circle,
+      boxShadow: enabled
+          ? [
+              BoxShadow(
+                color: green.withValues(alpha: .35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ]
+          : null,
+    ),
+    child: Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: enabled ? onTap : null,
+        child: Center(
+          child: busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 22),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Bars that move with the microphone level while dictating.
+class _ListeningWave extends StatelessWidget {
+  const _ListeningWave();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: VoiceService.instance.soundLevel,
+    builder: (context, level, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final factor in const [.5, .8, 1.0, .7, .45])
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+            width: 4,
+            height: 6 + 18 * (level * factor).clamp(.08, 1.0),
+            decoration: BoxDecoration(
+              color: green,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+      ],
+    ),
+  );
 }

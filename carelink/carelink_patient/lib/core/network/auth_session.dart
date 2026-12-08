@@ -29,14 +29,24 @@ abstract final class AuthSession {
         await _storage.delete(key: _key);
         return;
       }
-      token = data['token'] as String;
+      final storedToken = data['token'];
+      if (storedToken is! String || storedToken.isEmpty) {
+        await _storage.delete(key: _key);
+        return;
+      }
+      token = storedToken;
       role = data['role'] as String;
-      username = data['username'] as String;
+      username = data['username']?.toString() ?? '';
       generation++;
     } catch (_) {
+      // Corrupted or unreadable secure storage (e.g. after reinstalling the app on
+      // Android) must not trap the user: forget it so a fresh login can be saved.
       token = null;
       role = null;
       username = null;
+      try {
+        await _storage.delete(key: _key);
+      } catch (_) {}
     }
   }
 
@@ -45,8 +55,11 @@ abstract final class AuthSession {
     bool newAccount = false,
   }) async {
     await _pending.catchError((Object _) {});
-    final value = data['token'] as String;
-    final accountRole = data['role'] as String;
+    final value = data['token'];
+    final accountRole = data['role'];
+    if (value is! String || value.isEmpty || accountRole is! String) {
+      throw StateError('The server returned an incomplete login response.');
+    }
     if (!['patient', 'admin'].contains(accountRole)) {
       throw StateError('Unknown account role.');
     }
@@ -67,7 +80,7 @@ abstract final class AuthSession {
     }
     token = value;
     role = accountRole;
-    username = data['username'] as String;
+    username = data['username']?.toString() ?? '';
     registration = newAccount ? Map<String, dynamic>.from(data) : null;
     generation++;
     changes.value++;

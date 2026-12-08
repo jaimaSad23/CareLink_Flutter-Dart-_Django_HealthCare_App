@@ -34,8 +34,12 @@ def patient_events(patient):
             f'{doctor.full_name}: {appointment.get_status_display()}.', appointment.created_at)
 
     for order in MedicineOrder.objects.filter(patient=patient).order_by('-created_at')[:100]:
-        add(f'medicine:{order.pk}:recorded', 'Order request recorded',
-            f'Order #{order.pk} is recorded. Delivery is subject to confirmation.', order.created_at)
+        if order.status == MedicineOrder.Status.PLACED:
+            add(f'medicine:{order.pk}:recorded', 'Order request recorded',
+                f'Order #{order.pk} is recorded. Delivery is subject to confirmation.', order.created_at)
+        else:
+            add(f'medicine:{order.pk}:{order.status}', 'Medicine order update',
+                f'Order #{order.pk}: {order.get_status_display()}.', order.created_at)
 
     events.sort(key=lambda event: event['created_at'], reverse=True)
     return events[:100]

@@ -123,6 +123,7 @@ def receipt(order):
         'subtotal': str(order.subtotal), 'delivery_fee': str(order.delivery_fee),
         'discount': str(order.discount), 'total': str(order.total),
         'created_at': order.created_at.isoformat(),
+        'status': order.status, 'status_label': order.get_status_display(),
         'cart_count': MedicineCartItem.objects.filter(patient=order.patient).count(),
         **payment_receipt(order.payment),
     }

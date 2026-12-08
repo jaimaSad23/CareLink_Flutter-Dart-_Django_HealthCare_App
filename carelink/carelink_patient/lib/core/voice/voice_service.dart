@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
+/// Text-to-speech for assistant replies and speech-to-text for the chat composer.
+///
+/// One shared instance keeps a single voice playing at a time. Widgets listen to
+/// [speakingId] (which message is being read) and [listening] (microphone state).
+class VoiceService {
+  VoiceService._();
+  static final VoiceService instance = VoiceService._();
+
+  final FlutterTts _tts = FlutterTts();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+
+  /// ID of the chat message currently being read aloud, or null.
+  final ValueNotifier<String?> speakingId = ValueNotifier<String?>(null);
+
+  /// True while the microphone is capturing speech.
+  final ValueNotifier<bool> listening = ValueNotifier<bool>(false);
+
+  /// Microphone input level (0–1) for the listening animation.
+  final ValueNotifier<double> soundLevel = ValueNotifier<double>(0);
+
+  /// Read every new assistant reply automatically.
+  final ValueNotifier<bool> autoRead = ValueNotifier<bool>(false);
+
+  bool _ttsReady = false;
+  bool? _speechReady;
+  Set<String> _languages = {};
+
+  Future<void> _initTts() async {
+    if (_ttsReady) return;
+    _ttsReady = true;
+    try {
+      await _tts.awaitSpeakCompletion(false);
+      await _tts.setSpeechRate(defaultTargetPlatform == TargetPlatform.iOS ? .48 : .5);
+      await _tts.setPitch(1.0);
+      await _tts.setVolume(1.0);
+      final langs = await _tts.getLanguages;
+      if (langs is List) {
+        _languages = langs.map((e) => e.toString().toLowerCase()).toSet();
+      }
+    } catch (_) {
+      // Some platforms do not report languages; speaking still works.
+    }
+    _tts.setCompletionHandler(() => speakingId.value = null);
+    _tts.setCancelHandler(() => speakingId.value = null);
+    _tts.setErrorHandler((_) => speakingId.value = null);
+  }
+
+  /// Bengali text is read with a Bangla voice when the device has one.
+  Future<void> _chooseLanguage(String text) async {
+    final bangla = RegExp(r'[ঀ-৿]').hasMatch(text);
+    final wanted = bangla ? ['bn-bd', 'bn-in', 'bn'] : ['en-us', 'en-gb', 'en-in', 'en'];
+    for (final code in wanted) {
+      if (_languages.isEmpty || _languages.contains(code)) {
+        try {
+          await _tts.setLanguage(code.length > 2 ? '${code.substring(0, 2)}-${code.substring(3).toUpperCase()}' : code);
+          return;
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Turns chat formatting into natural speech.
+  static String speakable(String text) => text
+      .replaceAll(RegExp(r'[*_#`>]+'), '')
+      .replaceAll('৳', ' taka ')
+      .replaceAll('•', ',')
+      .replaceAll('→', ' to ')
+      .replaceAll('★', ' rating ')
+      .replaceAll(RegExp(r'✅|✓|⚠️|⚠|❗|🔔'), '')
+      .replaceAll(RegExp(r'“|”'), '"')
+      .replaceAll(RegExp(r'\n{2,}'), '. ')
+      .replaceAll('\n', ', ')
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .trim();
+
+  /// Reads [text] aloud. Tapping the same message again stops it.
+  Future<void> toggleSpeak(String id, String text) async {
+    if (speakingId.value == id) {
+      await stop();
+      return;
+    }
+    await speak(id, text);
+  }
+
+  Future<void> speak(String id, String text) async {
+    final words = speakable(text);
+    if (words.isEmpty) return;
+    await _initTts();
+    if (listening.value) await stopListening();
+    try {
+      await _tts.stop();
+      await _chooseLanguage(words);
+      speakingId.value = id;
+      await _tts.speak(words);
+    } catch (_) {
+      speakingId.value = null;
+    }
+  }
+
+  Future<void> stop() async {
+    speakingId.value = null;
+    try {
+      await _tts.stop();
+    } catch (_) {}
+  }
+
+  /// Whether this device supports speech recognition (asks for microphone permission once).
+  Future<bool> get speechAvailable async {
+    if (_speechReady != null) return _speechReady!;
+    try {
+      _speechReady = await _speech.initialize(
+        onStatus: (status) {
+          if (status == 'done' || status == 'notListening') {
+            listening.value = false;
+            soundLevel.value = 0;
+          }
+        },
+        onError: (_) {
+          listening.value = false;
+          soundLevel.value = 0;
+        },
+      );
+    } catch (_) {
+      _speechReady = false;
+    }
+    return _speechReady!;
+  }
+
+  /// Starts dictation. [onText] receives live partial text; [onFinal] the final text.
+  Future<bool> startListening({
+    required ValueChanged<String> onText,
+    ValueChanged<String>? onFinal,
+    bool bangla = false,
+  }) async {
+    if (!await speechAvailable) return false;
+    await stop();
+    String? locale;
+    try {
+      final locales = await _speech.locales();
+      final wanted = bangla ? 'bn' : 'en';
+      final match = locales.where((l) => l.localeId.toLowerCase().startsWith(wanted)).toList();
+      if (match.isNotEmpty) {
+        final bd = match.where((l) => l.localeId.toLowerCase().contains('bd'));
+        locale = (bd.isNotEmpty ? bd.first : match.first).localeId;
+      }
+    } catch (_) {}
+    listening.value = true;
+    try {
+      await _speech.listen(
+        localeId: locale,
+        listenFor: const Duration(seconds: 45),
+        pauseFor: const Duration(seconds: 4),
+        listenOptions: stt.SpeechListenOptions(partialResults: true, cancelOnError: true),
+        onSoundLevelChange: (level) {
+          // Platform levels are roughly -2..10 dB; normalise for the UI.
+          soundLevel.value = ((level + 2) / 12).clamp(0.0, 1.0);
+        },
+        onResult: (result) {
+          onText(result.recognizedWords);
+          if (result.finalResult) {
+            listening.value = false;
+            soundLevel.value = 0;
+            onFinal?.call(result.recognizedWords);
+          }
+        },
+      );
+      return true;
+    } catch (_) {
+      listening.value = false;
+      return false;
+    }
+  }
+
+  Future<void> stopListening() async {
+    listening.value = false;
+    soundLevel.value = 0;
+    try {
+      await _speech.stop();
+    } catch (_) {}
+  }
+}

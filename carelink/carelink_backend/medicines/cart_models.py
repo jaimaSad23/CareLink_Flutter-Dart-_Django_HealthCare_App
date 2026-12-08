@@ -17,6 +17,13 @@ class MedicineCartItem(models.Model):
 
 
 class MedicineOrder(models.Model):
+    class Status(models.TextChoices):
+        PLACED = 'placed', 'Order placed'
+        PROCESSING = 'processing', 'Processing'
+        DISPATCHED = 'dispatched', 'Out for delivery'
+        DELIVERED = 'delivered', 'Delivered'
+        CANCELLED = 'cancelled', 'Cancelled'
+
     patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     payment = models.OneToOneField('payments.Payment', on_delete=models.PROTECT)
     items = models.JSONField()
@@ -27,4 +34,5 @@ class MedicineOrder(models.Model):
     delivery_fee = models.DecimalField(max_digits=12, decimal_places=2)
     discount = models.DecimalField(max_digits=12, decimal_places=2)
     total = models.DecimalField(max_digits=12, decimal_places=2)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PLACED)
     created_at = models.DateTimeField(auto_now_add=True)

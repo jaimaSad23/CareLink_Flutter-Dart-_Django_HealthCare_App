@@ -30,13 +30,14 @@ class MedicineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 0,
+      elevation: 3,
+      shadowColor: const Color(0x330A5C49),
       color: Colors.white,
       clipBehavior: Clip.antiAlias,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: cardBorder),
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFE4F3ED)),
       ),
       child: InkWell(
         onTap: onTap,

@@ -56,7 +56,7 @@ class AIChatView(PatientChatView):
         try:
             result = action_result or generate_ai_response(query, image_file=image, history=history)
             if not action_result:
-                result = prepare_actions(result, image)
+                result = prepare_actions(result, image, query)
         except AIServiceError as exc:
             raise ServiceUnavailable(str(exc)) from exc
         # No chat rows are written if the AI request fails. No prescription image is retained.

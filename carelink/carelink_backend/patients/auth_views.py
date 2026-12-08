@@ -55,10 +55,16 @@ class RegistrationSerializer(PatientHealthProfileSerializer):
         for field in ('phone_number', 'date_of_birth', 'gender', 'height_cm', 'weight_kg', 'blood_group'):
             if data.get(field) in (None, ''):
                 raise ValidationError({field: 'This field is required.'})
+        data['full_name'] = ' '.join(data['full_name'].split())
+        if not data['full_name']:
+            raise ValidationError({'full_name': 'Enter your full name.'})
         data['username'] = data['username'].lower()
+        data['email'] = data['email'].strip().lower()
         User = get_user_model()
         if User.objects.filter(username__iexact=data['username']).exists():
             raise ValidationError({'username': 'This username is already in use.'})
+        if User.objects.filter(email__iexact=data['email']).exists():
+            raise ValidationError({'email': 'An account with this email already exists. Log in or recover your account.'})
         if data['password'] != data['confirm_password']:
             raise ValidationError({'confirm_password': 'Passwords do not match.'})
         check_password_rules(data['password'], User(username=data['username'], email=data['email'], first_name=data['full_name']))
@@ -91,8 +97,32 @@ class RegisterView(PublicAuthView):
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField(max_length=150)
+    # Accepts a username or the account email address.
+    username = serializers.CharField(max_length=254)
     password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
+
+
+def resolve_login_name(identifier):
+    """Map what the person typed to the stored Django username.
+
+    Exact usernames keep priority (older accounts may be case-sensitive). Registrations
+    are stored in lowercase, so "Jaima" must still find "jaima". An email address is
+    accepted when it belongs to exactly one account.
+    """
+    User = get_user_model()
+    identifier = identifier.strip()
+    if not identifier:
+        return identifier
+    if User.objects.filter(username=identifier).exists():
+        return identifier
+    matches = list(User.objects.filter(username__iexact=identifier).values_list('username', flat=True)[:2])
+    if len(matches) == 1:
+        return matches[0]
+    if '@' in identifier:
+        matches = list(User.objects.filter(email__iexact=identifier).values_list('username', flat=True)[:2])
+        if len(matches) == 1:
+            return matches[0]
+    return identifier
 
 
 class PatientLoginView(PublicAuthView):
@@ -102,10 +132,12 @@ class PatientLoginView(PublicAuthView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        # Preserve existing case-sensitive Django usernames; new registrations are lowercase.
-        user = authenticate(request, username=data['username'], password=data['password'])
-        if user is None or not user.is_active or (self.role is not None and role_for(user) != self.role):
-            raise AuthenticationFailed('Invalid username or password for this account type.')
+        username = resolve_login_name(data['username'])
+        user = authenticate(request, username=username, password=data['password'])
+        if user is None or not user.is_active:
+            raise AuthenticationFailed('Invalid username or password.')
+        if self.role is not None and role_for(user) != self.role:
+            raise AuthenticationFailed('This account cannot sign in here.')
         return Response(issue_session(user))
 
 
@@ -146,7 +178,8 @@ class RecoverView(PublicAuthView):
         serializer = RecoverySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        user = get_user_model().objects.select_for_update().filter(username=data['username'], is_active=True, is_staff=False, is_superuser=False).first()
+        username = resolve_login_name(data['username'])
+        user = get_user_model().objects.select_for_update().filter(username=username, is_active=True, is_staff=False, is_superuser=False).first()
         profile = PatientHealthProfile.objects.select_for_update().filter(patient=user).first() if user else None
         if profile is None or not profile.recovery_digest or not secrets.compare_digest(profile.recovery_digest, digest(data['recovery_code'])):
             raise ValidationError({'detail': 'Invalid username or recovery code.'})

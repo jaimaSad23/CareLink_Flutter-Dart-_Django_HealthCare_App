@@ -19,25 +19,30 @@ class DoctorCard extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 590;
 
-        return InkWell(
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0A5C49).withValues(alpha: 0.09),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Material(
+          color: Colors.white.withValues(alpha: .9),
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
           onTap: () => onBook(doctor),
-          borderRadius: BorderRadius.circular(17),
           child: Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: mintSurface,
-              borderRadius: BorderRadius.circular(17),
-              boxShadow: [
-                BoxShadow(
-                  color: navy.withValues(alpha: 0.045),
-                  blurRadius: 13,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.all(14),
             child: compact
                 ? _buildCompactDoctorCard(doctor)
                 : _buildWideDoctorCard(doctor),
+          ),
+          ),
           ),
         );
       },

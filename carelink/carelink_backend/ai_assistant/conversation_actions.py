@@ -4,6 +4,7 @@ from doctors.models import Doctor
 from doctors.api.booking_views import DoctorWeeklySlotsView
 from medicines.models import Medicine
 from labs.models import LabTest
+from .entity_lookup import attach_cards, doctor_detail_reply, lookup_reply
 
 
 def normalized(value):
@@ -80,6 +81,27 @@ def direct_reply(query, image, previous):
             return doctor_list(specialty)
         if match:
             return plain('Please choose a doctor from the displayed list.', actions)
+    if actions.get('doctor_matches'):
+        # Closest-name list from a typed "dr ..." request: numbers, IDs or names pick a doctor.
+        ids = [i for i in actions.get('doctor_matches', []) if isinstance(i, int)]
+        match = re.fullmatch(r'(?:book |choose |select |open |show )?(?:dr |doctor )?(?:(id) )?(\d+)', text)
+        chosen = None
+        if match:
+            n = int(match[2])
+            chosen = n if match[1] and n in ids else (ids[n-1] if not match[1] and 1 <= n <= len(ids) else None)
+        else:
+            name = re.sub(r'^(?:book|choose|select|open|show)\s+', '', text)
+            variants = {normalized(name), normalized(re.sub(r'^(?:doctor|dr)\s+', '', name))}
+            matches = [d for d in Doctor.objects.filter(pk__in=ids, is_active=True) if normalized(d.full_name) in variants
+                       or normalized(re.sub(r'^(?:prof\.?\s+)?dr\.?\s+', '', d.full_name, flags=re.I)) in variants]
+            if len(matches) == 1:
+                chosen = matches[0].pk
+        if chosen is not None:
+            doctor = Doctor.objects.filter(pk=chosen, is_active=True).first()
+            if doctor:
+                return doctor_detail_reply(doctor, available_slots, plain)
+        if match:
+            return plain('Please choose a doctor from the displayed list.', actions)
     if actions.get('show_slots'):
         match = re.fullmatch(r'(?:choose |select )?(?:slot |schedule )?(?:(id) )?(\d+)', text)
         if match:
@@ -100,7 +122,8 @@ def direct_reply(query, image, previous):
             return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
         if text in {'change schedule','change slot','show schedules','show slots'}:
             return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
-    return None
+    # Typed doctor names, lab tests and medicines are answered from the CareLink database.
+    return lookup_reply(query, plain, available_slots, doctor_list)
 
 
 def explicit_cart_quantity(written, form):
@@ -137,7 +160,7 @@ def quantity_from_written_instructions(med, form):
     return explicit_cart_quantity(f'{int(dose[1])*int(duration[1])*times} {dose[2]}', form)
 
 
-def prepare_actions(result, image):
+def prepare_actions(result, image, query=''):
     actions = {}
     specialty = result.get('doctor_recommendation')
     if specialty and result.get('intent') in {'symptoms','general','report','prescription'}:
@@ -184,6 +207,9 @@ def prepare_actions(result, image):
     else:
         result['medicines'] = None
     result['actions'] = actions
+    if not image and query and result.get('intent') not in {'emergency', 'greeting', 'unrelated', 'vague'}:
+        # e.g. "what does a high value in my CBC mean?" keeps the AI explanation and adds the CBC card.
+        attach_cards(result, query)
     result.pop('tests',None)
     result.pop('intent',None)
     return result

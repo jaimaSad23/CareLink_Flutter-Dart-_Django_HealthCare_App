@@ -119,13 +119,9 @@ class ApiClient {
         timeout ?? const Duration(seconds: 20),
       );
     } on SocketException {
-      throw ApiException(
-        'Cannot reach the CareLink server. Check your internet connection.',
-      );
+      throw ApiException(_unreachable);
     } on http.ClientException {
-      throw ApiException(
-        'Cannot reach the CareLink server. Check your internet connection.',
-      );
+      throw ApiException(_unreachable);
     } on TimeoutException {
       throw ApiException(
         'The server took too long to answer. Please try again.',
@@ -143,6 +139,12 @@ class ApiClient {
     }
     throw _errorFrom(response.statusCode, body);
   }
+
+  // Most "login does not work" reports are a wrong server address, so show it.
+  static const _unreachable =
+      'Cannot reach the CareLink server at ${ApiConfig.baseUrl}. Check that the '
+      'Django server is running and your internet connection. On an Android '
+      'emulator run the app with --dart-define=CARELINK_API_BASE_URL=http://10.0.2.2:8000';
 
   dynamic _decode(http.Response response) {
     if (response.body.isEmpty) return null;
@@ -170,6 +172,18 @@ class ApiClient {
     if (statusCode == 401) {
       return ApiException(
         'Invalid credentials or expired session.',
+        statusCode: statusCode,
+      );
+    }
+    if (statusCode == 403) {
+      return ApiException(
+        'You do not have permission for this action.',
+        statusCode: statusCode,
+      );
+    }
+    if (statusCode >= 500) {
+      return ApiException(
+        'The CareLink server had a problem ($statusCode). Please try again shortly.',
         statusCode: statusCode,
       );
     }

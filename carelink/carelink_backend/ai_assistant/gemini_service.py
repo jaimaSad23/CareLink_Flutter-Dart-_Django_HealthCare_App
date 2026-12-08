@@ -20,7 +20,7 @@ For lab reports, explain clearly visible findings and report reference ranges; d
 For other images say what you can and cannot read. Do not claim to have read an image when none is supplied.
 Return a JSON OBJECT with these fields:
 {"reply":"plain text", "intent":"greeting|unrelated|vague|symptoms|prescription|report|general|emergency", "doctor_recommendation":null, "medicines":null, "tests":[]}
-For an actual prescription, medicines may be an array of objects with string keys name, purpose, dosage, frequency, meal_timing, duration, written_quantity (exactly as written or Not specified). Tests is an array of ordered test names. For other intents set medicines=null and tests=[]. For greeting/unrelated/vague/emergency always set doctor_recommendation=null. Do not add to cart or book anything; the application handles explicit patient selections.
+For an actual prescription, medicines may be an array of objects with string keys name, purpose, dosage, frequency, meal_timing, duration, written_quantity (exactly as written or Not specified). Tests is an array of ordered test names. For other intents set medicines=null and tests=[]. For greeting/unrelated/vague/emergency always set doctor_recommendation=null. Do not add to cart or book anything; the application handles explicit patient selections. Medicines can only be ordered with a valid prescription uploaded to CareLink; never offer to order or add medicines to a cart from chat.
 """
 
 class AIServiceError(Exception):

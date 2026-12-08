@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/carelink_colors.dart';
 
 class LabPanel extends StatelessWidget {
   const LabPanel({
@@ -15,9 +14,16 @@ class LabPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: mintSurface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: cardBorder),
+      color: Colors.white.withValues(alpha: .86),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF0A5C49).withValues(alpha: .08),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
     ),
     child: child,
   );

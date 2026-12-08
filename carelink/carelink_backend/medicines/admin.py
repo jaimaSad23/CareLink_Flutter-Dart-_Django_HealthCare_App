@@ -14,8 +14,9 @@ from .models import MedicineCartItem, MedicineOrder
 
 @admin.register(MedicineOrder)
 class MedicineOrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'patient', 'total', 'created_at')
-    readonly_fields = tuple(field.name for field in MedicineOrder._meta.fields)
+    list_display = ('id', 'patient', 'total', 'status', 'created_at')
+    list_filter = ('status',)
+    readonly_fields = tuple(field.name for field in MedicineOrder._meta.fields if field.name != 'status')
 
     def has_add_permission(self, request):
         return False

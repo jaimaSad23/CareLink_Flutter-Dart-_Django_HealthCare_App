@@ -19,10 +19,18 @@ class LabTestCard extends StatelessWidget {
       child: LabPanel(
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: mint,
-              foregroundColor: green,
-              child: Icon(labIcon(test.category)),
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0FA37F), Color(0xFF005D55)],
+                ),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(labIcon(test.category), color: Colors.white),
             ),
             const SizedBox(width: 12),
             Expanded(

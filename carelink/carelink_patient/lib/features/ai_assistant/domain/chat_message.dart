@@ -34,8 +34,12 @@ class MedicineItem {
       duration: json['duration']?.toString() ?? 'Not specified',
       writtenQuantity: json['written_quantity']?.toString() ?? 'Not specified',
       dosageForm: json['dosage_form']?.toString() ?? '',
-      medicineId: json['medicine_id'] is int ? json['medicine_id'] as int : null,
-      cartQuantity: json['cart_quantity'] is int ? json['cart_quantity'] as int : null,
+      medicineId: json['medicine_id'] is int
+          ? json['medicine_id'] as int
+          : null,
+      cartQuantity: json['cart_quantity'] is int
+          ? json['cart_quantity'] as int
+          : null,
       inStock: json['in_stock'] == true,
     );
   }

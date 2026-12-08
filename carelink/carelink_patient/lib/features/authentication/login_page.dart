@@ -31,127 +31,23 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
       final data = await _api.postJson('/api/auth/login/', {
         'username': _username.text.trim(),
         'password': _pass.text,
-      }, timeout: const Duration(seconds: 90)) as Map<String, dynamic>;
+      }, timeout: const Duration(seconds: 60)) as Map<String, dynamic>;
       if (!mounted) return;
+      TextInput.finishAutofillContext();
       // The role comes from Django, not a client-selected account type.
       await AuthSession.begin(data);
-    } catch (e) {
-      if (mounted) setState(() => _message = e.toString());
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _message = e.message);
+    } on StateError catch (e) {
+      if (mounted) setState(() => _message = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _message = 'Login failed. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  InputDecoration _loginDecoration(
-    String hint,
-    IconData icon, {
-    Widget? suffix,
-  }) => InputDecoration(
-    hintText: hint,
-    hintStyle: const TextStyle(color: Color(0xFF87959E), fontSize: 16),
-    prefixIcon: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Icon(icon, color: _deep, size: 24),
-    ),
-    suffixIcon: suffix,
-    filled: true,
-    fillColor: const Color(0xFFF4FAFA),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide.none,
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xFFF1FFFF)),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: green),
-    ),
-  );
-
-  Widget _softField(Widget field) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(14),
-      boxShadow: [
-        BoxShadow(
-          color: _deep.withValues(alpha: .11),
-          blurRadius: 16,
-          offset: const Offset(0, 7),
-        ),
-      ],
-    ),
-    child: field,
-  );
-
-  Widget _loginButton() => Container(
-    height: 54,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(32),
-      gradient: const LinearGradient(
-        colors: [
-          Color(0xFF007B70),
-          Color(0xFF00534F),
-          Color(0xFF00796C),
-          Color(0xFF004E48),
-        ],
-        stops: [0, .44, .78, 1],
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: green.withValues(alpha: .22),
-          blurRadius: 17,
-          offset: const Offset(0, 5),
-        ),
-      ],
-    ),
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(32),
-        onTap: _busy ? null : _login,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13),
-          child: Row(
-            children: [
-              const SizedBox(width: 35),
-              Expanded(
-                child: Center(
-                  child: _busy
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          'Login',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                ),
-              ),
-              const CircleAvatar(
-                radius: 18,
-                backgroundColor: Color(0xFF139D8A),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: Colors.white,
-                  size: 23,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -163,134 +59,110 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
           child: IgnorePointer(child: CustomPaint(painter: _LoginBackdrop())),
         ),
         SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final h = constraints.maxHeight;
-              // Keep the same proportions on tall phones; allow scrolling on small screens/keyboard.
-              final gap = (h / 760).clamp(.72, 1.16).toDouble();
-              return SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.symmetric(horizontal: 34),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(height: 91 * gap),
-                        Center(
-                          child: Image.asset(
-                            'assets/images/carelink_logo.png',
-                            width: 225,
-                            height: 55,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Text(
-                              'CareLink',
-                              style: TextStyle(
-                                color: _deep,
-                                fontSize: 42,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'YOUR HEALTH. OUR PRIORITY.',
-                          textAlign: TextAlign.center,
+          child: Center(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/images/carelink_logo.png',
+                        width: 220,
+                        height: 56,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Text(
+                          'CareLink',
                           style: TextStyle(
-                            fontSize: 11,
-                            color: navy,
-                            letterSpacing: 2.4,
-                            fontWeight: FontWeight.w600,
+                            color: _deep,
+                            fontSize: 40,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        SizedBox(height: 43 * gap),
-                        const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'Welcome!',
-                            style: TextStyle(
-                              fontFamily: 'serif',
-                              fontSize: 51,
-                              height: 1.05,
-                              color: Color(0xFF003F3B),
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Log in to your CareLink account\nto continue your journey.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF546477),
-                            fontSize: 16,
-                            height: 1.35,
-                          ),
-                        ),
-                        SizedBox(height: 17 * gap),
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(width: 50, child: Divider(color: green)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
-                              child: Icon(
-                                Icons.favorite_border,
-                                color: green,
-                                size: 22,
-                              ),
-                            ),
-                            SizedBox(width: 50, child: Divider(color: green)),
-                          ],
-                        ),
-                        SizedBox(height: 18 * gap),
-                        Form(
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'YOUR HEALTH. OUR PRIORITY.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: navy,
+                        letterSpacing: 2.6,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    GlassCard(
+                      radius: 28,
+                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                      child: AutofillGroup(
+                        child: Form(
                           key: _form,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _softField(
-                                TextFormField(
-                                  controller: _username,
-                                  enabled: !_busy,
-                                  validator: _required,
-                                  textInputAction: TextInputAction.next,
-                                  autofillHints: const [AutofillHints.username],
-                                  decoration: _loginDecoration(
-                                    'Username',
-                                    Icons.person_outline_rounded,
-                                  ),
+                              const Text(
+                                'Welcome back',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'serif',
+                                  fontSize: 34,
+                                  height: 1.05,
+                                  color: Color(0xFF003F3B),
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 13),
-                              _softField(
-                                TextFormField(
-                                  controller: _pass,
-                                  enabled: !_busy,
-                                  validator: _required,
-                                  obscureText: _hide,
-                                  autocorrect: false,
-                                  enableSuggestions: false,
-                                  autofillHints: const [AutofillHints.password],
-                                  onFieldSubmitted: (_) => _login(),
-                                  decoration: _loginDecoration(
-                                    'Password',
-                                    Icons.lock_outline_rounded,
-                                    suffix: IconButton(
-                                      tooltip: _hide
-                                          ? 'Show password'
-                                          : 'Hide password',
-                                      onPressed: () =>
-                                          setState(() => _hide = !_hide),
-                                      icon: Icon(
-                                        _hide
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                        color: navy,
-                                      ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Log in to continue your health journey.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Color(0xFF546477),
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              TextFormField(
+                                controller: _username,
+                                enabled: !_busy,
+                                validator: _required,
+                                textInputAction: TextInputAction.next,
+                                keyboardType: TextInputType.emailAddress,
+                                autocorrect: false,
+                                autofillHints: const [
+                                  AutofillHints.username,
+                                  AutofillHints.email,
+                                ],
+                                decoration: const InputDecoration(
+                                  labelText: 'Username or email',
+                                  prefixIcon: Icon(Icons.person_outline_rounded),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _pass,
+                                enabled: !_busy,
+                                validator: _required,
+                                obscureText: _hide,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: const [AutofillHints.password],
+                                onFieldSubmitted: (_) => _login(),
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _hide ? 'Show password' : 'Hide password',
+                                    onPressed: () => setState(() => _hide = !_hide),
+                                    icon: Icon(
+                                      _hide
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
                                     ),
                                   ),
                                 ),
@@ -300,63 +172,90 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                                 child: TextButton(
                                   onPressed: _busy
                                       ? null
-                                      : () => _open(
-                                          context,
-                                          const RecoveryPage(),
-                                        ),
-                                  child: const Text(
-                                    'Forgot Password?',
-                                    style: TextStyle(
-                                      color: green,
-                                      decoration: TextDecoration.underline,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                                      : () => _open(context, const RecoveryPage()),
+                                  child: const Text('Forgot password?'),
                                 ),
                               ),
-                              _error(_message),
-                              _loginButton(),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                child: _message == null
+                                    ? const SizedBox.shrink()
+                                    : _ErrorBanner(message: _message!),
+                              ),
+                              const SizedBox(height: 6),
+                              GradientButton(
+                                label: 'Log in',
+                                busy: _busy,
+                                trailingArrow: true,
+                                onPressed: _login,
+                              ),
                             ],
                           ),
                         ),
-                        SizedBox(height: 12 * gap),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            const Text(
-                              'Don’t have an account?',
-                              style: TextStyle(
-                                color: Color(0xFF546477),
-                                fontSize: 13,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _open(
-                                      context,
-                                      const RegistrationDetailsPage(),
-                                    ),
-                              child: const Text(
-                                'Create an account',
-                                style: TextStyle(
-                                  color: green,
-                                  fontSize: 13,
-                                  decoration: TextDecoration.underline,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const Text(
+                          'New to CareLink?',
+                          style: TextStyle(color: Color(0xFF546477), fontSize: 14),
                         ),
-                        SizedBox(height: 70 * gap),
+                        TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _open(context, const RegistrationDetailsPage()),
+                          child: const Text('Create an account'),
+                        ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.verified_user_outlined, size: 15, color: muted),
+                        SizedBox(width: 6),
+                        Text(
+                          'Encrypted session • Your data stays private',
+                          style: TextStyle(color: muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: danger.withValues(alpha: .08),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: danger.withValues(alpha: .25)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.error_outline_rounded, color: danger, size: 19),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(color: Color(0xFFB3261E), fontSize: 13, height: 1.35),
           ),
         ),
       ],
