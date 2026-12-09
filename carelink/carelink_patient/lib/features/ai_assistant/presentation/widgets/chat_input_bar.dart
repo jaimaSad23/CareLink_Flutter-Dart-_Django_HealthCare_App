@@ -12,11 +12,13 @@ import '../../../../core/voice/emergency_support.dart';
 class ChatInputBar extends StatefulWidget {
   final Function(String text, File? attachment) onSendMessage;
   final bool isBusy;
+  final ValueChanged<String>? onPossibleEmergency;
 
   const ChatInputBar({
     super.key,
     required this.onSendMessage,
     this.isBusy = false,
+    this.onPossibleEmergency,
   });
 
   @override
@@ -44,13 +46,22 @@ class _ChatInputBarState extends State<ChatInputBar> {
     ).firstMatch(text.trim());
     if (match == null) return text;
     const numbers = [
-      'one', 'two', 'three', 'four', 'five', 'six', 'seven',
-      'eight', 'nine', 'ten', 'eleven', 'twelve',
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+      'seven',
+      'eight',
+      'nine',
+      'ten',
+      'eleven',
+      'twelve',
     ];
     final number = numbers.indexOf(match.group(2)!.toLowerCase()) + 1;
     return '${match.group(1)!.toLowerCase()} $number';
   }
-
 
   Future<void> _toggleMic() async {
     if (widget.isBusy || _startingMic) return;
@@ -62,37 +73,62 @@ class _ChatInputBarState extends State<ChatInputBar> {
     FocusScope.of(context).unfocus();
     _beforeDictation = _controller.text.trim();
     final epoch = ++_dictationEpoch;
-    setState(() { _startingMic = true; _awaitingFinal = true; });
+    setState(() {
+      _startingMic = true;
+      _awaitingFinal = true;
+    });
     final started = await _voice.startListening(
       bangla: _bangla,
       onText: (words) {
         if (!mounted || epoch != _dictationEpoch || widget.isBusy) return;
         if (words.trim().isEmpty) return;
-        final text = _beforeDictation.isEmpty ? words : '$_beforeDictation $words';
+        final text = _beforeDictation.isEmpty
+            ? words
+            : '$_beforeDictation $words';
         _controller.value = TextEditingValue(
           text: text,
           selection: TextSelection.collapsed(offset: text.length),
         );
         setState(() => _dictated = true);
       },
-      onFinal: (words) {
+      onFinal: (words, alternateEmergency) {
         if (!mounted || epoch != _dictationEpoch) return;
-        setState(() { _startingMic = false; _awaitingFinal = false; });
+        setState(() {
+          _startingMic = false;
+          _awaitingFinal = false;
+        });
         if (words.trim().isEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('No final speech result. Try again or send the transcript manually.'),
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No final speech result. Try again or send the transcript manually.',
+              ),
+            ),
+          );
           return;
         }
-        if (widget.isBusy) return;
-        final text = _beforeDictation.isEmpty ? words : '$_beforeDictation $words';
+        // Emergency detection is local and stays available even if a
+        // previous request is still being processed.
+        if (widget.isBusy &&
+            !alternateEmergency &&
+            !EmergencySupport.mayBeEmergency(words))
+          return;
+        final text = _beforeDictation.isEmpty
+            ? words
+            : '$_beforeDictation $words';
         _controller.text = text;
         _dictated = true;
         // Do not upload a medical image without an explicit Send tap.
         // An emergency command must remain usable with an image attached.
-        if (EmergencySupport.wantsCall(words) || EmergencySupport.mayBeEmergency(words)) {
+        if (EmergencySupport.mayBeEmergency(words) || alternateEmergency) {
           ++_dictationEpoch;
-          widget.onSendMessage(words, null);
+          if (!EmergencySupport.mayBeEmergency(words) &&
+              alternateEmergency &&
+              widget.onPossibleEmergency != null) {
+            widget.onPossibleEmergency!(words);
+          } else {
+            widget.onSendMessage(words, null);
+          }
           _controller.clear();
           setState(() => _dictated = false);
           return;
@@ -300,7 +336,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   ),
                   IconButton(
                     tooltip: 'Remove image',
-                    icon: const Icon(Icons.close_rounded, size: 18, color: muted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: muted,
+                    ),
                     onPressed: () => setState(() => _selectedImage = null),
                   ),
                 ],
@@ -319,7 +359,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              _bangla ? 'শুনছি… কথা বলুন' : 'Listening… speak now',
+                              _bangla
+                                  ? 'শুনছি… কথা বলুন'
+                                  : 'Listening… speak now',
                               style: const TextStyle(
                                 color: green,
                                 fontWeight: FontWeight.w700,
@@ -332,7 +374,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
                               ++_dictationEpoch;
                               _voice.cancelListening();
                               _controller.text = _beforeDictation;
-                              setState(() { _awaitingFinal = false; _startingMic = false; _dictated = false; });
+                              setState(() {
+                                _awaitingFinal = false;
+                                _startingMic = false;
+                                _dictated = false;
+                              });
                             },
                             child: const Text('Cancel'),
                           ),
@@ -352,10 +398,32 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 ValueListenableBuilder<bool>(
                   valueListenable: _voice.listening,
                   builder: (context, listening, _) => FilledButton.tonalIcon(
-                    onPressed: widget.isBusy || _startingMic || (_awaitingFinal && !listening) ? null : _toggleMic,
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), minimumSize: const Size(0, 42), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                    icon: Icon(listening ? Icons.stop_rounded : Icons.mic_rounded),
-                    label: Text(_startingMic ? 'Starting…' : listening ? 'Send voice' : _awaitingFinal ? 'Processing…' : 'Speak'),
+                    onPressed:
+                        widget.isBusy ||
+                            _startingMic ||
+                            (_awaitingFinal && !listening)
+                        ? null
+                        : _toggleMic,
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: const Size(0, 42),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: Icon(
+                      listening ? Icons.stop_rounded : Icons.mic_rounded,
+                    ),
+                    label: Text(
+                      _startingMic
+                          ? 'Starting…'
+                          : listening
+                          ? 'Send voice'
+                          : _awaitingFinal
+                          ? 'Processing…'
+                          : 'Speak',
+                    ),
                   ),
                 ),
                 ValueListenableBuilder<bool>(
@@ -363,7 +431,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   builder: (context, on, _) => FilterChip(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 2),
-                    avatar: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 16),
+                    avatar: Icon(
+                      on ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                      size: 16,
+                    ),
                     label: Text(on ? 'Replies on' : 'Replies off'),
                     selected: on,
                     onSelected: (value) {
@@ -375,8 +446,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
                 ValueListenableBuilder<bool>(
                   valueListenable: _voice.listening,
                   builder: (context, listening, _) => TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(40, 42), padding: const EdgeInsets.symmetric(horizontal: 6)),
-                    onPressed: listening || _startingMic || _awaitingFinal || widget.isBusy
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(40, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                    ),
+                    onPressed:
+                        listening ||
+                            _startingMic ||
+                            _awaitingFinal ||
+                            widget.isBusy
                         ? null
                         : () => setState(() => _bangla = !_bangla),
                     child: Text(_bangla ? 'বাংলা' : 'EN'),
@@ -385,11 +463,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
               ],
             ),
           ),
-          if (_dictated && !_awaitingFinal && _controller.text.trim().isNotEmpty)
+          if (_dictated &&
+              !_awaitingFinal &&
+              _controller.text.trim().isNotEmpty)
             const Padding(
               padding: EdgeInsets.only(bottom: 6),
-              child: Text('Tap Send to submit a draft or attached image.',
-                style: TextStyle(fontSize: 11, color: muted)),
+              child: Text(
+                'Tap Send to submit a draft or attached image.',
+                style: TextStyle(fontSize: 11, color: muted),
+              ),
             ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -438,8 +520,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
               ),
               const SizedBox(width: 8),
               _SendButton(
-                enabled: !widget.isBusy && !_startingMic &&
-                    (_controller.text.trim().isNotEmpty || _selectedImage != null),
+                enabled:
+                    !widget.isBusy &&
+                    !_startingMic &&
+                    (_controller.text.trim().isNotEmpty ||
+                        _selectedImage != null),
                 busy: widget.isBusy,
                 onTap: _handleSend,
               ),
@@ -477,7 +562,11 @@ class _RoundIcon extends StatelessWidget {
 }
 
 class _SendButton extends StatelessWidget {
-  const _SendButton({required this.enabled, required this.busy, required this.onTap});
+  const _SendButton({
+    required this.enabled,
+    required this.busy,
+    required this.onTap,
+  });
   final bool enabled, busy;
   final VoidCallback onTap;
 
@@ -511,9 +600,16 @@ class _SendButton extends StatelessWidget {
               ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
-              : const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 22),
+              : const Icon(
+                  Icons.arrow_upward_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
         ),
       ),
     ),

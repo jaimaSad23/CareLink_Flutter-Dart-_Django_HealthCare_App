@@ -48,7 +48,9 @@ class LabSlotPicker extends StatelessWidget {
     labelStyle: TextStyle(
       color: onTap == null
           ? muted.withValues(alpha: .65)
-          : selected ? Colors.white : navy,
+          : selected
+          ? Colors.white
+          : navy,
       fontSize: compact ? 12 : 13,
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
     ),
@@ -73,7 +75,10 @@ class LabSlotPicker extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('Could not load schedules.'),
-              TextButton(onPressed: enabled ? onRetry : null, child: const Text('Retry schedules')),
+              TextButton(
+                onPressed: enabled ? onRetry : null,
+                child: const Text('Retry schedules'),
+              ),
             ],
           );
         }
@@ -82,12 +87,16 @@ class LabSlotPicker extends StatelessWidget {
           return const Text('No available weekly times for this center.');
         }
         final days = slots.map((slot) => slot.dayOfWeek).toSet();
-        final daySlots = slots.where((s) => s.dayOfWeek == selectedWeekday).toList()
-          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+        final daySlots =
+            slots.where((s) => s.dayOfWeek == selectedWeekday).toList()
+              ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Choose a weekday', style: TextStyle(color: navy, fontWeight: FontWeight.w700)),
+            const Text(
+              'Choose a weekday',
+              style: TextStyle(color: navy, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -97,17 +106,28 @@ class LabSlotPicker extends StatelessWidget {
                   _choice(
                     label: labWeekday(day),
                     selected: selectedWeekday == day,
-                    onTap: enabled && days.contains(day) ? () => onWeekdaySelected(day) : null,
+                    onTap: enabled && days.contains(day)
+                        ? () => onWeekdaySelected(day)
+                        : null,
                   ),
               ],
             ),
             const SizedBox(height: 12),
-            const Text('Choose a time (Bangladesh time)', style: TextStyle(color: navy, fontWeight: FontWeight.w700)),
+            const Text(
+              'Choose a time (Bangladesh time)',
+              style: TextStyle(color: navy, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
             if (selectedWeekday == null)
-              const Text('Select an available weekday first.', style: TextStyle(color: muted))
+              const Text(
+                'Select an available weekday first.',
+                style: TextStyle(color: muted),
+              )
             else if (daySlots.isEmpty)
-              const Text('No times available on this weekday.', style: TextStyle(color: muted))
+              const Text(
+                'No times available on this weekday.',
+                style: TextStyle(color: muted),
+              )
             else
               Wrap(
                 spacing: 6,

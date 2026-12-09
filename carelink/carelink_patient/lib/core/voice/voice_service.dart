@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import 'emergency_support.dart';
+
 /// Text-to-speech for assistant replies and speech-to-text for the chat composer.
 ///
 /// One shared instance keeps a single voice playing at a time. Widgets listen to
@@ -31,7 +33,8 @@ class VoiceService {
   bool? _speechReady;
   Set<String> _languages = {};
   Timer? _finalTimer;
-  ValueChanged<String>? _finishCallback;
+  void Function(String, bool)? _finishCallback;
+  bool _alternateEmergency = false;
   String _latestWords = '';
   bool _captureActive = false;
   int _captureEpoch = 0;
@@ -44,7 +47,7 @@ class VoiceService {
     _finishCallback = null;
     listening.value = false;
     soundLevel.value = 0;
-    callback?.call(_latestWords.trim());
+    callback?.call(_latestWords.trim(), _alternateEmergency);
   }
 
   void _scheduleFinish() {
@@ -56,13 +59,14 @@ class VoiceService {
     });
   }
 
-
   Future<void> _initTts() async {
     if (_ttsReady) return;
     _ttsReady = true;
     try {
       await _tts.awaitSpeakCompletion(false);
-      await _tts.setSpeechRate(defaultTargetPlatform == TargetPlatform.iOS ? .48 : .5);
+      await _tts.setSpeechRate(
+        defaultTargetPlatform == TargetPlatform.iOS ? .48 : .5,
+      );
       await _tts.setPitch(1.0);
       await _tts.setVolume(1.0);
       final langs = await _tts.getLanguages;
@@ -80,11 +84,17 @@ class VoiceService {
   /// Bengali text is read with a Bangla voice when the device has one.
   Future<void> _chooseLanguage(String text) async {
     final bangla = RegExp(r'[ঀ-৿]').hasMatch(text);
-    final wanted = bangla ? ['bn-bd', 'bn-in', 'bn'] : ['en-us', 'en-gb', 'en-in', 'en'];
+    final wanted = bangla
+        ? ['bn-bd', 'bn-in', 'bn']
+        : ['en-us', 'en-gb', 'en-in', 'en'];
     for (final code in wanted) {
       if (_languages.isEmpty || _languages.contains(code)) {
         try {
-          await _tts.setLanguage(code.length > 2 ? '${code.substring(0, 2)}-${code.substring(3).toUpperCase()}' : code);
+          await _tts.setLanguage(
+            code.length > 2
+                ? '${code.substring(0, 2)}-${code.substring(3).toUpperCase()}'
+                : code,
+          );
           return;
         } catch (_) {}
       }
@@ -158,6 +168,7 @@ class VoiceService {
           // Do not auto-submit a possibly truncated result on recognition error.
           if (_captureActive) {
             _latestWords = '';
+            _alternateEmergency = false;
             _finishCapture();
           }
         },
@@ -171,26 +182,42 @@ class VoiceService {
   /// Starts dictation. [onText] receives live partial text; [onFinal] the final text.
   Future<bool> startListening({
     required ValueChanged<String> onText,
-    ValueChanged<String>? onFinal,
+    void Function(String, bool)? onFinal,
     bool bangla = false,
   }) async {
     final epoch = ++_captureEpoch;
     if (!await speechAvailable || epoch != _captureEpoch) return false;
     await stop();
     if (epoch != _captureEpoch) return false;
-    String? locale;
+    // Prefer the requested language and region; do not silently switch
+    // to the device's unrelated default language when no locale is listed.
+    final preferences = bangla
+        ? const ['bn-bd', 'bn-in', 'bn']
+        : const ['en-bd', 'en-in', 'en-gb', 'en-us', 'en'];
+    String locale = bangla ? 'bn_BD' : 'en_IN';
     try {
       final locales = await _speech.locales();
-      final wanted = bangla ? 'bn' : 'en';
-      final match = locales.where((l) => l.localeId.toLowerCase().startsWith(wanted)).toList();
-      if (match.isNotEmpty) {
-        final bd = match.where((l) => l.localeId.toLowerCase().contains('bd'));
-        locale = (bd.isNotEmpty ? bd.first : match.first).localeId;
+      String key(String id) => id.toLowerCase().replaceAll('_', '-');
+      final language = bangla ? 'bn' : 'en';
+      final matches = locales.where((l) {
+        final id = key(l.localeId);
+        return id == language || id.startsWith('$language-');
+      }).toList();
+      if (matches.isNotEmpty) {
+        locale = matches.first.localeId;
+        for (final preference in preferences) {
+          final preferred = matches.where((l) => key(l.localeId) == preference);
+          if (preferred.isNotEmpty) {
+            locale = preferred.first.localeId;
+            break;
+          }
+        }
       }
     } catch (_) {}
     if (epoch != _captureEpoch) return false;
     _finalTimer?.cancel();
     _latestWords = '';
+    _alternateEmergency = false;
     _finishCallback = onFinal;
     _captureActive = true;
     listening.value = true;
@@ -199,7 +226,11 @@ class VoiceService {
         localeId: locale,
         listenFor: const Duration(seconds: 45),
         pauseFor: const Duration(seconds: 4),
-        listenOptions: stt.SpeechListenOptions(partialResults: true, cancelOnError: true),
+        listenOptions: stt.SpeechListenOptions(
+          partialResults: true,
+          cancelOnError: true,
+          listenMode: stt.ListenMode.dictation,
+        ),
         onSoundLevelChange: (level) {
           if (!_captureActive || epoch != _captureEpoch) return;
           // Platform levels are roughly -2..10 dB; normalise for the UI.
@@ -208,6 +239,15 @@ class VoiceService {
         onResult: (result) {
           if (!_captureActive || epoch != _captureEpoch) return;
           final words = result.recognizedWords.trim();
+          // Alternate hypotheses can suggest a possible emergency, but must
+          // never be promoted to a confirmed call instruction.
+          _alternateEmergency = result.alternates.any(
+            (candidate) =>
+                EmergencySupport.wantsCall(candidate.recognizedWords) ||
+                EmergencySupport.resemblesEmergencyNumber(
+                  candidate.recognizedWords,
+                ),
+          );
           if (words.isNotEmpty) {
             _latestWords = words;
             onText(words);

@@ -17,10 +17,25 @@ class PatientBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = const [
       (Icons.home_outlined, Icons.home_rounded, 'Home', '/'),
-      (Icons.medication_outlined, Icons.medication_rounded, 'Medicines', '/medicines'),
-      (Icons.person_search_outlined, Icons.person_search_rounded, 'Doctors', '/doctors'),
+      (
+        Icons.medication_outlined,
+        Icons.medication_rounded,
+        'Medicines',
+        '/medicines',
+      ),
+      (
+        Icons.person_search_outlined,
+        Icons.person_search_rounded,
+        'Doctors',
+        '/doctors',
+      ),
       (Icons.science_outlined, Icons.science_rounded, 'Labs', '/labs'),
-      (Icons.auto_awesome_outlined, Icons.auto_awesome_rounded, 'AI Assistant', '/ai-assistant'),
+      (
+        Icons.auto_awesome_outlined,
+        Icons.auto_awesome_rounded,
+        'AI Assistant',
+        '/ai-assistant',
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
@@ -60,7 +75,8 @@ class PatientBottomNavigation extends StatelessWidget {
                           semanticLabel: item.$3,
                           onTap: () {
                             if (item.$3 != selectedTab) {
-                              Navigator.of(context).pushReplacementNamed(item.$4);
+                              Navigator.of(context)
+                                  .pushReplacementNamed(item.$4);
                             }
                           },
                         ),
@@ -109,7 +125,10 @@ class _NavItem extends StatelessWidget {
             AnimatedContainer(
               duration: const Duration(milliseconds: 240),
               curve: Curves.easeOutCubic,
-              padding: EdgeInsets.symmetric(horizontal: selected ? 16 : 10, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: selected ? 16 : 10,
+                vertical: 6,
+              ),
               decoration: BoxDecoration(
                 gradient: selected
                     ? const LinearGradient(
@@ -143,8 +162,14 @@ class _NavItem extends StatelessWidget {
               ),
               child: SizedBox(
                 height: 27,
-                child: Center(child: Text(label, textAlign: TextAlign.center,
-                  maxLines: 2, overflow: TextOverflow.ellipsis)),
+                child: Center(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
             ),
           ],

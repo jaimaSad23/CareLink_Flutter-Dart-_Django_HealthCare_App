@@ -38,6 +38,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   String? _failedLabel;
   File? _failedAttachment;
   int _composerVersion = 0;
+  bool _emergencyPending = false;
+  bool _dialerOpening = false;
 
   @override
   void initState() {
@@ -81,6 +83,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     VoiceService.instance.stop();
     setState(() {
       _messages.clear();
+      _emergencyPending = false;
       _sessionId = null;
       _error = null;
       _failedText = null;
@@ -90,31 +93,58 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   }
 
   Future<void> _dialEmergency() async {
+    if (_dialerOpening) return;
+    _dialerOpening = true;
+    // Do not wait for the network or speech services before opening the dialer.
     VoiceService.instance.stop();
     VoiceService.instance.cancelListening();
-    final opened = await EmergencySupport.openDialer();
-    if (!opened && mounted) {
-      _appendLocal('Could not open the dialer. Please use your phone app to call 999 now.');
+    try {
+      final opened = await EmergencySupport.openDialer();
+      if (!opened && mounted) {
+        _appendLocal(
+          'Could not open the dialer. Please use your phone app to call 999 now.',
+        );
+      }
+    } finally {
+      _dialerOpening = false;
     }
   }
 
-  Future<void> _send(String text, File? attachment, {String? displayText}) async {
-    final call = EmergencySupport.wantsCall(text);
-    final emergency = EmergencySupport.mayBeEmergency(text);
+  Future<void> _send(
+    String text,
+    File? attachment, {
+    String? displayText,
+    bool possibleEmergency = false,
+  }) async {
+    final call = !possibleEmergency && EmergencySupport.wantsCall(text);
+    final nearNumber =
+        possibleEmergency || EmergencySupport.resemblesEmergencyNumber(text);
+    final emergency = nearNumber || EmergencySupport.mayBeEmergency(text);
     if (call || emergency) {
       if (!mounted) return;
       setState(() {
-        _messages.add(ChatMessage.user(text: displayText ?? text, sessionId: _sessionId));
+        _emergencyPending = true;
+        _messages.add(
+          ChatMessage.user(text: displayText ?? text, sessionId: _sessionId),
+        );
       });
-      if (attachment != null) _appendLocal('Your attached image was not sent during this emergency request.');
-      _appendLocal(call
-          ? 'Opening your phone dialer with 999. Press Call to reach Bangladesh emergency services.'
-          : 'Your symptoms could be urgent. If you are seriously ill, have trouble breathing, chest pain, or feel unsafe, seek emergency help now. Call 999 in Bangladesh. Do not wait for an AI response.',
-          actions: const {'emergency_call': true});
+      if (attachment != null)
+        _appendLocal(
+          'Your attached image was not sent during this emergency request.',
+        );
+      _appendLocal(
+        call
+            ? 'Opening your phone dialer with 999. Press Call to reach Bangladesh emergency services.'
+            : nearNumber
+            ? 'Did you mean to call 999? If you need emergency help, use the red Call 999 button below, then press Call in the phone app.'
+            : 'Your symptoms could be urgent. If you are seriously ill, have trouble breathing, chest pain, or feel unsafe, seek emergency help now. Call 999 in Bangladesh. Do not wait for an AI response.',
+        actions: const {'emergency_call': true},
+      );
       if (call) await _dialEmergency();
       return;
     }
-    if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null)) return;
+    if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null))
+      return;
     VoiceService.instance.stop();
     final message = ChatMessage.user(
       text: displayText ?? text,
@@ -124,6 +154,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     );
     setState(() {
       _busy = true;
+      _emergencyPending = false;
       _error = null;
       _failedText = null;
       _failedAttachment = null;
@@ -140,6 +171,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       setState(() {
         _sessionId = reply.sessionId;
         _messages.add(reply);
+        if (reply.actions['emergency_call'] == true) _emergencyPending = true;
       });
       _maybeRead(reply);
       if (reply.actions['open_booking'] == true) await _confirmBooking(reply);
@@ -281,7 +313,11 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white.withValues(alpha: .3)),
                 ),
-                child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 34),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: Colors.white,
+                  size: 34,
+                ),
               ),
               const SizedBox(height: 14),
               const Text(
@@ -352,11 +388,19 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
               children: [
                 Text(
                   'AI Assistant',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: navy),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    color: navy,
+                  ),
                 ),
                 Text(
                   'Doctors • Labs • Medicines',
-                  style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: muted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -366,7 +410,9 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
           ValueListenableBuilder<bool>(
             valueListenable: VoiceService.instance.autoRead,
             builder: (context, on, _) => IconButton(
-              tooltip: on ? 'Auto voice replies: on' : 'Auto voice replies: off',
+              tooltip: on
+                  ? 'Auto voice replies: on'
+                  : 'Auto voice replies: off',
               onPressed: () {
                 VoiceService.instance.autoRead.value = !on;
                 if (on) VoiceService.instance.stop();
@@ -374,13 +420,17 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                   SnackBar(
                     duration: const Duration(seconds: 2),
                     content: Text(
-                      on ? 'Replies will not be read aloud.' : 'New replies will be read aloud.',
+                      on
+                          ? 'Replies will not be read aloud.'
+                          : 'New replies will be read aloud.',
                     ),
                   ),
                 );
               },
               icon: Icon(
-                on ? Icons.record_voice_over_rounded : Icons.voice_over_off_rounded,
+                on
+                    ? Icons.record_voice_over_rounded
+                    : Icons.voice_over_off_rounded,
                 color: on ? green : null,
               ),
             ),
@@ -427,19 +477,32 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                               m.sender == MessageSender.assistant &&
                               !m.id.startsWith('local-'),
                         );
-                        final latestEmergency = _messages.lastIndexWhere((m) => m.actions['emergency_call'] == true);
+                        final latestEmergency = _messages.lastIndexWhere(
+                          (m) => m.actions['emergency_call'] == true,
+                        );
                         return Column(
                           key: ValueKey(msg.id),
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ChatBubble(message: msg),
-                            if (msg.sender == MessageSender.assistant && msg.actions['emergency_call'] == true)
+                            if (msg.sender == MessageSender.assistant &&
+                                msg.actions['emergency_call'] == true &&
+                                (!_emergencyPending ||
+                                    index != latestEmergency))
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(42, 0, 6, 12),
+                                padding: const EdgeInsets.fromLTRB(
+                                  42,
+                                  0,
+                                  6,
+                                  12,
+                                ),
                                 child: FilledButton.icon(
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFFB42318), foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    backgroundColor: const Color(0xFFB42318),
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                     minimumSize: const Size(0, 48),
                                   ),
                                   onPressed: _dialEmergency,
@@ -448,14 +511,21 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                                 ),
                               ),
                             if (msg.sender == MessageSender.assistant &&
-                                (msg.actions.keys.any((key) => key != 'emergency_call') ||
+                                (msg.actions.keys.any(
+                                      (key) => key != 'emergency_call',
+                                    ) ||
                                     (msg.medicines?.isNotEmpty ?? false)))
                               ChatActionPanel(
                                 key: ValueKey('actions-${msg.id}'),
                                 message: msg,
-                                enabled: !_busy && !_actionBusy && index == latestServer && latestEmergency < index,
+                                enabled:
+                                    !_busy &&
+                                    !_actionBusy &&
+                                    index == latestServer &&
+                                    latestEmergency < index,
                                 onSay: (text) => _send(text, null),
-                                onSelection: (command, label) => _send(command, null, displayText: label),
+                                onSelection: (command, label) =>
+                                    _send(command, null, displayText: label),
                                 onBusy: (value) {
                                   if (mounted)
                                     setState(() => _actionBusy = value);
@@ -489,10 +559,42 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                             TextButton(
                               onPressed: _busy
                                   ? null
-                                  : () =>
-                                        _send(_failedText!, _failedAttachment, displayText: _failedLabel),
+                                  : () => _send(
+                                      _failedText!,
+                                      _failedAttachment,
+                                      displayText: _failedLabel,
+                                    ),
                               child: const Text('Retry'),
                             ),
+                        ],
+                      ),
+                    ),
+                  if (_emergencyPending)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFFB42318),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: _dialEmergency,
+                              icon: const Icon(Icons.phone_in_talk_rounded),
+                              label: const Text('Call 999 • Emergency'),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Dismiss emergency option',
+                            onPressed: () =>
+                                setState(() => _emergencyPending = false),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
                         ],
                       ),
                     ),
@@ -500,6 +602,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                     key: ValueKey(_composerVersion),
                     isBusy: _busy || _actionBusy,
                     onSendMessage: _send,
+                    onPossibleEmergency: (text) =>
+                        _send(text, null, possibleEmergency: true),
                   ),
                 ],
               ),

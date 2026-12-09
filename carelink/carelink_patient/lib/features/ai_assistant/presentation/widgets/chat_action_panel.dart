@@ -87,9 +87,15 @@ class _ChatActionPanelState extends State<ChatActionPanel>
       ? widget.message.actions['doctor_profile'] as int
       : null;
   List<int> get matchIds =>
-      (widget.message.actions['doctor_matches'] as List?)?.whereType<int>().toList() ?? const [];
+      (widget.message.actions['doctor_matches'] as List?)
+          ?.whereType<int>()
+          .toList() ??
+      const [];
   List<String> get specialtyOptions =>
-      (widget.message.actions['specialties'] as List?)?.map((e) => e.toString()).toList() ?? const [];
+      (widget.message.actions['specialties'] as List?)
+          ?.map((e) => e.toString())
+          .toList() ??
+      const [];
   List<Map<String, dynamic>> get labTests =>
       (widget.message.actions['lab_tests'] as List?)
           ?.whereType<Map>()
@@ -370,25 +376,29 @@ class _ChatActionPanelState extends State<ChatActionPanel>
     for (var i = 0; i < tests.length; i++)
       Container(
         margin: const EdgeInsets.only(top: 7),
-        decoration: BoxDecoration(color: const Color(0xFFF3FAF7), border: Border.all(color: cardBorder), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3FAF7),
+          border: Border.all(color: cardBorder),
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: CheckboxListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text(tests[i]['name'].toString()),
-        subtitle: tests[i]['test_id'] == null
-            ? const Text('No exact catalogue match')
-            : null,
-        value: _testSelected.contains(i),
-        onChanged: active && !_showLabs && tests[i]['test_id'] is int
-            ? (v) => setState(() {
-                if (v == true) {
-                  _testSelected.add(i);
-                } else {
-                  _testSelected.remove(i);
-                }
-              })
-            : null,
-      ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(tests[i]['name'].toString()),
+          subtitle: tests[i]['test_id'] == null
+              ? const Text('No exact catalogue match')
+              : null,
+          value: _testSelected.contains(i),
+          onChanged: active && !_showLabs && tests[i]['test_id'] is int
+              ? (v) => setState(() {
+                  if (v == true) {
+                    _testSelected.add(i);
+                  } else {
+                    _testSelected.remove(i);
+                  }
+                })
+              : null,
+        ),
       ),
     if (!_showLabs)
       FilledButton.icon(
@@ -443,10 +453,16 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _DoctorRow(
                   number: widget.message.actions['doctor_ids'] is List
-                      ? (widget.message.actions['doctor_ids'] as List).indexOf(d.id) + 1
+                      ? (widget.message.actions['doctor_ids'] as List).indexOf(
+                              d.id,
+                            ) +
+                            1
                       : doctors.indexOf(d) + 1,
                   doctor: d,
-                  onTap: active ? () => widget.onSelection('doctor id ${d.id}', d.fullName) : null,
+                  onTap: active
+                      ? () =>
+                            widget.onSelection('doctor id ${d.id}', d.fullName)
+                      : null,
                 ),
               ),
           ],
@@ -493,9 +509,17 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                 child: _ChoiceTile(
                   icon: Icons.calendar_month_outlined,
                   title: '${ids.indexOf(slot.id) + 1}. ${slot.dayOfWeek}',
-                  detail: '${_shortTime(slot.startTime)}${slot.endTime == null || slot.endTime!.isEmpty ? '' : ' – ${_shortTime(slot.endTime!)}'}',
-                  caption: slot.consultationType == 'video' ? 'Video consultation' : 'In-person consultation',
-                  onTap: active ? () => widget.onSelection('slot id ${slot.id}', '${slot.dayOfWeek}, ${_shortTime(slot.startTime)} • ${slot.consultationType == 'video' ? 'Video' : 'In person'}') : null,
+                  detail:
+                      '${_shortTime(slot.startTime)}${slot.endTime == null || slot.endTime!.isEmpty ? '' : ' – ${_shortTime(slot.endTime!)}'}',
+                  caption: slot.consultationType == 'video'
+                      ? 'Video consultation'
+                      : 'In-person consultation',
+                  onTap: active
+                      ? () => widget.onSelection(
+                          'slot id ${slot.id}',
+                          '${slot.dayOfWeek}, ${_shortTime(slot.startTime)} • ${slot.consultationType == 'video' ? 'Video' : 'In person'}',
+                        )
+                      : null,
                 ),
               ),
           ],
@@ -514,7 +538,8 @@ class _ChatActionPanelState extends State<ChatActionPanel>
       if (snap.hasError || doctor == null) {
         return _section('Doctor details', [
           TextButton(
-            onPressed: () => setState(() => _profileFuture = _doctorsById([profileDoctor!])),
+            onPressed: () =>
+                setState(() => _profileFuture = _doctorsById([profileDoctor!])),
             child: const Text('Could not load the doctor. Retry'),
           ),
         ]);
@@ -558,18 +583,29 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                         const SizedBox(height: 2),
                         Text(
                           doctor.specialty,
-                          style: TextStyle(color: Colors.white.withValues(alpha: .85), fontSize: 13),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: .85),
+                            fontSize: 13,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            const Icon(Icons.star_rounded, color: Color(0xFFFFD166), size: 17),
+                            const Icon(
+                              Icons.star_rounded,
+                              color: Color(0xFFFFD166),
+                              size: 17,
+                            ),
                             const SizedBox(width: 3),
                             Text(
                               doctor.rating == null
                                   ? 'New'
                                   : '${doctor.rating} (${doctor.ratingCount})',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
                             ),
                           ],
                         ),
@@ -589,8 +625,14 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                     runSpacing: 8,
                     children: [
                       _InfoChip(Icons.local_hospital_outlined, doctor.hospital),
-                      _InfoChip(Icons.workspace_premium_outlined, '${doctor.experienceYears} yrs experience'),
-                      _InfoChip(Icons.payments_outlined, '৳${doctor.consultationFee.toStringAsFixed(0)} fee'),
+                      _InfoChip(
+                        Icons.workspace_premium_outlined,
+                        '${doctor.experienceYears} yrs experience',
+                      ),
+                      _InfoChip(
+                        Icons.payments_outlined,
+                        '৳${doctor.consultationFee.toStringAsFixed(0)} fee',
+                      ),
                       if (doctor.qualifications.isNotEmpty)
                         _InfoChip(Icons.school_outlined, doctor.qualifications),
                     ],
@@ -615,10 +657,14 @@ class _ChatActionPanelState extends State<ChatActionPanel>
     FutureBuilder<List<Doctor>>(
       future: _matchesFuture,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+        if (snap.connectionState != ConnectionState.done)
+          return const LinearProgressIndicator();
         final doctors = snap.data ?? const <Doctor>[];
         if (snap.hasError || doctors.isEmpty) {
-          return const Text('No matching doctors are available right now.', style: TextStyle(color: muted));
+          return const Text(
+            'No matching doctors are available right now.',
+            style: TextStyle(color: muted),
+          );
         }
         return Column(
           children: [
@@ -628,7 +674,12 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                 child: _DoctorRow(
                   number: i + 1,
                   doctor: doctors[i],
-                  onTap: active ? () => widget.onSelection('doctor id ${doctors[i].id}', doctors[i].fullName) : null,
+                  onTap: active
+                      ? () => widget.onSelection(
+                          'doctor id ${doctors[i].id}',
+                          doctors[i].fullName,
+                        )
+                      : null,
                 ),
               ),
           ],
@@ -644,7 +695,11 @@ class _ChatActionPanelState extends State<ChatActionPanel>
       children: [
         for (final name in specialtyOptions)
           ActionChip(
-            avatar: const Icon(Icons.medical_services_outlined, size: 16, color: green),
+            avatar: const Icon(
+              Icons.medical_services_outlined,
+              size: 16,
+              color: green,
+            ),
             label: Text(name),
             onPressed: active ? () => widget.onSay('show $name doctors') : null,
           ),
@@ -664,16 +719,25 @@ class _ChatActionPanelState extends State<ChatActionPanel>
               if ((test['category']?.toString() ?? '').isNotEmpty)
                 _InfoChip(Icons.category_outlined, test['category'].toString()),
               if ((test['sample_type']?.toString() ?? '').isNotEmpty)
-                _InfoChip(Icons.bloodtype_outlined, test['sample_type'].toString()),
+                _InfoChip(
+                  Icons.bloodtype_outlined,
+                  test['sample_type'].toString(),
+                ),
               if (test['report_hours'] != null)
-                _InfoChip(Icons.schedule_rounded, 'Report in ~${test['report_hours']} h'),
+                _InfoChip(
+                  Icons.schedule_rounded,
+                  'Report in ~${test['report_hours']} h',
+                ),
               if (test['home_collection'] == true)
                 const _InfoChip(Icons.home_outlined, 'Home collection'),
             ],
           ),
           if ((test['description']?.toString() ?? '').isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(test['description'].toString(), style: const TextStyle(color: navy, height: 1.45)),
+            Text(
+              test['description'].toString(),
+              style: const TextStyle(color: navy, height: 1.45),
+            ),
           ],
           if ((test['preparation']?.toString() ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -686,12 +750,20 @@ class _ChatActionPanelState extends State<ChatActionPanel>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.tips_and_updates_outlined, size: 17, color: green),
+                  const Icon(
+                    Icons.tips_and_updates_outlined,
+                    size: 17,
+                    color: green,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       test['preparation'].toString(),
-                      style: const TextStyle(color: muted, fontSize: 12.5, height: 1.4),
+                      style: const TextStyle(
+                        color: muted,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],
@@ -708,11 +780,18 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                       : test['min_fee'] == test['max_fee']
                       ? '৳${test['min_fee']}'
                       : '৳${test['min_fee']} – ৳${test['max_fee']}',
-                  style: const TextStyle(color: navy, fontSize: 18, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    color: navy,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               if (test['centers'] is int && (test['centers'] as int) > 0)
-                Text('${test['centers']} centers', style: const TextStyle(color: muted, fontSize: 12)),
+                Text(
+                  '${test['centers']} centers',
+                  style: const TextStyle(color: muted, fontSize: 12),
+                ),
             ],
           ),
           if (test['id'] is int && test['min_fee'] != null) ...[
@@ -722,7 +801,9 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                 label: 'Add to lab cart',
                 icon: Icons.add_shopping_cart_rounded,
                 height: 46,
-                onPressed: active ? () => setState(() => _labOpen.add(test['id'] as int)) : null,
+                onPressed: active
+                    ? () => setState(() => _labOpen.add(test['id'] as int))
+                    : null,
               )
             else
               _LabScheduleCard(
@@ -758,7 +839,12 @@ class _ChatActionPanelState extends State<ChatActionPanel>
           Expanded(
             child: Text(
               'You can’t order medicine from the assistant without a valid prescription. Upload your prescription so a pharmacist can verify it.',
-              style: TextStyle(color: Color(0xFF7A4E0B), fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: Color(0xFF7A4E0B),
+                fontSize: 12.5,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -777,63 +863,82 @@ class _ChatActionPanelState extends State<ChatActionPanel>
     super.build(context);
     final offer = widget.message.actions['offer_doctors'];
     final base = Theme.of(context);
-    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)));
-    return Theme(data: base.copyWith(
-      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: shape, minimumSize: const Size(0, 44))),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: shape, minimumSize: const Size(0, 44))),
-      chipTheme: base.chipTheme.copyWith(shape: shape),
-    ), child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (profileDoctor != null) _doctorProfileSection(),
-        if (matchIds.isNotEmpty) _matchesSection(),
-        if (specialtyOptions.isNotEmpty) _specialtySection(),
-        if (labTests.isNotEmpty) _labTestsSection(),
-        if (medicineInfo.isNotEmpty) _medicineInfoSection(),
-        if (medicines.isNotEmpty) _medSection(),
-        if (tests.isNotEmpty) _labSection(),
-        if (offer is String)
-          _section('Would you like to see $offer specialists?', [
-            Wrap(
-              spacing: 8,
-              children: [
-                FilledButton(
-                  onPressed: active && !_doctorAnswered
-                      ? () {
-                          setState(() => _doctorAnswered = true);
-                          widget.onSay('Yes');
-                        }
-                      : null,
-                  child: const Text('Yes, show doctors'),
-                ),
-                OutlinedButton(
-                  onPressed: active && !_doctorAnswered
-                      ? () {
-                          setState(() => _doctorAnswered = true);
-                          widget.onSay('No');
-                        }
-                      : null,
-                  child: const Text('Not now'),
-                ),
-              ],
-            ),
-          ]),
-        if (specialist.isNotEmpty) _doctorSection(),
-        if (scheduleDoctor != null) _scheduleSection(),
-        if (widget.message.actions['selected_slot'] is int &&
-            widget.message.actions['open_booking'] != true)
-          _section('Appointment selection', [
-            FilledButton(
-              onPressed: active ? () => widget.onSay('book appointment') : null,
-              child: const Text('Book appointment'),
-            ),
-            OutlinedButton(
-              onPressed: active ? () => widget.onSay('change schedule') : null,
-              child: const Text('Change schedule'),
-            ),
-          ]),
-      ],
-    ));
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+    );
+    return Theme(
+      data: base.copyWith(
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            shape: shape,
+            minimumSize: const Size(0, 44),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            shape: shape,
+            minimumSize: const Size(0, 44),
+          ),
+        ),
+        chipTheme: base.chipTheme.copyWith(shape: shape),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (profileDoctor != null) _doctorProfileSection(),
+          if (matchIds.isNotEmpty) _matchesSection(),
+          if (specialtyOptions.isNotEmpty) _specialtySection(),
+          if (labTests.isNotEmpty) _labTestsSection(),
+          if (medicineInfo.isNotEmpty) _medicineInfoSection(),
+          if (medicines.isNotEmpty) _medSection(),
+          if (tests.isNotEmpty) _labSection(),
+          if (offer is String)
+            _section('Would you like to see $offer specialists?', [
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: active && !_doctorAnswered
+                        ? () {
+                            setState(() => _doctorAnswered = true);
+                            widget.onSay('Yes');
+                          }
+                        : null,
+                    child: const Text('Yes, show doctors'),
+                  ),
+                  OutlinedButton(
+                    onPressed: active && !_doctorAnswered
+                        ? () {
+                            setState(() => _doctorAnswered = true);
+                            widget.onSay('No');
+                          }
+                        : null,
+                    child: const Text('Not now'),
+                  ),
+                ],
+              ),
+            ]),
+          if (specialist.isNotEmpty) _doctorSection(),
+          if (scheduleDoctor != null) _scheduleSection(),
+          if (widget.message.actions['selected_slot'] is int &&
+              widget.message.actions['open_booking'] != true)
+            _section('Appointment selection', [
+              FilledButton(
+                onPressed: active
+                    ? () => widget.onSay('book appointment')
+                    : null,
+                child: const Text('Book appointment'),
+              ),
+              OutlinedButton(
+                onPressed: active
+                    ? () => widget.onSay('change schedule')
+                    : null,
+                child: const Text('Change schedule'),
+              ),
+            ]),
+        ],
+      ),
+    );
   }
 }
 
@@ -1059,7 +1164,6 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
   );
 }
 
-
 class _InfoChip extends StatelessWidget {
   const _InfoChip(this.icon, this.label);
   final IconData icon;
@@ -1081,7 +1185,11 @@ class _InfoChip extends StatelessWidget {
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              color: navy,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -1089,33 +1197,74 @@ class _InfoChip extends StatelessWidget {
   );
 }
 
-String _shortTime(String value) => value.length >= 5 ? value.substring(0, 5) : value;
+String _shortTime(String value) =>
+    value.length >= 5 ? value.substring(0, 5) : value;
 
 class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({required this.icon, required this.title, required this.detail,
-    required this.caption, this.onTap});
+  const _ChoiceTile({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.caption,
+    this.onTap,
+  });
   final IconData icon;
   final String title, detail, caption;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
     color: const Color(0xFFF3FAF7),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: cardBorder)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: cardBorder),
+    ),
     clipBehavior: Clip.antiAlias,
-    child: InkWell(onTap: onTap, child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Container(width: 36, height: 36, decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: green, size: 19)),
-        const SizedBox(width: 10),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 14)),
-          const SizedBox(height: 3),
-          Text(detail, style: const TextStyle(color: navy, fontSize: 13)),
-          Text(caption, style: const TextStyle(color: muted, fontSize: 12)),
-        ])),
-        if (onTap != null) const Icon(Icons.chevron_right_rounded, color: green, size: 20),
-      ]),
-    )),
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: mint,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: green, size: 19),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: navy,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    detail,
+                    style: const TextStyle(color: navy, fontSize: 13),
+                  ),
+                  Text(
+                    caption,
+                    style: const TextStyle(color: muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              const Icon(Icons.chevron_right_rounded, color: green, size: 20),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -1127,31 +1276,97 @@ class _DoctorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: const Color(0xFFF3FAF7),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: cardBorder)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: cardBorder),
+    ),
     clipBehavior: Clip.antiAlias,
-    child: InkWell(onTap: onTap, child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        DoctorAvatar(doctor: doctor, size: 42),
-        const SizedBox(width: 10),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$number. ${doctor.fullName}', style: const TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 14)),
-          const SizedBox(height: 3),
-          Text(doctor.specialty, style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.w600)),
-          Text(doctor.hospital, style: const TextStyle(color: muted, fontSize: 12, height: 1.35)),
-          const SizedBox(height: 7),
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            Text(doctor.rating == null ? 'Not rated' : '★ ${doctor.rating} (${doctor.ratingCount})', style: const TextStyle(color: navy, fontSize: 12)),
-            Text('৳${doctor.consultationFee.toStringAsFixed(0)}', style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.w700)),
-          ]),
-          if (onTap != null) ...[
-            const SizedBox(height: 7),
-            const Text('View schedules', style: TextStyle(color: deepMint, fontSize: 12, fontWeight: FontWeight.w700)),
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DoctorAvatar(doctor: doctor, size: 42),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$number. ${doctor.fullName}',
+                    style: const TextStyle(
+                      color: navy,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    doctor.specialty,
+                    style: const TextStyle(
+                      color: green,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    doctor.hospital,
+                    style: const TextStyle(
+                      color: muted,
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        doctor.rating == null
+                            ? 'Not rated'
+                            : '★ ${doctor.rating} (${doctor.ratingCount})',
+                        style: const TextStyle(color: navy, fontSize: 12),
+                      ),
+                      Text(
+                        '৳${doctor.consultationFee.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          color: green,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (onTap != null) ...[
+                    const SizedBox(height: 7),
+                    const Text(
+                      'View schedules',
+                      style: TextStyle(
+                        color: deepMint,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (onTap != null)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: green,
+                  size: 20,
+                ),
+              ),
           ],
-        ])),
-        if (onTap != null) const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.chevron_right_rounded, color: green, size: 20)),
-      ]),
-    )),
+        ),
+      ),
+    ),
   );
 }
 
@@ -1170,66 +1385,86 @@ class _MedicineInfoTile extends StatelessWidget {
     final inStock = med['in_stock'] == true;
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFFF3FAF7), border: Border.all(color: cardBorder), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3FAF7),
+        border: Border.all(color: cardBorder),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: 64,
-            height: 64,
-            color: mint,
-            child: url == null
-                ? const Icon(Icons.medication_rounded, color: green, size: 30)
-                : Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Icons.medication_rounded, color: green, size: 30),
-                  ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                med['name']?.toString() ?? '',
-                style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 15),
-              ),
-              if ((med['generic_name']?.toString() ?? '').isNotEmpty)
-                Text(med['generic_name'].toString(), style: const TextStyle(color: muted, fontSize: 12.5)),
-              Text(
-                [med['dosage_form'], med['manufacturer']]
-                    .where((v) => v != null && v.toString().isNotEmpty)
-                    .join(' • '),
-                style: const TextStyle(color: muted, fontSize: 12),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (med['price'] != null)
-                    StatusPill(label: '৳${med['price']}', color: navy),
-                  if (med['source'] == 'carelink')
-                    StatusPill(label: inStock ? 'In stock' : 'Out of stock'),
-                  if (med['requires_prescription'] == true || med['source'] != 'carelink')
-                    const StatusPill(
-                      label: 'Prescription needed',
-                      color: Color(0xFFB7791F),
-                      icon: Icons.receipt_long_rounded,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 64,
+              height: 64,
+              color: mint,
+              child: url == null
+                  ? const Icon(Icons.medication_rounded, color: green, size: 30)
+                  : Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.medication_rounded,
+                        color: green,
+                        size: 30,
+                      ),
                     ),
-                  if ((med['used_for']?.toString() ?? '').isNotEmpty)
-                    StatusPill(label: 'For ${med['used_for']}', color: green, icon: Icons.healing_rounded),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
-    ));
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  med['name']?.toString() ?? '',
+                  style: const TextStyle(
+                    color: navy,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                if ((med['generic_name']?.toString() ?? '').isNotEmpty)
+                  Text(
+                    med['generic_name'].toString(),
+                    style: const TextStyle(color: muted, fontSize: 12.5),
+                  ),
+                Text(
+                  [med['dosage_form'], med['manufacturer']]
+                      .where((v) => v != null && v.toString().isNotEmpty)
+                      .join(' • '),
+                  style: const TextStyle(color: muted, fontSize: 12),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (med['price'] != null)
+                      StatusPill(label: '৳${med['price']}', color: navy),
+                    if (med['source'] == 'carelink')
+                      StatusPill(label: inStock ? 'In stock' : 'Out of stock'),
+                    if (med['requires_prescription'] == true ||
+                        med['source'] != 'carelink')
+                      const StatusPill(
+                        label: 'Prescription needed',
+                        color: Color(0xFFB7791F),
+                        icon: Icons.receipt_long_rounded,
+                      ),
+                    if ((med['used_for']?.toString() ?? '').isNotEmpty)
+                      StatusPill(
+                        label: 'For ${med['used_for']}',
+                        color: green,
+                        icon: Icons.healing_rounded,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
