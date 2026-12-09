@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 
 import 'carelink_colors.dart';
 
@@ -232,7 +233,11 @@ ThemeData buildCareLinkTheme() {
         fontSize: 20,
         fontWeight: FontWeight.w800,
       ),
-      contentTextStyle: const TextStyle(color: muted, fontSize: 14.5, height: 1.45),
+      contentTextStyle: const TextStyle(
+        color: muted,
+        fontSize: 14.5,
+        height: 1.45,
+      ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: surfaceWhite,
@@ -258,10 +263,18 @@ ThemeData buildCareLinkTheme() {
         fontWeight: FontWeight.w600,
         fontSize: 15,
       ),
-      subtitleTextStyle: const TextStyle(color: muted, fontSize: 13, height: 1.35),
+      subtitleTextStyle: const TextStyle(
+        color: muted,
+        fontSize: 13,
+        height: 1.35,
+      ),
       shape: rounded,
     ),
-    dividerTheme: const DividerThemeData(color: Color(0xFFDCEFE7), thickness: 1, space: 24),
+    dividerTheme: const DividerThemeData(
+      color: Color(0xFFDCEFE7),
+      thickness: 1,
+      space: 24,
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: green,
       linearTrackColor: Color(0xFFD4EFE5),
@@ -297,8 +310,14 @@ ThemeData buildCareLinkTheme() {
       indicatorColor: Color(0xFFC6EBDD),
       selectedIconTheme: IconThemeData(color: tealDeep),
       unselectedIconTheme: IconThemeData(color: navy),
-      selectedLabelTextStyle: TextStyle(color: tealDeep, fontWeight: FontWeight.w800),
-      unselectedLabelTextStyle: TextStyle(color: muted, fontWeight: FontWeight.w600),
+      selectedLabelTextStyle: TextStyle(
+        color: tealDeep,
+        fontWeight: FontWeight.w800,
+      ),
+      unselectedLabelTextStyle: TextStyle(
+        color: muted,
+        fontWeight: FontWeight.w600,
+      ),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(

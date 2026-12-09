@@ -28,18 +28,41 @@ class _AdminSection {
 }
 
 const _sections = [
-  _AdminSection('Overview', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded),
-  _AdminSection('Appointments', Icons.event_note_outlined, Icons.event_note_rounded),
+  _AdminSection(
+    'Overview',
+    Icons.space_dashboard_outlined,
+    Icons.space_dashboard_rounded,
+  ),
+  _AdminSection(
+    'Appointments',
+    Icons.event_note_outlined,
+    Icons.event_note_rounded,
+  ),
   _AdminSection('Lab bookings', Icons.biotech_outlined, Icons.biotech_rounded),
-  _AdminSection('Orders', Icons.local_shipping_outlined, Icons.local_shipping_rounded),
-  _AdminSection('Doctors', Icons.medical_services_outlined, Icons.medical_services_rounded),
-  _AdminSection('Medicines', Icons.medication_outlined, Icons.medication_rounded),
+  _AdminSection(
+    'Orders',
+    Icons.local_shipping_outlined,
+    Icons.local_shipping_rounded,
+  ),
+  _AdminSection(
+    'Doctors',
+    Icons.medical_services_outlined,
+    Icons.medical_services_rounded,
+  ),
+  _AdminSection(
+    'Medicines',
+    Icons.medication_outlined,
+    Icons.medication_rounded,
+  ),
   _AdminSection('Patients', Icons.groups_outlined, Icons.groups_rounded),
 ];
 
 class _AdminDashboardPageState extends State<AdminDashboardPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: _sections.length, vsync: this);
+  late final TabController _tabs = TabController(
+    length: _sections.length,
+    vsync: this,
+  );
   final _api = AdminApiService();
   late Future<Map<String, dynamic>> _overview = _api.dashboard();
 
@@ -86,12 +109,36 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         onOpenSection: _go,
         onOpenDjango: _openDjangoAdmin,
       ),
-      AdminResourceTab(kind: AdminResourceKind.appointments, api: _api, onChanged: _refreshOverview),
-      AdminResourceTab(kind: AdminResourceKind.labBookings, api: _api, onChanged: _refreshOverview),
-      AdminResourceTab(kind: AdminResourceKind.orders, api: _api, onChanged: _refreshOverview),
-      AdminResourceTab(kind: AdminResourceKind.doctors, api: _api, onChanged: _refreshOverview),
-      AdminResourceTab(kind: AdminResourceKind.medicines, api: _api, onChanged: _refreshOverview),
-      AdminResourceTab(kind: AdminResourceKind.patients, api: _api, onChanged: _refreshOverview),
+      AdminResourceTab(
+        kind: AdminResourceKind.appointments,
+        api: _api,
+        onChanged: _refreshOverview,
+      ),
+      AdminResourceTab(
+        kind: AdminResourceKind.labBookings,
+        api: _api,
+        onChanged: _refreshOverview,
+      ),
+      AdminResourceTab(
+        kind: AdminResourceKind.orders,
+        api: _api,
+        onChanged: _refreshOverview,
+      ),
+      AdminResourceTab(
+        kind: AdminResourceKind.doctors,
+        api: _api,
+        onChanged: _refreshOverview,
+      ),
+      AdminResourceTab(
+        kind: AdminResourceKind.medicines,
+        api: _api,
+        onChanged: _refreshOverview,
+      ),
+      AdminResourceTab(
+        kind: AdminResourceKind.patients,
+        api: _api,
+        onChanged: _refreshOverview,
+      ),
     ],
   );
 
@@ -247,7 +294,14 @@ class _OverviewTab extends StatelessWidget {
 }
 
 class _Kpi {
-  const _Kpi(this.label, this.value, this.icon, this.color, {this.hint, this.section});
+  const _Kpi(
+    this.label,
+    this.value,
+    this.icon,
+    this.color, {
+    this.hint,
+    this.section,
+  });
   final String label, value;
   final IconData icon;
   final Color color;
@@ -268,9 +322,12 @@ class _OverviewBody extends StatelessWidget {
   final VoidCallback onRefresh;
   final VoidCallback onOpenDjango;
 
-  Map<String, dynamic> get kpis => Map<String, dynamic>.from(data['kpis'] as Map? ?? {});
-  Map<String, dynamic> get sections => Map<String, dynamic>.from(data['sections'] as Map? ?? {});
-  Map<String, dynamic> get recent => Map<String, dynamic>.from(data['recent'] as Map? ?? {});
+  Map<String, dynamic> get kpis =>
+      Map<String, dynamic>.from(data['kpis'] as Map? ?? {});
+  Map<String, dynamic> get sections =>
+      Map<String, dynamic>.from(data['sections'] as Map? ?? {});
+  Map<String, dynamic> get recent =>
+      Map<String, dynamic>.from(data['recent'] as Map? ?? {});
 
   static const _blue = Color(0xFF1C7ED6);
   static const _amber = Color(0xFFC98A12);
@@ -281,35 +338,88 @@ class _OverviewBody extends StatelessWidget {
 
   List<_Kpi> _kpis() => [
     if (kpis.containsKey('patients'))
-      _Kpi('Patients', _n('patients'), Icons.groups_rounded, green,
-          hint: '+${_n('new_patients_7d')} this week', section: 6),
+      _Kpi(
+        'Patients',
+        _n('patients'),
+        Icons.groups_rounded,
+        green,
+        hint: '+${_n('new_patients_7d')} this week',
+        section: 6,
+      ),
     if (kpis.containsKey('doctors_active'))
-      _Kpi('Active doctors', _n('doctors_active'), Icons.medical_services_rounded, _blue,
-          hint: '${_n('doctors_total')} listed', section: 4),
+      _Kpi(
+        'Active doctors',
+        _n('doctors_active'),
+        Icons.medical_services_rounded,
+        _blue,
+        hint: '${_n('doctors_total')} listed',
+        section: 4,
+      ),
     if (kpis.containsKey('appointments_total'))
-      _Kpi('Appointments', _n('appointments_total'), Icons.event_available_rounded, _violet,
-          hint: '${_n('appointments_pending')} pending • ${_n('appointments_today')} today', section: 1),
+      _Kpi(
+        'Appointments',
+        _n('appointments_total'),
+        Icons.event_available_rounded,
+        _violet,
+        hint:
+            '${_n('appointments_pending')} pending • ${_n('appointments_today')} today',
+        section: 1,
+      ),
     if (kpis.containsKey('lab_bookings_total'))
-      _Kpi('Lab bookings', _n('lab_bookings_total'), Icons.biotech_rounded, _amber,
-          hint: '${_n('lab_pending')} pending • ${_n('lab_in_progress')} in progress', section: 2),
+      _Kpi(
+        'Lab bookings',
+        _n('lab_bookings_total'),
+        Icons.biotech_rounded,
+        _amber,
+        hint:
+            '${_n('lab_pending')} pending • ${_n('lab_in_progress')} in progress',
+        section: 2,
+      ),
     if (kpis.containsKey('orders_total'))
-      _Kpi('Medicine orders', _n('orders_total'), Icons.local_shipping_rounded, _rose,
-          hint: '${_n('orders_open')} open', section: 3),
+      _Kpi(
+        'Medicine orders',
+        _n('orders_total'),
+        Icons.local_shipping_rounded,
+        _rose,
+        hint: '${_n('orders_open')} open',
+        section: 3,
+      ),
     if (kpis.containsKey('payments_recorded'))
-      _Kpi('Payments recorded', '৳${_n('payments_recorded')}', Icons.account_balance_wallet_rounded, deepMint,
-          hint: 'Lab ৳${_n('lab_revenue')} • Orders ৳${_n('order_revenue')}'),
+      _Kpi(
+        'Payments recorded',
+        '৳${_n('payments_recorded')}',
+        Icons.account_balance_wallet_rounded,
+        deepMint,
+        hint: 'Lab ৳${_n('lab_revenue')} • Orders ৳${_n('order_revenue')}',
+      ),
     if (kpis.containsKey('medicines_total'))
-      _Kpi('Medicines', _n('medicines_total'), Icons.medication_rounded, green,
-          hint: '${_n('medicines_out_of_stock')} out of stock', section: 5),
+      _Kpi(
+        'Medicines',
+        _n('medicines_total'),
+        Icons.medication_rounded,
+        green,
+        hint: '${_n('medicines_out_of_stock')} out of stock',
+        section: 5,
+      ),
     if (kpis.containsKey('ai_sessions'))
-      _Kpi('AI conversations', _n('ai_sessions'), Icons.smart_toy_rounded, _violet,
-          hint: '${_n('ai_messages_7d')} questions this week'),
+      _Kpi(
+        'AI conversations',
+        _n('ai_sessions'),
+        Icons.smart_toy_rounded,
+        _violet,
+        hint: '${_n('ai_messages_7d')} questions this week',
+      ),
   ];
 
   Widget _hero(BuildContext context) {
     final hour = DateTime.now().hour;
-    final greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-    final updated = DateTime.tryParse(data['generated_at']?.toString() ?? '')?.toLocal();
+    final greeting = hour < 12
+        ? 'Good morning'
+        : hour < 17
+        ? 'Good afternoon'
+        : 'Good evening';
+    final updated = DateTime.tryParse(data['generated_at']?.toString() ?? '')
+        ?.toLocal();
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -325,11 +435,16 @@ class _OverviewBody extends StatelessWidget {
               children: [
                 Text(
                   '$greeting,',
-                  style: TextStyle(color: Colors.white.withValues(alpha: .8), fontSize: 14),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .8),
+                    fontSize: 14,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  data['display_name']?.toString() ?? AuthSession.username ?? 'Administrator',
+                  data['display_name']?.toString() ??
+                      AuthSession.username ??
+                      'Administrator',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 24,
@@ -342,15 +457,26 @@ class _OverviewBody extends StatelessWidget {
                   updated == null
                       ? 'CareLink operations overview'
                       : 'Live overview • updated ${TimeOfDay.fromDateTime(updated).format(context)}',
-                  style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12.5),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .75),
+                    fontSize: 12.5,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _HeroButton(icon: Icons.refresh_rounded, label: 'Refresh', onTap: onRefresh),
-                    _HeroButton(icon: Icons.admin_panel_settings_rounded, label: 'Django admin', onTap: onOpenDjango),
+                    _HeroButton(
+                      icon: Icons.refresh_rounded,
+                      label: 'Refresh',
+                      onTap: onRefresh,
+                    ),
+                    _HeroButton(
+                      icon: Icons.admin_panel_settings_rounded,
+                      label: 'Django admin',
+                      onTap: onOpenDjango,
+                    ),
                   ],
                 ),
               ],
@@ -365,7 +491,11 @@ class _OverviewBody extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white.withValues(alpha: .25)),
             ),
-            child: const Icon(Icons.monitor_heart_rounded, color: Colors.white, size: 38),
+            child: const Icon(
+              Icons.monitor_heart_rounded,
+              color: Colors.white,
+              size: 38,
+            ),
           ),
         ],
       ),
@@ -373,7 +503,9 @@ class _OverviewBody extends StatelessWidget {
   }
 
   Widget _alerts() {
-    final alerts = (data['alerts'] as List? ?? const []).whereType<Map>().toList();
+    final alerts = (data['alerts'] as List? ?? const [])
+        .whereType<Map>()
+        .toList();
     if (alerts.isEmpty) {
       return const GlassCard(
         child: Row(
@@ -390,20 +522,30 @@ class _OverviewBody extends StatelessWidget {
         ),
       );
     }
-    const sectionIndex = {'appointments': 1, 'labs': 2, 'orders': 3, 'medicines': 5};
+    const sectionIndex = {
+      'appointments': 1,
+      'labs': 2,
+      'orders': 3,
+      'medicines': 5,
+    };
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionTitle(title: 'Needs attention', icon: Icons.notifications_active_rounded),
+          const SectionTitle(
+            title: 'Needs attention',
+            icon: Icons.notifications_active_rounded,
+          ),
           const SizedBox(height: 6),
           for (final alert in alerts)
             ListTile(
               dense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 4),
               leading: Icon(
-                alert['level'] == 'warning' ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+                alert['level'] == 'warning'
+                    ? Icons.error_outline_rounded
+                    : Icons.info_outline_rounded,
                 color: alert['level'] == 'warning' ? _amber : _blue,
               ),
               title: Text(alert['message'].toString()),
@@ -418,7 +560,9 @@ class _OverviewBody extends StatelessWidget {
   }
 
   Widget _trend() {
-    final trend = (data['trend'] as List? ?? const []).whereType<Map>().toList();
+    final trend = (data['trend'] as List? ?? const [])
+        .whereType<Map>()
+        .toList();
     double v(Map row, String key) => (row[key] as num?)?.toDouble() ?? 0.0;
     final labels = [
       for (final row in trend)
@@ -441,11 +585,17 @@ class _OverviewBody extends StatelessWidget {
             labels: labels,
             series: [
               if (kpis.containsKey('appointments_total'))
-                ChartSeries('Appointments', _violet, [for (final r in trend) v(r, 'appointments')]),
+                ChartSeries('Appointments', _violet, [
+                  for (final r in trend) v(r, 'appointments'),
+                ]),
               if (kpis.containsKey('lab_bookings_total'))
-                ChartSeries('Lab bookings', _amber, [for (final r in trend) v(r, 'lab_bookings')]),
+                ChartSeries('Lab bookings', _amber, [
+                  for (final r in trend) v(r, 'lab_bookings'),
+                ]),
               if (kpis.containsKey('orders_total'))
-                ChartSeries('Orders', green, [for (final r in trend) v(r, 'orders')]),
+                ChartSeries('Orders', green, [
+                  for (final r in trend) v(r, 'orders'),
+                ]),
             ],
           ),
         ],
@@ -467,14 +617,23 @@ class _OverviewBody extends StatelessWidget {
           DonutChart(
             values: [for (final e in entries) (e.value as num).toDouble()],
             labels: [for (final e in entries) label(e.key.toString())],
-            colors: [for (final e in entries) StatusPill.colorFor(e.key.toString())],
+            colors: [
+              for (final e in entries) StatusPill.colorFor(e.key.toString()),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _ranked(String title, IconData icon, List? rows, String labelKey, String valueKey, Color color) {
+  Widget _ranked(
+    String title,
+    IconData icon,
+    List? rows,
+    String labelKey,
+    String valueKey,
+    Color color,
+  ) {
     if (rows == null) return const SizedBox.shrink();
     return GlassCard(
       child: Column(
@@ -486,7 +645,10 @@ class _OverviewBody extends StatelessWidget {
             color: color,
             items: [
               for (final row in rows.whereType<Map>())
-                (row[labelKey]?.toString() ?? '—', (row[valueKey] as num?)?.toDouble() ?? 0.0),
+                (
+                  row[labelKey]?.toString() ?? '—',
+                  (row[valueKey] as num?)?.toDouble() ?? 0.0,
+                ),
             ],
           ),
         ],
@@ -497,9 +659,17 @@ class _OverviewBody extends StatelessWidget {
   Widget _recent() {
     final tabs = <(String, List<Map>, int)>[
       if (recent['appointments'] is List)
-        ('Appointments', (recent['appointments'] as List).whereType<Map>().toList(), 1),
+        (
+          'Appointments',
+          (recent['appointments'] as List).whereType<Map>().toList(),
+          1,
+        ),
       if (recent['lab_bookings'] is List)
-        ('Lab bookings', (recent['lab_bookings'] as List).whereType<Map>().toList(), 2),
+        (
+          'Lab bookings',
+          (recent['lab_bookings'] as List).whereType<Map>().toList(),
+          2,
+        ),
       if (recent['orders'] is List)
         ('Orders', (recent['orders'] as List).whereType<Map>().toList(), 3),
     ];
@@ -510,7 +680,10 @@ class _OverviewBody extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionTitle(title: 'Recent activity', icon: Icons.history_rounded),
+            const SectionTitle(
+              title: 'Recent activity',
+              icon: Icons.history_rounded,
+            ),
             TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
@@ -523,15 +696,23 @@ class _OverviewBody extends StatelessWidget {
                 children: [
                   for (final t in tabs)
                     t.$2.isEmpty
-                        ? const Center(child: Text('Nothing yet', style: TextStyle(color: muted)))
+                        ? const Center(
+                            child: Text(
+                              'Nothing yet',
+                              style: TextStyle(color: muted),
+                            ),
+                          )
                         : ListView.separated(
                             padding: const EdgeInsets.only(top: 6),
                             itemCount: t.$2.length + 1,
-                            separatorBuilder: (_, _) => const Divider(height: 1),
+                            separatorBuilder: (_, _) =>
+                                const Divider(height: 1),
                             itemBuilder: (context, i) => i == t.$2.length
                                 ? TextButton(
                                     onPressed: () => onOpenSection(t.$3),
-                                    child: Text('Manage all ${t.$1.toLowerCase()}'),
+                                    child: Text(
+                                      'Manage all ${t.$1.toLowerCase()}',
+                                    ),
                                   )
                                 : _RecentTile(row: t.$2[i], kind: t.$3),
                           ),
@@ -550,7 +731,11 @@ class _OverviewBody extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width >= 1100 ? 4 : width >= 700 ? 3 : 2;
+        final columns = width >= 1100
+            ? 4
+            : width >= 700
+            ? 3
+            : 2;
         final gap = 12.0;
         final tile = (width - 32 - gap * (columns - 1)) / columns;
         final twoUp = width >= 900;
@@ -580,7 +765,9 @@ class _OverviewBody extends StatelessWidget {
                     width: tile,
                     child: _KpiCard(
                       kpi: k,
-                      onTap: k.section == null ? null : () => onOpenSection(k.section!),
+                      onTap: k.section == null
+                          ? null
+                          : () => onOpenSection(k.section!),
                     ),
                   ),
               ],
@@ -596,21 +783,54 @@ class _OverviewBody extends StatelessWidget {
             _trend(),
             const SizedBox(height: 14),
             pair(
-              _donut('Appointment status', Icons.event_note_rounded, sections['appointment_status'] as Map?, 1),
-              _donut('Lab booking status', Icons.biotech_rounded, sections['lab_status'] as Map?, 2),
+              _donut(
+                'Appointment status',
+                Icons.event_note_rounded,
+                sections['appointment_status'] as Map?,
+                1,
+              ),
+              _donut(
+                'Lab booking status',
+                Icons.biotech_rounded,
+                sections['lab_status'] as Map?,
+                2,
+              ),
             ),
             const SizedBox(height: 12),
             pair(
-              _donut('Order status', Icons.local_shipping_rounded, sections['order_status'] as Map?, 3),
-              _ranked('Most booked specialties', Icons.star_rounded, sections['top_specialties'] as List?,
-                  'doctor__specialty', 'appointments', _violet),
+              _donut(
+                'Order status',
+                Icons.local_shipping_rounded,
+                sections['order_status'] as Map?,
+                3,
+              ),
+              _ranked(
+                'Most booked specialties',
+                Icons.star_rounded,
+                sections['top_specialties'] as List?,
+                'doctor__specialty',
+                'appointments',
+                _violet,
+              ),
             ),
             const SizedBox(height: 12),
             pair(
-              _ranked('Most booked lab tests', Icons.science_rounded, sections['top_tests'] as List?,
-                  'slot__offering__test__name', 'bookings', _amber),
-              _ranked('Doctors by specialty', Icons.medical_services_rounded, sections['specialties'] as List?,
-                  'specialty', 'doctors', _blue),
+              _ranked(
+                'Most booked lab tests',
+                Icons.science_rounded,
+                sections['top_tests'] as List?,
+                'slot__offering__test__name',
+                'bookings',
+                _amber,
+              ),
+              _ranked(
+                'Doctors by specialty',
+                Icons.medical_services_rounded,
+                sections['specialties'] as List?,
+                'specialty',
+                'doctors',
+                _blue,
+              ),
             ),
             const SizedBox(height: 12),
             _recent(),
@@ -622,7 +842,11 @@ class _OverviewBody extends StatelessWidget {
 }
 
 class _HeroButton extends StatelessWidget {
-  const _HeroButton({required this.icon, required this.label, required this.onTap});
+  const _HeroButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -643,7 +867,11 @@ class _HeroButton extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
             ),
           ],
         ),
@@ -688,7 +916,11 @@ class _KpiCard extends StatelessWidget {
         ),
         Text(
           kpi.label,
-          style: const TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 13),
+          style: const TextStyle(
+            color: navy,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
         ),
         if (kpi.hint != null) ...[
           const SizedBox(height: 2),

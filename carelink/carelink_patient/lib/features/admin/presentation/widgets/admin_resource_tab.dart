@@ -8,7 +8,14 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/carelink_ui.dart';
 import '../../data/admin_api_service.dart';
 
-enum AdminResourceKind { appointments, labBookings, orders, doctors, medicines, patients }
+enum AdminResourceKind {
+  appointments,
+  labBookings,
+  orders,
+  doctors,
+  medicines,
+  patients,
+}
 
 class _Config {
   const _Config(this.path, this.title, this.icon, this.search, this.filters);
@@ -20,33 +27,78 @@ class _Config {
 }
 
 const _configs = {
-  AdminResourceKind.appointments: _Config('appointments', 'Appointments', Icons.event_note_rounded,
-      'Search patient, doctor, specialty or ID', [
-        ('All', 'status', ''), ('Pending', 'status', 'pending'), ('Confirmed', 'status', 'confirmed'),
-        ('Completed', 'status', 'completed'), ('Declined', 'status', 'declined'), ('Cancelled', 'status', 'cancelled'),
-      ]),
-  AdminResourceKind.labBookings: _Config('lab-bookings', 'Lab bookings', Icons.biotech_rounded,
-      'Search patient, test, center or ID', [
-        ('All', 'status', ''), ('Pending', 'status', 'pending'), ('Confirmed', 'status', 'confirmed'),
-        ('Processing', 'status', 'processing'), ('Completed', 'status', 'completed'),
-        ('Declined', 'status', 'declined'), ('Cancelled', 'status', 'cancelled'),
-      ]),
-  AdminResourceKind.orders: _Config('medicine-orders', 'Medicine orders', Icons.local_shipping_rounded,
-      'Search patient, address or order ID', [
-        ('All', 'status', ''), ('New', 'status', 'placed'), ('Processing', 'status', 'processing'),
-        ('Out for delivery', 'status', 'dispatched'), ('Delivered', 'status', 'delivered'),
-        ('Cancelled', 'status', 'cancelled'),
-      ]),
-  AdminResourceKind.doctors: _Config('doctors', 'Doctors', Icons.medical_services_rounded,
-      'Search name, specialty or hospital', [
-        ('All', 'active', ''), ('Active', 'active', 'true'), ('Hidden', 'active', 'false'),
-      ]),
-  AdminResourceKind.medicines: _Config('medicines', 'Medicines', Icons.medication_rounded,
-      'Search brand, generic or manufacturer', [
-        ('All', 'stock', ''), ('In stock', 'stock', 'in'), ('Out of stock', 'stock', 'out'),
-      ]),
-  AdminResourceKind.patients: _Config('patients', 'Patients', Icons.groups_rounded,
-      'Search name, username, email or phone', []),
+  AdminResourceKind.appointments: _Config(
+    'appointments',
+    'Appointments',
+    Icons.event_note_rounded,
+    'Search patient, doctor, specialty or ID',
+    [
+      ('All', 'status', ''),
+      ('Pending', 'status', 'pending'),
+      ('Confirmed', 'status', 'confirmed'),
+      ('Completed', 'status', 'completed'),
+      ('Declined', 'status', 'declined'),
+      ('Cancelled', 'status', 'cancelled'),
+    ],
+  ),
+  AdminResourceKind.labBookings: _Config(
+    'lab-bookings',
+    'Lab bookings',
+    Icons.biotech_rounded,
+    'Search patient, test, center or ID',
+    [
+      ('All', 'status', ''),
+      ('Pending', 'status', 'pending'),
+      ('Confirmed', 'status', 'confirmed'),
+      ('Processing', 'status', 'processing'),
+      ('Completed', 'status', 'completed'),
+      ('Declined', 'status', 'declined'),
+      ('Cancelled', 'status', 'cancelled'),
+    ],
+  ),
+  AdminResourceKind.orders: _Config(
+    'medicine-orders',
+    'Medicine orders',
+    Icons.local_shipping_rounded,
+    'Search patient, address or order ID',
+    [
+      ('All', 'status', ''),
+      ('New', 'status', 'placed'),
+      ('Processing', 'status', 'processing'),
+      ('Out for delivery', 'status', 'dispatched'),
+      ('Delivered', 'status', 'delivered'),
+      ('Cancelled', 'status', 'cancelled'),
+    ],
+  ),
+  AdminResourceKind.doctors: _Config(
+    'doctors',
+    'Doctors',
+    Icons.medical_services_rounded,
+    'Search name, specialty or hospital',
+    [
+      ('All', 'active', ''),
+      ('Active', 'active', 'true'),
+      ('Hidden', 'active', 'false'),
+    ],
+  ),
+  AdminResourceKind.medicines: _Config(
+    'medicines',
+    'Medicines',
+    Icons.medication_rounded,
+    'Search brand, generic or manufacturer',
+    [
+      ('All', 'stock', ''),
+      ('In stock', 'stock', 'in'),
+      ('Out of stock', 'stock', 'out'),
+    ],
+  ),
+  AdminResourceKind.patients: _Config(
+    'patients',
+    'Patients',
+    Icons.groups_rounded,
+    'Search name, username, email or phone',
+    [],
+  ),
 };
 
 const _actionLabels = {
@@ -111,7 +163,9 @@ class _AdminResourceTabState extends State<AdminResourceTab>
         _config.path,
         query: _search.text,
         limit: _limit,
-        filters: selected == null || selected.$3.isEmpty ? const {} : {selected.$2: selected.$3},
+        filters: selected == null || selected.$3.isEmpty
+            ? const {}
+            : {selected.$2: selected.$3},
       );
     });
   }
@@ -129,7 +183,11 @@ class _AdminResourceTabState extends State<AdminResourceTab>
   void _snack(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-  Future<void> _update(int id, Map<String, dynamic> changes, String done) async {
+  Future<void> _update(
+    int id,
+    Map<String, dynamic> changes,
+    String done,
+  ) async {
     if (_busy.contains(id)) return;
     setState(() => _busy.add(id));
     try {
@@ -154,9 +212,14 @@ class _AdminResourceTabState extends State<AdminResourceTab>
         context: context,
         builder: (context) => AlertDialog(
           title: Text('$label #${row['id']}?'),
-          content: const Text('The patient will see this status change in their notifications.'),
+          content: const Text(
+            'The patient will see this status change in their notifications.',
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep'),
+            ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: danger),
               onPressed: () => Navigator.pop(context, true),
@@ -167,11 +230,19 @@ class _AdminResourceTabState extends State<AdminResourceTab>
       );
       if (ok != true) return;
     }
-    await _update(row['id'] as int, {'status': status}, '#${row['id']} updated to $status.');
+    await _update(row['id'] as int, {
+      'status': status,
+    }, '#${row['id']} updated to $status.');
   }
 
-  Future<void> _editAmount(Map<String, dynamic> row, String field, String title) async {
-    final controller = TextEditingController(text: row[field]?.toString() ?? '');
+  Future<void> _editAmount(
+    Map<String, dynamic> row,
+    String field,
+    String title,
+  ) async {
+    final controller = TextEditingController(
+      text: row[field]?.toString() ?? '',
+    );
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -180,10 +251,16 @@ class _AdminResourceTabState extends State<AdminResourceTab>
           controller: controller,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(prefixText: '৳ ', labelText: 'Amount'),
+          decoration: const InputDecoration(
+            prefixText: '৳ ',
+            labelText: 'Amount',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text('Save'),
@@ -341,12 +418,17 @@ class _AdminResourceTabState extends State<AdminResourceTab>
   String _clock(String? hhmmss) {
     final parts = (hhmmss ?? '').split(':');
     if (parts.length < 2) return hhmmss ?? '';
-    final t = TimeOfDay(hour: int.tryParse(parts[0]) ?? 0, minute: int.tryParse(parts[1]) ?? 0);
+    final t = TimeOfDay(
+      hour: int.tryParse(parts[0]) ?? 0,
+      minute: int.tryParse(parts[1]) ?? 0,
+    );
     return t.format(context);
   }
 
   Widget _statusActions(Map<String, dynamic> row) {
-    final next = (row['next_statuses'] as List? ?? const []).map((e) => e.toString()).toList();
+    final next = (row['next_statuses'] as List? ?? const [])
+        .map((e) => e.toString())
+        .toList();
     if (next.isEmpty) return const SizedBox.shrink();
     final busy = _busy.contains(row['id']);
     return Padding(
@@ -364,13 +446,21 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                       visualDensity: VisualDensity.compact,
                     ),
                     onPressed: busy ? null : () => _changeStatus(row, status),
-                    icon: Icon(_actionLabels[status]?.$2 ?? Icons.edit, size: 18),
+                    icon: Icon(
+                      _actionLabels[status]?.$2 ?? Icons.edit,
+                      size: 18,
+                    ),
                     label: Text(_actionLabels[status]?.$1 ?? status),
                   )
                 : FilledButton.icon(
-                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: busy ? null : () => _changeStatus(row, status),
-                    icon: Icon(_actionLabels[status]?.$2 ?? Icons.edit, size: 18),
+                    icon: Icon(
+                      _actionLabels[status]?.$2 ?? Icons.edit,
+                      size: 18,
+                    ),
                     label: Text(_actionLabels[status]?.$1 ?? status),
                   ),
         ],
@@ -386,13 +476,21 @@ class _AdminResourceTabState extends State<AdminResourceTab>
         Icon(icon, size: 16, color: muted),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, style: const TextStyle(color: muted, fontSize: 13, height: 1.3)),
+          child: Text(
+            text,
+            style: const TextStyle(color: muted, fontSize: 13, height: 1.3),
+          ),
         ),
       ],
     ),
   );
 
-  Widget _header(IconData icon, String title, String subtitle, Widget trailing) => Row(
+  Widget _header(
+    IconData icon,
+    String title,
+    String subtitle,
+    Widget trailing,
+  ) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       IconBadge(icon: icon, size: 42),
@@ -403,10 +501,17 @@ class _AdminResourceTabState extends State<AdminResourceTab>
           children: [
             Text(
               title,
-              style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 15),
+              style: const TextStyle(
+                color: navy,
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              ),
             ),
             const SizedBox(height: 2),
-            Text(subtitle, style: const TextStyle(color: muted, fontSize: 12.5)),
+            Text(
+              subtitle,
+              style: const TextStyle(color: muted, fontSize: 12.5),
+            ),
           ],
         ),
       ),
@@ -427,14 +532,22 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                 Icons.event_note_rounded,
                 '#${row['id']} • ${row['patient']}',
                 'with ${row['doctor']} (${row['specialty']})',
-                StatusPill(label: row['status_label']?.toString() ?? '', color: StatusPill.colorFor(row['status'].toString())),
+                StatusPill(
+                  label: row['status_label']?.toString() ?? '',
+                  color: StatusPill.colorFor(row['status'].toString()),
+                ),
               ),
-              _info(Icons.schedule_rounded,
-                  '${row['date'] ?? row['day']} • ${_clock(row['time']?.toString())} • ${row['consultation_type'] == 'video' ? 'Video call' : 'In-person visit'}'),
+              _info(
+                Icons.schedule_rounded,
+                '${row['date'] ?? row['day']} • ${_clock(row['time']?.toString())} • ${row['consultation_type'] == 'video' ? 'Video call' : 'In-person visit'}',
+              ),
               _info(Icons.local_hospital_outlined, '${row['hospital']}'),
-              _info(Icons.payments_outlined,
-                  '৳${row['fee']} • ${row['payment_status'] ?? 'No payment record'}${row['payment_method'] == null ? '' : ' (${row['payment_method']})'}'),
-              if ((row['note']?.toString() ?? '').isNotEmpty) _info(Icons.notes_rounded, row['note'].toString()),
+              _info(
+                Icons.payments_outlined,
+                '৳${row['fee']} • ${row['payment_status'] ?? 'No payment record'}${row['payment_method'] == null ? '' : ' (${row['payment_method']})'}',
+              ),
+              if ((row['note']?.toString() ?? '').isNotEmpty)
+                _info(Icons.notes_rounded, row['note'].toString()),
               _statusActions(row),
             ],
           ),
@@ -449,24 +562,43 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                 Icons.biotech_rounded,
                 '#${row['id']} • ${row['test']}',
                 '${row['patient']} • ${row['center']}',
-                StatusPill(label: row['status_label']?.toString() ?? '', color: StatusPill.colorFor(row['status'].toString())),
+                StatusPill(
+                  label: row['status_label']?.toString() ?? '',
+                  color: StatusPill.colorFor(row['status'].toString()),
+                ),
               ),
-              _info(Icons.schedule_rounded, _date(row['starts_at']?.toString())),
               _info(
-                row['collection_method'] == 'home' ? Icons.home_outlined : Icons.store_mall_directory_outlined,
-                row['collection_method'] == 'home' ? 'Home collection: ${row['address']}' : 'Visit diagnostic center',
+                Icons.schedule_rounded,
+                _date(row['starts_at']?.toString()),
               ),
-              _info(Icons.payments_outlined, '৳${row['fee']}${row['payment_method'] == null ? '' : ' • ${row['payment_method']}'}'),
               _info(
-                row['has_report'] == true ? Icons.picture_as_pdf_rounded : Icons.hourglass_empty_rounded,
-                row['has_report'] == true ? 'Report uploaded' : 'Report not uploaded yet (upload in Django admin)',
+                row['collection_method'] == 'home'
+                    ? Icons.home_outlined
+                    : Icons.store_mall_directory_outlined,
+                row['collection_method'] == 'home'
+                    ? 'Home collection: ${row['address']}'
+                    : 'Visit diagnostic center',
+              ),
+              _info(
+                Icons.payments_outlined,
+                '৳${row['fee']}${row['payment_method'] == null ? '' : ' • ${row['payment_method']}'}',
+              ),
+              _info(
+                row['has_report'] == true
+                    ? Icons.picture_as_pdf_rounded
+                    : Icons.hourglass_empty_rounded,
+                row['has_report'] == true
+                    ? 'Report uploaded'
+                    : 'Report not uploaded yet (upload in Django admin)',
               ),
               _statusActions(row),
             ],
           ),
         );
       case AdminResourceKind.orders:
-        final items = (row['items'] as List? ?? const []).whereType<Map>().toList();
+        final items = (row['items'] as List? ?? const [])
+            .whereType<Map>()
+            .toList();
         return GlassCard(
           blur: false,
           child: Column(
@@ -476,13 +608,25 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                 Icons.local_shipping_rounded,
                 'Order #${row['id']} • ${row['patient']}',
                 _date(row['created_at']?.toString()),
-                StatusPill(label: row['status_label']?.toString() ?? '', color: StatusPill.colorFor(row['status'].toString())),
+                StatusPill(
+                  label: row['status_label']?.toString() ?? '',
+                  color: StatusPill.colorFor(row['status'].toString()),
+                ),
               ),
-              _info(Icons.medication_outlined,
-                  items.map((i) => '${i['name']} × ${i['quantity']}').join(', ')),
-              _info(Icons.location_on_outlined, row['delivery_address']?.toString() ?? ''),
-              _info(Icons.payments_outlined, '৳${row['total']} • ${row['payment_status']} (${row['payment_method']})'),
-              if ((row['note']?.toString() ?? '').isNotEmpty) _info(Icons.notes_rounded, row['note'].toString()),
+              _info(
+                Icons.medication_outlined,
+                items.map((i) => '${i['name']} × ${i['quantity']}').join(', '),
+              ),
+              _info(
+                Icons.location_on_outlined,
+                row['delivery_address']?.toString() ?? '',
+              ),
+              _info(
+                Icons.payments_outlined,
+                '৳${row['total']} • ${row['payment_status']} (${row['payment_method']})',
+              ),
+              if ((row['note']?.toString() ?? '').isNotEmpty)
+                _info(Icons.notes_rounded, row['note'].toString()),
               _statusActions(row),
             ],
           ),
@@ -497,16 +641,27 @@ class _AdminResourceTabState extends State<AdminResourceTab>
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Avatar(url: row['photo_url']?.toString(), icon: Icons.person_rounded),
+                  _Avatar(
+                    url: row['photo_url']?.toString(),
+                    icon: Icons.person_rounded,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(row['full_name'].toString(),
-                            style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 15)),
-                        Text('${row['specialty']} • ${row['hospital']}',
-                            style: const TextStyle(color: muted, fontSize: 12.5)),
+                        Text(
+                          row['full_name'].toString(),
+                          style: const TextStyle(
+                            color: navy,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          '${row['specialty']} • ${row['hospital']}',
+                          style: const TextStyle(color: muted, fontSize: 12.5),
+                        ),
                       ],
                     ),
                   ),
@@ -514,26 +669,46 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                     value: active,
                     onChanged: _busy.contains(row['id'])
                         ? null
-                        : (v) => _update(row['id'] as int, {'is_active': v},
-                            v ? '${row['full_name']} is visible to patients.' : '${row['full_name']} is hidden from patients.'),
+                        : (v) => _update(
+                            row['id'] as int,
+                            {'is_active': v},
+                            v
+                                ? '${row['full_name']} is visible to patients.'
+                                : '${row['full_name']} is hidden from patients.',
+                          ),
                   ),
                 ],
               ),
-              _info(Icons.school_outlined, '${row['qualifications']} • ${row['experience_years']} years'),
-              _info(Icons.star_rounded,
-                  row['rating'] == null ? 'Not rated' : '${row['rating']} (${row['rating_count']} reviews)'),
-              _info(Icons.event_available_outlined,
-                  '${row['appointments'] ?? 0} appointments • ${row['slots'] ?? 0} weekly slots'),
+              _info(
+                Icons.school_outlined,
+                '${row['qualifications']} • ${row['experience_years']} years',
+              ),
+              _info(
+                Icons.star_rounded,
+                row['rating'] == null
+                    ? 'Not rated'
+                    : '${row['rating']} (${row['rating_count']} reviews)',
+              ),
+              _info(
+                Icons.event_available_outlined,
+                '${row['appointments'] ?? 0} appointments • ${row['slots'] ?? 0} weekly slots',
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
                   StatusPill(label: active ? 'Active' : 'Inactive'),
                   const Spacer(),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: _busy.contains(row['id'])
                         ? null
-                        : () => _editAmount(row, 'consultation_fee', 'Consultation fee'),
+                        : () => _editAmount(
+                            row,
+                            'consultation_fee',
+                            'Consultation fee',
+                          ),
                     icon: const Icon(Icons.edit_outlined, size: 17),
                     label: Text('৳${row['consultation_fee']}'),
                   ),
@@ -548,30 +723,49 @@ class _AdminResourceTabState extends State<AdminResourceTab>
           blur: false,
           child: Row(
             children: [
-              _Avatar(url: row['image_url']?.toString(), icon: Icons.medication_rounded),
+              _Avatar(
+                url: row['image_url']?.toString(),
+                icon: Icons.medication_rounded,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(row['name'].toString(),
-                        style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 15)),
-                    Text('${row['generic_name']} • ${row['category']}',
-                        style: const TextStyle(color: muted, fontSize: 12.5)),
+                    Text(
+                      row['name'].toString(),
+                      style: const TextStyle(
+                        color: navy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      '${row['generic_name']} • ${row['category']}',
+                      style: const TextStyle(color: muted, fontSize: 12.5),
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        StatusPill(label: inStock ? 'In stock' : 'Out of stock'),
+                        StatusPill(
+                          label: inStock ? 'In stock' : 'Out of stock',
+                        ),
                         if (row['requires_prescription'] == true)
-                          const StatusPill(label: 'Rx', color: Color(0xFF7048E8), icon: Icons.receipt_long_rounded),
+                          const StatusPill(
+                            label: 'Rx',
+                            color: Color(0xFF7048E8),
+                            icon: Icons.receipt_long_rounded,
+                          ),
                         ActionChip(
                           visualDensity: VisualDensity.compact,
                           avatar: const Icon(Icons.edit_outlined, size: 15),
                           label: Text('৳${row['price']}'),
-                          onPressed: _busy.contains(row['id']) ? null : () => _editAmount(row, 'price', 'Price'),
+                          onPressed: _busy.contains(row['id'])
+                              ? null
+                              : () => _editAmount(row, 'price', 'Price'),
                         ),
                       ],
                     ),
@@ -582,8 +776,13 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                 value: inStock,
                 onChanged: _busy.contains(row['id'])
                     ? null
-                    : (v) => _update(row['id'] as int, {'in_stock': v},
-                        v ? '${row['name']} marked in stock.' : '${row['name']} marked out of stock.'),
+                    : (v) => _update(
+                        row['id'] as int,
+                        {'in_stock': v},
+                        v
+                            ? '${row['name']} marked in stock.'
+                            : '${row['name']} marked out of stock.',
+                      ),
               ),
             ],
           ),
@@ -598,23 +797,41 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                 Icons.person_rounded,
                 row['name'].toString(),
                 '@${row['username']} • joined ${_date(row['joined']?.toString(), time: false)}',
-                StatusPill(label: row['is_active'] == true ? 'Active' : 'Inactive'),
+                StatusPill(
+                  label: row['is_active'] == true ? 'Active' : 'Inactive',
+                ),
               ),
-              if ((row['email']?.toString() ?? '').isNotEmpty) _info(Icons.mail_outline_rounded, row['email'].toString()),
-              if ((row['phone']?.toString() ?? '').isNotEmpty) _info(Icons.phone_outlined, row['phone'].toString()),
-              _info(Icons.badge_outlined, [
-                if (row['age'] != null) '${row['age']} yrs',
-                if ((row['gender']?.toString() ?? '').isNotEmpty) row['gender'].toString(),
-                if ((row['blood_group']?.toString() ?? '').isNotEmpty) 'Blood ${row['blood_group']}',
-              ].join(' • ').ifEmpty('Profile incomplete')),
+              if ((row['email']?.toString() ?? '').isNotEmpty)
+                _info(Icons.mail_outline_rounded, row['email'].toString()),
+              if ((row['phone']?.toString() ?? '').isNotEmpty)
+                _info(Icons.phone_outlined, row['phone'].toString()),
+              _info(
+                Icons.badge_outlined,
+                [
+                  if (row['age'] != null) '${row['age']} yrs',
+                  if ((row['gender']?.toString() ?? '').isNotEmpty)
+                    row['gender'].toString(),
+                  if ((row['blood_group']?.toString() ?? '').isNotEmpty)
+                    'Blood ${row['blood_group']}',
+                ].join(' • ').ifEmpty('Profile incomplete'),
+              ),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _CountChip(Icons.event_note_rounded, '${row['appointments']} appointments'),
-                  _CountChip(Icons.biotech_rounded, '${row['lab_bookings']} lab bookings'),
-                  _CountChip(Icons.local_shipping_rounded, '${row['orders']} orders'),
+                  _CountChip(
+                    Icons.event_note_rounded,
+                    '${row['appointments']} appointments',
+                  ),
+                  _CountChip(
+                    Icons.biotech_rounded,
+                    '${row['lab_bookings']} lab bookings',
+                  ),
+                  _CountChip(
+                    Icons.local_shipping_rounded,
+                    '${row['orders']} orders',
+                  ),
                 ],
               ),
             ],
@@ -646,7 +863,14 @@ class _CountChip extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: green),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: navy,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     ),
   );
@@ -660,7 +884,8 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var link = url;
-    if (link != null && link.startsWith('/')) link = '${ApiConfig.baseUrl}$link';
+    if (link != null && link.startsWith('/'))
+      link = '${ApiConfig.baseUrl}$link';
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Container(
@@ -672,7 +897,8 @@ class _Avatar extends StatelessWidget {
             : Image.network(
                 link,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(icon, color: green.withValues(alpha: .7), size: 28),
+                errorBuilder: (_, _, _) =>
+                    Icon(icon, color: green.withValues(alpha: .7), size: 28),
               ),
       ),
     );

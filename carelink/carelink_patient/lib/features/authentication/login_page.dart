@@ -139,7 +139,9 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                                 ],
                                 decoration: const InputDecoration(
                                   labelText: 'Username or email',
-                                  prefixIcon: Icon(Icons.person_outline_rounded),
+                                  prefixIcon: Icon(
+                                    Icons.person_outline_rounded,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 14),
@@ -155,10 +157,15 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                                 onFieldSubmitted: (_) => _login(),
                                 decoration: InputDecoration(
                                   labelText: 'Password',
-                                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                                  prefixIcon: const Icon(
+                                    Icons.lock_outline_rounded,
+                                  ),
                                   suffixIcon: IconButton(
-                                    tooltip: _hide ? 'Show password' : 'Hide password',
-                                    onPressed: () => setState(() => _hide = !_hide),
+                                    tooltip: _hide
+                                        ? 'Show password'
+                                        : 'Hide password',
+                                    onPressed: () =>
+                                        setState(() => _hide = !_hide),
                                     icon: Icon(
                                       _hide
                                           ? Icons.visibility_outlined
@@ -172,7 +179,10 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                                 child: TextButton(
                                   onPressed: _busy
                                       ? null
-                                      : () => _open(context, const RecoveryPage()),
+                                      : () => _open(
+                                          context,
+                                          const RecoveryPage(),
+                                        ),
                                   child: const Text('Forgot password?'),
                                 ),
                               ),
@@ -201,12 +211,18 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                       children: [
                         const Text(
                           'New to CareLink?',
-                          style: TextStyle(color: Color(0xFF546477), fontSize: 14),
+                          style: TextStyle(
+                            color: Color(0xFF546477),
+                            fontSize: 14,
+                          ),
                         ),
                         TextButton(
                           onPressed: _busy
                               ? null
-                              : () => _open(context, const RegistrationDetailsPage()),
+                              : () => _open(
+                                  context,
+                                  const RegistrationDetailsPage(),
+                                ),
                           child: const Text('Create an account'),
                         ),
                       ],
@@ -215,7 +231,11 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.verified_user_outlined, size: 15, color: muted),
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 15,
+                          color: muted,
+                        ),
                         SizedBox(width: 6),
                         Text(
                           'Encrypted session • Your data stays private',
@@ -255,7 +275,11 @@ class _ErrorBanner extends StatelessWidget {
         Expanded(
           child: Text(
             message,
-            style: const TextStyle(color: Color(0xFFB3261E), fontSize: 13, height: 1.35),
+            style: const TextStyle(
+              color: Color(0xFFB3261E),
+              fontSize: 13,
+              height: 1.35,
+            ),
           ),
         ),
       ],

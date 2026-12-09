@@ -23,3 +23,11 @@ String labWeekday(int day) => const [
   'Saturday',
   'Sunday',
 ][day - 1];
+
+/// Display recurring schedule times consistently in 12-hour Bangladesh time.
+String labScheduleTime(DateTime utc) {
+  final local = utc.toUtc().add(const Duration(hours: 6));
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute == 0 ? '' : ':${local.minute.toString().padLeft(2, '0')}';
+  return '$hour$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+}

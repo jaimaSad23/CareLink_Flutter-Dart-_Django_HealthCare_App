@@ -30,6 +30,32 @@ class VoiceService {
   bool _ttsReady = false;
   bool? _speechReady;
   Set<String> _languages = {};
+  Timer? _finalTimer;
+  ValueChanged<String>? _finishCallback;
+  String _latestWords = '';
+  bool _captureActive = false;
+  int _captureEpoch = 0;
+
+  void _finishCapture() {
+    if (!_captureActive) return;
+    _captureActive = false;
+    _finalTimer?.cancel();
+    final callback = _finishCallback;
+    _finishCallback = null;
+    listening.value = false;
+    soundLevel.value = 0;
+    callback?.call(_latestWords.trim());
+  }
+
+  void _scheduleFinish() {
+    if (!_captureActive) return;
+    final epoch = _captureEpoch;
+    _finalTimer?.cancel();
+    _finalTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (epoch == _captureEpoch && !_speech.isListening) _finishCapture();
+    });
+  }
+
 
   Future<void> _initTts() async {
     if (_ttsReady) return;
@@ -92,7 +118,7 @@ class VoiceService {
     final words = speakable(text);
     if (words.isEmpty) return;
     await _initTts();
-    if (listening.value) await stopListening();
+    if (listening.value || _captureActive) return;
     try {
       await _tts.stop();
       await _chooseLanguage(words);
@@ -112,18 +138,28 @@ class VoiceService {
 
   /// Whether this device supports speech recognition (asks for microphone permission once).
   Future<bool> get speechAvailable async {
-    if (_speechReady != null) return _speechReady!;
+    if (_speechReady == true) return true;
     try {
       _speechReady = await _speech.initialize(
         onStatus: (status) {
+          if (status == 'listening') {
+            _finalTimer?.cancel();
+            if (_captureActive) listening.value = true;
+          }
           if (status == 'done' || status == 'notListening') {
             listening.value = false;
             soundLevel.value = 0;
+            _scheduleFinish();
           }
         },
         onError: (_) {
           listening.value = false;
           soundLevel.value = 0;
+          // Do not auto-submit a possibly truncated result on recognition error.
+          if (_captureActive) {
+            _latestWords = '';
+            _finishCapture();
+          }
         },
       );
     } catch (_) {
@@ -138,8 +174,10 @@ class VoiceService {
     ValueChanged<String>? onFinal,
     bool bangla = false,
   }) async {
-    if (!await speechAvailable) return false;
+    final epoch = ++_captureEpoch;
+    if (!await speechAvailable || epoch != _captureEpoch) return false;
     await stop();
+    if (epoch != _captureEpoch) return false;
     String? locale;
     try {
       final locales = await _speech.locales();
@@ -150,6 +188,11 @@ class VoiceService {
         locale = (bd.isNotEmpty ? bd.first : match.first).localeId;
       }
     } catch (_) {}
+    if (epoch != _captureEpoch) return false;
+    _finalTimer?.cancel();
+    _latestWords = '';
+    _finishCallback = onFinal;
+    _captureActive = true;
     listening.value = true;
     try {
       await _speech.listen(
@@ -158,21 +201,28 @@ class VoiceService {
         pauseFor: const Duration(seconds: 4),
         listenOptions: stt.SpeechListenOptions(partialResults: true, cancelOnError: true),
         onSoundLevelChange: (level) {
+          if (!_captureActive || epoch != _captureEpoch) return;
           // Platform levels are roughly -2..10 dB; normalise for the UI.
           soundLevel.value = ((level + 2) / 12).clamp(0.0, 1.0);
         },
         onResult: (result) {
-          onText(result.recognizedWords);
-          if (result.finalResult) {
-            listening.value = false;
-            soundLevel.value = 0;
-            onFinal?.call(result.recognizedWords);
+          if (!_captureActive || epoch != _captureEpoch) return;
+          final words = result.recognizedWords.trim();
+          if (words.isNotEmpty) {
+            _latestWords = words;
+            onText(words);
           }
+          if (result.finalResult) _finishCapture();
         },
       );
       return true;
     } catch (_) {
-      listening.value = false;
+      if (epoch == _captureEpoch) {
+        _captureActive = false;
+        _finishCallback = null;
+        _finalTimer?.cancel();
+        listening.value = false;
+      }
       return false;
     }
   }
@@ -182,6 +232,19 @@ class VoiceService {
     soundLevel.value = 0;
     try {
       await _speech.stop();
+    } catch (_) {}
+    _scheduleFinish();
+  }
+
+  Future<void> cancelListening() async {
+    ++_captureEpoch;
+    _captureActive = false;
+    _finishCallback = null;
+    _finalTimer?.cancel();
+    listening.value = false;
+    soundLevel.value = 0;
+    try {
+      await _speech.cancel();
     } catch (_) {}
   }
 }

@@ -22,8 +22,8 @@ class PrescriptionMedicineCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFF3FAF7),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: cardBorder),
       ),
       child: Row(
@@ -127,7 +127,7 @@ class PrescriptionMedicineCard extends StatelessWidget {
     Color textColor,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(6),

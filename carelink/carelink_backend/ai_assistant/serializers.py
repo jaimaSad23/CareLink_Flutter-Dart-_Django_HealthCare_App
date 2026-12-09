@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import ChatMessage, ChatSession
+from .display_text import friendly_text
 
 
 class ChatRequestSerializer(serializers.Serializer):
@@ -26,6 +27,12 @@ class ChatMessageSerializer(serializers.ModelSerializer):
     user_id = serializers.IntegerField(read_only=True)
     session_id = serializers.UUIDField(read_only=True)
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.role == 'user':
+            data['text'] = friendly_text(instance.text)
+        return data
+
     class Meta:
         model = ChatMessage
         fields = ('id', 'user_id', 'session_id', 'role', 'text', 'has_attachment',
@@ -41,7 +48,7 @@ class ChatSessionSerializer(serializers.ModelSerializer):
 
     def get_last_message(self, obj):
         msg = obj.messages.order_by('-created_at', '-id').first()
-        return msg.text[:100] if msg else ''
+        return friendly_text(msg.text)[:100] if msg and msg.role == 'user' else (msg.text[:100] if msg else '')
 
     def get_has_prescription(self, obj):
         return obj.messages.filter(has_attachment=True).exists() or obj.messages.filter(medicines__isnull=False).exists()

@@ -118,7 +118,10 @@ class _CareLinkAppState extends State<CareLinkApp> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const IconBadge(icon: Icons.cloud_off_rounded, size: 64),
+                        const IconBadge(
+                          icon: Icons.cloud_off_rounded,
+                          size: 64,
+                        ),
                         const SizedBox(height: 16),
                         const Text(
                           'Could not verify your session',
@@ -220,7 +223,6 @@ class _CareLinkAppState extends State<CareLinkApp> {
     },
   );
 }
-
 
 /// Shown while the stored session is verified at start-up.
 class _BrandedLoading extends StatelessWidget {

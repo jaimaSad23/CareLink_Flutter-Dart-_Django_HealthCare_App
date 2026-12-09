@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 class LabPanel extends StatelessWidget {
   const LabPanel({
     super.key,

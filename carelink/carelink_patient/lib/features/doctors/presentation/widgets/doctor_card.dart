@@ -31,18 +31,18 @@ class DoctorCard extends StatelessWidget {
             ],
           ),
           child: Material(
-          color: Colors.white.withValues(alpha: .9),
-          borderRadius: BorderRadius.circular(22),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-          onTap: () => onBook(doctor),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            child: compact
-                ? _buildCompactDoctorCard(doctor)
-                : _buildWideDoctorCard(doctor),
-          ),
-          ),
+            color: Colors.white.withValues(alpha: .9),
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onBook(doctor),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                child: compact
+                    ? _buildCompactDoctorCard(doctor)
+                    : _buildWideDoctorCard(doctor),
+              ),
+            ),
           ),
         );
       },

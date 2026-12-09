@@ -21,7 +21,9 @@ class ChatBubble extends StatelessWidget {
     final maxWidth = MediaQuery.sizeOf(context).width * (isUser ? .76 : .82);
 
     final bubble = Container(
-      constraints: BoxConstraints(maxWidth: maxWidth.clamp(220, 640).toDouble()),
+      constraints: BoxConstraints(
+        maxWidth: maxWidth.clamp(220, 640).toDouble(),
+      ),
       padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
       decoration: BoxDecoration(
         gradient: isUser ? brandGradient : null,
@@ -35,7 +37,9 @@ class ChatBubble extends StatelessWidget {
         border: isUser ? null : Border.all(color: Colors.white),
         boxShadow: [
           BoxShadow(
-            color: (isUser ? green : const Color(0xFF0A5C49)).withValues(alpha: isUser ? .22 : .08),
+            color: (isUser ? green : const Color(0xFF0A5C49)).withValues(
+              alpha: isUser ? .22 : .08,
+            ),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -92,7 +96,11 @@ class ChatBubble extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.medical_services_rounded, size: 15, color: green),
+                  const Icon(
+                    Icons.medical_services_rounded,
+                    size: 15,
+                    color: green,
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -133,13 +141,17 @@ class ChatBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isUser
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[const BotAvatar(), const SizedBox(width: 8)],
           Flexible(
             child: Column(
-              crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment: isUser
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
               children: [bubble, meta],
             ),
           ),
@@ -171,7 +183,11 @@ class BotAvatar extends StatelessWidget {
         ),
       ],
     ),
-    child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: size * .5),
+    child: Icon(
+      Icons.auto_awesome_rounded,
+      color: Colors.white,
+      size: size * .5,
+    ),
   );
 }
 
@@ -351,7 +367,11 @@ class _ThinkingBubbleState extends State<_ThinkingBubble>
                       0,
                       -4 *
                           (1 -
-                              ((((_c.value * 3) - i) % 3) - .5).abs().clamp(0, 1) * 2)
+                                  ((((_c.value * 3) - i) % 3) - .5).abs().clamp(
+                                        0,
+                                        1,
+                                      ) *
+                                      2)
                               .clamp(0, 1)
                               .toDouble(),
                     ),
@@ -368,7 +388,11 @@ class _ThinkingBubbleState extends State<_ThinkingBubble>
                 const SizedBox(width: 10),
                 const Text(
                   'CareLink AI is thinking…',
-                  style: TextStyle(fontSize: 12, color: muted, fontStyle: FontStyle.italic),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: muted,
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ],
             ),

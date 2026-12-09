@@ -18,6 +18,8 @@ import '../../../labs/data/lab_api_service.dart';
 import '../../../medicines/data/medicine_api_service.dart';
 import '../../../../core/network/medication_api_client.dart';
 import '../../../labs/domain/lab_models.dart';
+import '../../../labs/presentation/utils/lab_formatters.dart';
+import '../../../labs/presentation/widgets/lab_slot_picker.dart';
 import '../../domain/chat_message.dart';
 
 /// Actions are driven by validated server metadata, not parsed AI prose.
@@ -27,12 +29,14 @@ class ChatActionPanel extends StatefulWidget {
     required this.message,
     required this.enabled,
     required this.onSay,
+    required this.onSelection,
     required this.onBusy,
     required this.onResult,
   });
   final ChatMessage message;
   final bool enabled;
   final ValueChanged<String> onSay, onResult;
+  final void Function(String command, String label) onSelection;
   final ValueChanged<bool> onBusy;
   @override
   State<ChatActionPanel> createState() => _ChatActionPanelState();
@@ -222,8 +226,8 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   }
 
   Widget _section(String title, List<Widget> children) => Container(
-    margin: const EdgeInsets.fromLTRB(42, 2, 6, 12),
-    padding: const EdgeInsets.all(14),
+    margin: const EdgeInsets.fromLTRB(12, 2, 2, 12),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: .9),
       borderRadius: BorderRadius.circular(20),
@@ -364,8 +368,11 @@ class _ChatActionPanelState extends State<ChatActionPanel>
       style: TextStyle(color: muted, fontSize: 12),
     ),
     for (var i = 0; i < tests.length; i++)
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
+      Container(
+        margin: const EdgeInsets.only(top: 7),
+        decoration: BoxDecoration(color: const Color(0xFFF3FAF7), border: Border.all(color: cardBorder), borderRadius: BorderRadius.circular(12)),
+        child: CheckboxListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
         controlAffinity: ListTileControlAffinity.leading,
         title: Text(tests[i]['name'].toString()),
         subtitle: tests[i]['test_id'] == null
@@ -381,6 +388,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                 }
               })
             : null,
+      ),
       ),
     if (!_showLabs)
       FilledButton.icon(
@@ -433,18 +441,12 @@ class _ChatActionPanelState extends State<ChatActionPanel>
             for (final d in doctors)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: OutlinedButton(
-                  onPressed: active
-                      ? () => widget.onSay('doctor id ${d.id}')
-                      : null,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.all(12),
-                    alignment: Alignment.centerLeft,
-                  ),
-                  child: Text(
-                    '${widget.message.actions['doctor_ids'] is List ? (widget.message.actions['doctor_ids'] as List).indexOf(d.id) + 1 : doctors.indexOf(d) + 1}. ${d.fullName}\n${d.hospital}\n${d.rating == null ? 'Not rated' : '★ ${d.rating} (${d.ratingCount})'} • ৳${d.consultationFee.toStringAsFixed(2)}\nView schedule & book',
-                    style: const TextStyle(color: navy),
-                  ),
+                child: _DoctorRow(
+                  number: widget.message.actions['doctor_ids'] is List
+                      ? (widget.message.actions['doctor_ids'] as List).indexOf(d.id) + 1
+                      : doctors.indexOf(d) + 1,
+                  doctor: d,
+                  onTap: active ? () => widget.onSelection('doctor id ${d.id}', d.fullName) : null,
                 ),
               ),
           ],
@@ -486,12 +488,14 @@ class _ChatActionPanelState extends State<ChatActionPanel>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final slot in slots)
-              OutlinedButton(
-                onPressed: active
-                    ? () => widget.onSay('slot id ${slot.id}')
-                    : null,
-                child: Text(
-                  '${ids.indexOf(slot.id) + 1}. ${slot.dayOfWeek} · ${slot.startTime}\n${slot.consultationType == 'video' ? 'Video consultation' : 'Visit doctor'}',
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _ChoiceTile(
+                  icon: Icons.calendar_month_outlined,
+                  title: '${ids.indexOf(slot.id) + 1}. ${slot.dayOfWeek}',
+                  detail: '${_shortTime(slot.startTime)}${slot.endTime == null || slot.endTime!.isEmpty ? '' : ' – ${_shortTime(slot.endTime!)}'}',
+                  caption: slot.consultationType == 'video' ? 'Video consultation' : 'In-person consultation',
+                  onTap: active ? () => widget.onSelection('slot id ${slot.id}', '${slot.dayOfWeek}, ${_shortTime(slot.startTime)} • ${slot.consultationType == 'video' ? 'Video' : 'In person'}') : null,
                 ),
               ),
           ],
@@ -516,7 +520,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         ]);
       }
       return Container(
-        margin: const EdgeInsets.fromLTRB(42, 2, 6, 12),
+        margin: const EdgeInsets.fromLTRB(12, 2, 2, 12),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .94),
           borderRadius: BorderRadius.circular(22),
@@ -596,7 +600,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                     label: 'Book appointment',
                     icon: Icons.event_available_rounded,
                     height: 48,
-                    onPressed: () => _openDoctor(doctor),
+                    onPressed: active ? () => _openDoctor(doctor) : null,
                   ),
                 ],
               ),
@@ -624,8 +628,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                 child: _DoctorRow(
                   number: i + 1,
                   doctor: doctors[i],
-                  onTap: active ? () => widget.onSay('doctor id ${doctors[i].id}') : null,
-                  onProfile: () => _openDoctor(doctors[i]),
+                  onTap: active ? () => widget.onSelection('doctor id ${doctors[i].id}', doctors[i].fullName) : null,
                 ),
               ),
           ],
@@ -773,7 +776,13 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   Widget build(BuildContext context) {
     super.build(context);
     final offer = widget.message.actions['offer_doctors'];
-    return Column(
+    final base = Theme.of(context);
+    const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)));
+    return Theme(data: base.copyWith(
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: shape, minimumSize: const Size(0, 44))),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: shape, minimumSize: const Size(0, 44))),
+      chipTheme: base.chipTheme.copyWith(shape: shape),
+    ), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (profileDoctor != null) _doctorProfileSection(),
@@ -824,7 +833,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
             ),
           ]),
       ],
-    );
+    ));
   }
 }
 
@@ -852,6 +861,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
   Future<List<LabSlot>>? _slots;
   LabOffering? _offering;
   LabSlot? _slot;
+  int? _weekday;
   String? _method;
   final _address = TextEditingController();
   bool _added = false, _saving = false;
@@ -866,18 +876,6 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
   void dispose() {
     _address.dispose();
     super.dispose();
-  }
-
-  String _time(LabSlot s) {
-    final dhaka = s.startsAt.toUtc().add(const Duration(hours: 6));
-    final local = DateTime(
-      dhaka.year,
-      dhaka.month,
-      dhaka.day,
-      dhaka.hour,
-      dhaka.minute,
-    );
-    return '${MaterialLocalizations.of(context).formatMediumDate(local)} • ${TimeOfDay.fromDateTime(local).format(context)} (BD)';
   }
 
   Future<void> _add() async {
@@ -897,7 +895,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
       if (!mounted) return;
       setState(() => _added = true);
       widget.onResult(
-        '✓ Added to lab cart: ${widget.name}\nCenter: ${offering.center.name}\nSchedule: ${_time(slot)}\nCollection: ${method == 'home' ? 'Home sample collection' : 'Visit diagnostic center'}\nFee: ৳${(offering.fee + (method == 'home' ? offering.homeFee : 0)).toStringAsFixed(2)}\nReview the lab cart to complete booking.',
+        '✓ Added to lab cart: ${widget.name}\nCenter: ${offering.center.name}\nSchedule: ${labWeekday(slot.dayOfWeek)} • ${labWhen(context, slot.startsAt)}\nCollection: ${method == 'home' ? 'Home sample collection' : 'Visit diagnostic center'}\nFee: ৳${(offering.fee + (method == 'home' ? offering.homeFee : 0)).toStringAsFixed(2)}\nReview the lab cart to complete booking.',
       );
     } catch (_) {
       widget.onResult(
@@ -906,6 +904,8 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
       if (mounted)
         setState(() {
           _slot = null;
+          _weekday = null;
+          _method = null;
           _slots = LabApiService.slots(offering.id);
         });
     } finally {
@@ -918,8 +918,9 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: mint,
-      borderRadius: BorderRadius.circular(12),
+      color: const Color(0xFFF3FAF7),
+      border: Border.all(color: cardBorder),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -971,6 +972,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
                           setState(() {
                             _offering = o;
                             _slot = null;
+                            _weekday = null;
                             _method = null;
                             _slots = LabApiService.slots(o.id);
                           });
@@ -979,43 +981,31 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
               );
             },
           ),
-          if (_offering != null)
-            FutureBuilder<List<LabSlot>>(
-              future: _slots,
-              builder: (context, snap) {
-                if (snap.connectionState != ConnectionState.done)
-                  return const LinearProgressIndicator();
-                if (snap.hasError)
-                  return TextButton(
-                    onPressed: active
-                        ? () => setState(() {
-                            _slot = null;
-                            _slots = LabApiService.slots(_offering!.id);
-                          })
-                        : null,
-                    child: const Text('Retry schedules'),
-                  );
-                final rows = snap.data ?? [];
-                if (rows.isEmpty) return const Text('No available schedules.');
-                return DropdownButton<LabSlot>(
-                  isExpanded: true,
-                  value: _slot,
-                  hint: const Text('Choose available schedule'),
-                  items: rows
-                      .map(
-                        (s) => DropdownMenuItem(
-                          value: s,
-                          child: Text(
-                            _time(s),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: active ? (s) => setState(() => _slot = s) : null,
-                );
-              },
+          if (_offering != null) ...[
+            const SizedBox(height: 12),
+            LabSlotPicker(
+              slotsFuture: _slots,
+              selectedWeekday: _weekday,
+              selectedSlot: _slot,
+              enabled: active,
+              compact: true,
+              onRetry: () => setState(() {
+                _weekday = null;
+                _slot = null;
+                _method = null;
+                _slots = LabApiService.slots(_offering!.id);
+              }),
+              onWeekdaySelected: (day) => setState(() {
+                _weekday = day;
+                _slot = null;
+                _method = null;
+              }),
+              onSlotSelected: (slot) => setState(() {
+                _slot = slot;
+                _method = null;
+              }),
             ),
+          ],
           if (_slot != null) ...[
             const Text('How would you like your sample collected?'),
             Wrap(
@@ -1080,7 +1070,7 @@ class _InfoChip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
       color: mint,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1099,56 +1089,69 @@ class _InfoChip extends StatelessWidget {
   );
 }
 
+String _shortTime(String value) => value.length >= 5 ? value.substring(0, 5) : value;
+
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({required this.icon, required this.title, required this.detail,
+    required this.caption, this.onTap});
+  final IconData icon;
+  final String title, detail, caption;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFF3FAF7),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: cardBorder)),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(onTap: onTap, child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: green, size: 19)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 3),
+          Text(detail, style: const TextStyle(color: navy, fontSize: 13)),
+          Text(caption, style: const TextStyle(color: muted, fontSize: 12)),
+        ])),
+        if (onTap != null) const Icon(Icons.chevron_right_rounded, color: green, size: 20),
+      ]),
+    )),
+  );
+}
+
 class _DoctorRow extends StatelessWidget {
-  const _DoctorRow({required this.number, required this.doctor, this.onTap, required this.onProfile});
+  const _DoctorRow({required this.number, required this.doctor, this.onTap});
   final int number;
   final Doctor doctor;
   final VoidCallback? onTap;
-  final VoidCallback onProfile;
-
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFF5FBF8),
-    borderRadius: BorderRadius.circular(16),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap ?? onProfile,
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            DoctorAvatar(doctor: doctor, size: 46),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$number. ${doctor.fullName}',
-                    style: const TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 14),
-                  ),
-                  Text(
-                    '${doctor.specialty} • ${doctor.hospital}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: muted, fontSize: 12),
-                  ),
-                  Text(
-                    '${doctor.rating == null ? 'Not rated' : '★ ${doctor.rating}'} • ৳${doctor.consultationFee.toStringAsFixed(0)}',
-                    style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: 'Open profile & book',
-              onPressed: onProfile,
-              icon: const Icon(Icons.event_available_rounded, color: green),
-            ),
+    color: const Color(0xFFF3FAF7),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: cardBorder)),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(onTap: onTap, child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        DoctorAvatar(doctor: doctor, size: 42),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$number. ${doctor.fullName}', style: const TextStyle(color: navy, fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 3),
+          Text(doctor.specialty, style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(doctor.hospital, style: const TextStyle(color: muted, fontSize: 12, height: 1.35)),
+          const SizedBox(height: 7),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            Text(doctor.rating == null ? 'Not rated' : '★ ${doctor.rating} (${doctor.ratingCount})', style: const TextStyle(color: navy, fontSize: 12)),
+            Text('৳${doctor.consultationFee.toStringAsFixed(0)}', style: const TextStyle(color: green, fontSize: 12, fontWeight: FontWeight.w700)),
+          ]),
+          if (onTap != null) ...[
+            const SizedBox(height: 7),
+            const Text('View schedules', style: TextStyle(color: deepMint, fontSize: 12, fontWeight: FontWeight.w700)),
           ],
-        ),
-      ),
-    ),
+        ])),
+        if (onTap != null) const Padding(padding: EdgeInsets.only(top: 8), child: Icon(Icons.chevron_right_rounded, color: green, size: 20)),
+      ]),
+    )),
   );
 }
 
@@ -1165,7 +1168,10 @@ class _MedicineInfoTile extends StatelessWidget {
         ? image
         : '${ApiConfig.baseUrl}$image';
     final inStock = med['in_stock'] == true;
-    return Row(
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: const Color(0xFFF3FAF7), border: Border.all(color: cardBorder), borderRadius: BorderRadius.circular(14)),
+      child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ClipRRect(
@@ -1224,6 +1230,6 @@ class _MedicineInfoTile extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ));
   }
 }

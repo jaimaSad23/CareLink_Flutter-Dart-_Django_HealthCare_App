@@ -88,11 +88,18 @@ class HomeAppointmentSection extends StatelessWidget {
                         customBorder: const StadiumBorder(),
                         onTap: onBook,
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.event_available_rounded, color: green, size: 18),
+                              Icon(
+                                Icons.event_available_rounded,
+                                color: green,
+                                size: 18,
+                              ),
                               SizedBox(width: 8),
                               Text(
                                 'Book now',
@@ -102,7 +109,11 @@ class HomeAppointmentSection extends StatelessWidget {
                                 ),
                               ),
                               SizedBox(width: 6),
-                              Icon(Icons.arrow_forward_rounded, color: green, size: 16),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                color: green,
+                                size: 16,
+                              ),
                             ],
                           ),
                         ),
@@ -119,7 +130,11 @@ class HomeAppointmentSection extends StatelessWidget {
                   color: Colors.white.withValues(alpha: .15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.event_note_rounded, color: Colors.white, size: 36),
+                child: const Icon(
+                  Icons.event_note_rounded,
+                  color: Colors.white,
+                  size: 36,
+                ),
               ),
             ],
           ),
@@ -181,9 +196,7 @@ class HomeReminderSection extends StatelessWidget {
   Widget build(BuildContext context) => HomeCard(
     child: Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

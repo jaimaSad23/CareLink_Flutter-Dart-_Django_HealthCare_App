@@ -8,6 +8,7 @@ from patients.authentication import PatientAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .conversation_actions import direct_reply, prepare_actions
+from .display_text import friendly_text
 from .gemini_service import AIServiceError, generate_ai_response
 from .models import ChatMessage, ChatSession
 from .serializers import ChatRequestSerializer, ChatMessageSerializer, ChatSessionSerializer
@@ -67,9 +68,9 @@ class AIChatView(PatientChatView):
                     raise NotFound('Chat session was deleted.')
             else:
                 session = ChatSession.objects.create(user=self.patient,
-                    title=query[:60] or 'Prescription Analysis')
+                    title=friendly_text(query)[:60] or 'Prescription Analysis')
             ChatMessage.objects.create(session=session, user=self.patient, role='user',
-                text=query or 'Prescription upload', has_attachment=bool(image))
+                text=friendly_text(query) or 'Prescription upload', has_attachment=bool(image))
             bot = ChatMessage.objects.create(session=session, user=self.patient, role='model',
                 text=result['reply'], medicines=result.get('medicines'),
                 doctor_recommendation=result.get('doctor_recommendation'), actions=result.get('actions', {}))

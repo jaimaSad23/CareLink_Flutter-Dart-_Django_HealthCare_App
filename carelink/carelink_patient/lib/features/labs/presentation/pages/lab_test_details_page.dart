@@ -146,7 +146,7 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
                   onRetry: reload,
                 ),
                 const LabHeading(
-                  'Available Slot',
+                  'Weekly Schedule',
                   Icons.calendar_month_outlined,
                 ),
                 if (offering == null)
@@ -158,6 +158,7 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
                     slotsFuture: slotsFuture,
                     selectedWeekday: selectedWeekday,
                     selectedSlot: selectedSlot,
+                    enabled: !isAdding,
                     onRetry: () => selectOffering(offering!),
                     onWeekdaySelected: (day) {
                       if (isAdding) return;

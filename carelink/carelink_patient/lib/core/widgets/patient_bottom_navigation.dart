@@ -55,7 +55,7 @@ class PatientBottomNavigation extends StatelessWidget {
                         child: _NavItem(
                           icon: item.$1,
                           selectedIcon: item.$2,
-                          label: item.$3 == 'AI Assistant' ? 'AI' : item.$3,
+                          label: item.$3,
                           selected: selectedTab == item.$3,
                           semanticLabel: item.$3,
                           onTap: () {
@@ -141,7 +141,11 @@ class _NavItem extends StatelessWidget {
                 color: selected ? deepMint : navy.withValues(alpha: .7),
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: SizedBox(
+                height: 27,
+                child: Center(child: Text(label, textAlign: TextAlign.center,
+                  maxLines: 2, overflow: TextOverflow.ellipsis)),
+              ),
             ),
           ],
         ),

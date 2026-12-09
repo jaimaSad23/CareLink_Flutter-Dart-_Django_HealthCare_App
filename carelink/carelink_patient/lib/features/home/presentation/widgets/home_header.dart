@@ -67,7 +67,10 @@ class HomeGreeting extends StatelessWidget {
         final illustration = Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: .5), width: 2),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: .5),
+              width: 2,
+            ),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -77,7 +80,11 @@ class HomeGreeting extends StatelessWidget {
               errorBuilder: (_, _, _) => ColoredBox(
                 color: Colors.white.withValues(alpha: .12),
                 child: const Center(
-                  child: Icon(Icons.favorite_rounded, size: 46, color: Colors.white),
+                  child: Icon(
+                    Icons.favorite_rounded,
+                    size: 46,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

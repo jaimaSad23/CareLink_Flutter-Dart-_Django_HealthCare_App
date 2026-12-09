@@ -162,6 +162,8 @@ def quantity_from_written_instructions(med, form):
 
 def prepare_actions(result, image, query=''):
     actions = {}
+    if result.get('intent') == 'emergency':
+        actions['emergency_call'] = True
     specialty = result.get('doctor_recommendation')
     if specialty and result.get('intent') in {'symptoms','general','report','prescription'}:
         names = list(Doctor.objects.filter(is_active=True).values_list('specialty',flat=True).distinct())

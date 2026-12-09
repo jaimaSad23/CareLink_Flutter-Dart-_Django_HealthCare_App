@@ -48,7 +48,11 @@ class TrendChart extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   '${s.label} · ${s.values.fold<double>(0, (a, b) => a + b).toInt()}',
-                  style: const TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: muted,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -72,7 +76,12 @@ class _TrendPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const left = 28.0, bottom = 22.0, top = 6.0;
-    final chart = Rect.fromLTRB(left, top, size.width - 4, size.height - bottom);
+    final chart = Rect.fromLTRB(
+      left,
+      top,
+      size.width - 4,
+      size.height - bottom,
+    );
     final maxValue = math.max(
       1.0,
       series.expand((s) => s.values).fold<double>(0, math.max),
@@ -87,14 +96,19 @@ class _TrendPainter extends CustomPainter {
       final y = chart.bottom - chart.height * i / 4;
       canvas.drawLine(Offset(chart.left, y), Offset(chart.right, y), grid);
       final tp = TextPainter(
-        text: TextSpan(text: (niceMax * i / 4).round().toString(), style: textStyle),
+        text: TextSpan(
+          text: (niceMax * i / 4).round().toString(),
+          style: textStyle,
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(chart.left - tp.width - 6, y - tp.height / 2));
     }
     final count = labels.length;
     if (count == 0) return;
-    double xAt(int i) => count == 1 ? chart.center.dx : chart.left + chart.width * i / (count - 1);
+    double xAt(int i) => count == 1
+        ? chart.center.dx
+        : chart.left + chart.width * i / (count - 1);
     final step = math.max(1, (count / 7).ceil());
     for (var i = 0; i < count; i += step) {
       final tp = TextPainter(
@@ -126,7 +140,10 @@ class _TrendPainter extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [s.color.withValues(alpha: .20), s.color.withValues(alpha: 0)],
+            colors: [
+              s.color.withValues(alpha: .20),
+              s.color.withValues(alpha: 0),
+            ],
           ).createShader(chart),
       );
       canvas.drawPath(
@@ -193,7 +210,10 @@ class DonutChart extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text(centerLabel, style: const TextStyle(color: muted, fontSize: 11)),
+                  Text(
+                    centerLabel,
+                    style: const TextStyle(color: muted, fontSize: 11),
+                  ),
                 ],
               ),
             ),
