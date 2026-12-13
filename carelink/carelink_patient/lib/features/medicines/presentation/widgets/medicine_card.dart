@@ -52,7 +52,11 @@ class MedicineCard extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: MedicineImage(imageUrl: medicine.imageUrl),
+                      child: MedicineImage(
+                        imageUrl: medicine.imageUrl,
+                        label: medicine.name,
+                        subtitle: medicine.genericName,
+                      ),
                     ),
                     const Positioned(
                       top: 0,

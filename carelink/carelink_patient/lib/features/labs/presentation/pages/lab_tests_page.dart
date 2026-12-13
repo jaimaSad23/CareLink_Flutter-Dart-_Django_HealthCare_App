@@ -80,22 +80,8 @@ class _LabTestsPageState extends State<LabTestsPage> {
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       const PatientHeader(),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: _openResults,
-                          icon: const Icon(
-                            Icons.assignment_outlined,
-                            color: deepMint,
-                          ),
-                          label: const Text(
-                            'My tests and reports',
-                            style: TextStyle(color: deepMint),
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 14),
-                      const LabHero(),
+                      LabHero(onViewResults: _openResults),
                       const SizedBox(height: 14),
                       const Text(
                         'Fees and appointment availability are subject to confirmation by the diagnostic center.',

@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'portal/admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <div class="carelink-branding">
+    <img src="{% static 'portal/carelink_admin_wordmark.png' %}" alt="CareLink" class="carelink-admin-logo" onerror="this.style.display='none'">
+    <div class="carelink-admin-text">
+      <h1 id="site-name"><a href="{% url 'admin:index' %}">CareLink Admin Portal</a></h1>
+      <div class="carelink-admin-subtitle">Manage doctors, labs, medicines, bookings and patient operations</div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

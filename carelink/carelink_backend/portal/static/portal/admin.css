@@ -1,0 +1,28 @@
+:root {
+  --primary: #0fa37f;
+  --primary-dark: #075a51;
+  --mint-bg: #eefbf6;
+  --mint-soft: #dff6ec;
+  --ink: #0b1437;
+  --line: #caece0;
+  --white: #ffffff;
+}
+body, #container { background: linear-gradient(180deg, #f5fffb 0%, #eefbf6 100%); color: var(--ink); }
+#header { background: rgba(255,255,255,.88); color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: 0 8px 22px rgba(10,92,73,.10); backdrop-filter: blur(10px); }
+#branding h1, #branding h1 a:link, #branding h1 a:visited { color: var(--ink); font-weight: 800; }
+.carelink-branding { display: flex; align-items: center; gap: 14px; }
+.carelink-admin-logo { height: 34px; width: auto; }
+.carelink-admin-subtitle { color: #5a6f73; font-size: 12px; margin-top: 2px; }
+.module h2, .module caption, .inline-group h2 { background: linear-gradient(90deg, #0fa37f, #0a8b6d); color: #fff; border-radius: 12px 12px 0 0; }
+div.breadcrumbs { background: #f4fffb; color: #4e6c6b; border-bottom: 1px solid var(--line); }
+div.breadcrumbs a { color: var(--primary-dark); }
+.module, .dashboard #content-main .module, .dashboard #content-related .module { background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 22px rgba(10,92,73,.06); }
+.submit-row input, .button, input[type=submit], input[type=button], .submit-row a.deletelink { border-radius: 999px; }
+.button.default, input[type=submit].default, .submit-row input.default { background: linear-gradient(90deg, #0fa37f, #0a8b6d); border: none; }
+a:link, a:visited { color: var(--primary-dark); }
+.selector-chosen h2 { background: linear-gradient(90deg, #0fa37f, #0a8b6d) !important; }
+#changelist-filter h2 { border-radius: 14px 14px 0 0; }
+#changelist-filter, .paginator, .object-tools a { background: #fff; border-radius: 14px; }
+.object-tools a:link, .object-tools a:visited { background: linear-gradient(90deg, #0fa37f, #0a8b6d); }
+input, textarea, select, .vTextField { border-radius: 14px !important; border-color: #cfe8dd !important; }
+tr:nth-child(even), .row-form-errors { background: #fbfffd; }

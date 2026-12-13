@@ -4,12 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/carelink_colors.dart';
 
-/// Floating glass top bar used on every CareLink page (back button, title,
-/// actions), matching the rounded header of the main tabs.
-///
-/// It accepts the same common arguments as [AppBar] so pages can switch over
-/// without other changes. Colour and elevation arguments are accepted but the
-/// CareLink glass style is always used.
 class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
   const CareLinkAppBar({
     super.key,
@@ -31,12 +25,8 @@ class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final Widget? leading;
   final bool automaticallyImplyLeading;
-
-  /// Shows the CareLink logo at the start of the bar (AI Assistant style).
   final bool showLogo;
   final PreferredSizeWidget? bottom;
-
-  // Accepted for drop-in compatibility with AppBar.
   final Color? backgroundColor;
   final Color? foregroundColor;
   final double? elevation;
@@ -61,22 +51,6 @@ class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null);
-
-    final logo = Image.asset(
-      'assets/images/carelink_logo.png',
-      width: 118,
-      height: 34,
-      fit: BoxFit.contain,
-      alignment: Alignment.centerLeft,
-      errorBuilder: (_, _, _) => const Text(
-        'CareLink',
-        style: TextStyle(
-          color: navy,
-          fontWeight: FontWeight.w800,
-          fontSize: 20,
-        ),
-      ),
-    );
 
     final titleWidget = DefaultTextStyle.merge(
       style: const TextStyle(
@@ -108,7 +82,7 @@ class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Material(
-              color: Colors.white.withValues(alpha: .82),
+              color: Colors.white.withValues(alpha: .84),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(22),
                 side: const BorderSide(color: Color(0xEFFFFFFF)),
@@ -116,32 +90,40 @@ class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
               clipBehavior: Clip.antiAlias,
               child: SizedBox(
                 height: _barHeight,
-                child: IconTheme.merge(
-                  data: const IconThemeData(color: navy),
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: leadWidget == null ? 16 : 4,
-                      right: 6,
-                    ),
-                    child: Row(
-                      children: [
-                        if (leadWidget != null) leadWidget,
-                        if (showLogo) ...[
-                          logo,
-                          if (title != null)
-                            Container(
-                              width: 1,
-                              height: 26,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              color: cardBorder,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    left: leadWidget == null ? 16 : 4,
+                    right: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      if (leadWidget != null) leadWidget,
+                      if (showLogo) ...[
+                        Image.asset(
+                          'assets/images/carelink_logo.png',
+                          width: 118,
+                          height: 34,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.centerLeft,
+                          errorBuilder: (_, __, ___) => const Text(
+                            'CareLink',
+                            style: TextStyle(
+                              color: navy,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 20,
                             ),
-                        ],
-                        Expanded(child: titleWidget),
-                        ...?actions,
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 26,
+                          margin: const EdgeInsets.symmetric(horizontal: 10),
+                          color: cardBorder,
+                        ),
                       ],
-                    ),
+                      Expanded(child: titleWidget),
+                      ...?actions,
+                    ],
                   ),
                 ),
               ),

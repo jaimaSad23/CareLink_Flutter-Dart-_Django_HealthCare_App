@@ -624,5 +624,195 @@
       "usage_safety": "Use only as prescribed by a doctor\nUsually taken once a day at the same time\nIt may take a few weeks to feel the full effect\nDo not stop suddenly without advice\nStore in a cool, dry place",
       "delivery_info": "Same-day delivery available in selected areas"
     }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 31,
+    "fields": {
+      "name": "Maxpro 20 mg",
+      "generic_name": "Esomeprazole",
+      "price": "9.50",
+      "image": "",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Capsule (Strip of 14)",
+      "manufacturer": "Renata Limited",
+      "used_for": "Acidity",
+      "requires_prescription": false,
+      "overview": "Supports relief from gastric discomfort and reflux.",
+      "usage_safety": "Take before food for best effect.",
+      "delivery_info": "Delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 32,
+    "fields": {
+      "name": "Metformin 500 mg",
+      "generic_name": "Metformin",
+      "price": "10.00",
+      "image": "",
+      "in_stock": true,
+      "category": 5,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Incepta Pharmaceuticals",
+      "used_for": "Diabetes",
+      "requires_prescription": true,
+      "overview": "Helps control blood sugar in type 2 diabetes.",
+      "usage_safety": "Take with meals to reduce stomach upset.",
+      "delivery_info": "Prescription required."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 33,
+    "fields": {
+      "name": "Amlodipine 5 mg",
+      "generic_name": "Amlodipine",
+      "price": "6.00",
+      "image": "",
+      "in_stock": true,
+      "category": 5,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Drug International",
+      "used_for": "Blood Pressure",
+      "requires_prescription": true,
+      "overview": "Used to manage high blood pressure.",
+      "usage_safety": "Take regularly at the same time each day.",
+      "delivery_info": "Prescription required."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 34,
+    "fields": {
+      "name": "ORS Sachet",
+      "generic_name": "Oral Rehydration Salts",
+      "price": "5.00",
+      "image": "medicine/ors-saline.jpg",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Sachet",
+      "manufacturer": "Popular Pharmaceuticals",
+      "used_for": "Dehydration",
+      "requires_prescription": false,
+      "overview": "Helps replace fluids and salts during dehydration.",
+      "usage_safety": "Mix with safe water exactly as directed.",
+      "delivery_info": "Delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 35,
+    "fields": {
+      "name": "Napa Extra",
+      "generic_name": "Paracetamol + Caffeine",
+      "price": "9.00",
+      "image": "",
+      "in_stock": true,
+      "category": 1,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Beximco Pharmaceuticals",
+      "used_for": "Headache",
+      "requires_prescription": false,
+      "overview": "Common choice for headache and body pain.",
+      "usage_safety": "Do not combine with other paracetamol products.",
+      "delivery_info": "Delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 36,
+    "fields": {
+      "name": "Antacid Suspension",
+      "generic_name": "Magnesium Hydroxide + Simethicone",
+      "price": "95.00",
+      "image": "",
+      "in_stock": true,
+      "category": 3,
+      "dosage_form": "Bottle 170 ml",
+      "manufacturer": "Opsonin Pharma",
+      "used_for": "Acidity",
+      "requires_prescription": false,
+      "overview": "Liquid support for indigestion and bloating.",
+      "usage_safety": "Shake well before use.",
+      "delivery_info": "Home delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 37,
+    "fields": {
+      "name": "Aerius 5 mg",
+      "generic_name": "Desloratadine",
+      "price": "18.00",
+      "image": "",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Organon",
+      "used_for": "Allergy",
+      "requires_prescription": false,
+      "overview": "Useful for sneezing, runny nose and skin allergy.",
+      "usage_safety": "Follow doctor or pharmacist advice.",
+      "delivery_info": "Delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 38,
+    "fields": {
+      "name": "Vitamin C 500 mg",
+      "generic_name": "Ascorbic Acid",
+      "price": "12.50",
+      "image": "",
+      "in_stock": true,
+      "category": 6,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "ACME Laboratories",
+      "used_for": "Immunity",
+      "requires_prescription": false,
+      "overview": "Daily vitamin C supplement.",
+      "usage_safety": "Do not exceed the recommended daily amount.",
+      "delivery_info": "Delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 39,
+    "fields": {
+      "name": "Zinc 20 mg",
+      "generic_name": "Zinc Sulphate",
+      "price": "11.50",
+      "image": "",
+      "in_stock": true,
+      "category": 6,
+      "dosage_form": "Tablet (Strip of 10)",
+      "manufacturer": "Aristopharma",
+      "used_for": "Supplement",
+      "requires_prescription": false,
+      "overview": "Zinc supplement for general nutritional support.",
+      "usage_safety": "Take after meals unless advised otherwise.",
+      "delivery_info": "Delivery available."
+    }
+  },
+  {
+    "model": "medicines.medicine",
+    "pk": 40,
+    "fields": {
+      "name": "Doxycycline 100 mg",
+      "generic_name": "Doxycycline",
+      "price": "22.00",
+      "image": "",
+      "in_stock": true,
+      "category": 2,
+      "dosage_form": "Capsule (Strip of 10)",
+      "manufacturer": "SK+F",
+      "used_for": "Infection",
+      "requires_prescription": true,
+      "overview": "Common antibiotic used for selected infections.",
+      "usage_safety": "Use only on medical advice and complete the course.",
+      "delivery_info": "Prescription required."
+    }
   }
 ]

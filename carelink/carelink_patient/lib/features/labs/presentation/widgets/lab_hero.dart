@@ -1,45 +1,83 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/carelink_ui.dart';
 import '../../../../core/theme/carelink_colors.dart';
 
 class LabHero extends StatelessWidget {
-  const LabHero({super.key});
+  const LabHero({super.key, required this.onViewResults});
+
+  final VoidCallback onViewResults;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(
-          child: Column(
+    return GlassCard(
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Lab Tests',
-                style: TextStyle(
-                  color: navy,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 30,
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lab Tests',
+                      style: TextStyle(
+                        color: navy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 28,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      'Book diagnostic tests with accuracy, safety and convenience.',
+                      style: TextStyle(color: muted, height: 1.4, fontSize: 14),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(height: 5),
-              Text(
-                'Book diagnostic tests and choose your preferred diagnostic center.',
-                style: TextStyle(color: muted, height: 1.4),
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Image.asset(
+                  'assets/images/lab_hero_bg.png',
+                  width: 148,
+                  height: 100,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 148,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      color: mint,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: const Icon(
+                      Icons.biotech_outlined,
+                      color: green,
+                      size: 54,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 12),
-        Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            color: mint,
-            borderRadius: BorderRadius.circular(22),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: onViewResults,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: green,
+              side: const BorderSide(color: Color(0xFF9FDCC7), width: 1.2),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            ),
+            icon: const Icon(Icons.assignment_outlined),
+            label: const Text('See your test result'),
           ),
-          child: const Icon(Icons.biotech_outlined, color: green, size: 54),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

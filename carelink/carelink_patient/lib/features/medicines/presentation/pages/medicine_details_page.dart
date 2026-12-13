@@ -261,6 +261,8 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
                 child: MedicineImage(
                   imageUrl: item.imageUrl,
                   fit: BoxFit.contain,
+                  label: item.name,
+                  subtitle: item.genericName,
                 ),
               );
               final details = buildProductDetails(item);

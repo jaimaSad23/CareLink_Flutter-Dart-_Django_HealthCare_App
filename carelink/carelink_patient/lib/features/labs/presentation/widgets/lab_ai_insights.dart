@@ -22,7 +22,7 @@ class LabAiInsights extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Ask the AI Assistant about general test information. Do not share private medical records in this development app.',
+          'Ask the AI Assistant about general test information and guidance related to this test.',
           style: TextStyle(color: muted),
         ),
         TextButton.icon(

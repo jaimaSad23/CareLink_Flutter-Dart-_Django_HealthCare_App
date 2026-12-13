@@ -14,6 +14,7 @@ class PatientHeader extends StatelessWidget {
     this.onProfilePage = false,
     this.profilePhoto,
   });
+
   final VoidCallback? onProfileUpdated;
   final bool onProfilePage;
   final ImageProvider? profilePhoto;
@@ -24,9 +25,9 @@ class PatientHeader extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       boxShadow: [
         BoxShadow(
-          color: const Color(0xFF0A5C49).withValues(alpha: .10),
-          blurRadius: 20,
-          offset: const Offset(0, 8),
+          color: const Color(0xFF0A5C49).withValues(alpha: .12),
+          blurRadius: 24,
+          offset: const Offset(0, 10),
         ),
       ],
     ),
@@ -35,106 +36,88 @@ class PatientHeader extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Material(
-          color: Colors.white.withValues(alpha: .80),
+          color: Colors.white.withValues(alpha: .84),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
             side: const BorderSide(color: Color(0xEFFFFFFF)),
           ),
           clipBehavior: Clip.antiAlias,
           child: SizedBox(
-            height: 60,
+            height: 64,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Theme(
-                data: Theme.of(context).copyWith(
-                  iconButtonTheme: IconButtonThemeData(
-                    style: ButtonStyle(
-                      overlayColor: WidgetStateProperty.resolveWith(
-                        (states) =>
-                            states.contains(WidgetState.pressed) ||
-                                states.contains(WidgetState.hovered)
-                            ? mintPressed.withValues(alpha: .30)
-                            : null,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/carelink_logo.png',
+                    width: 138,
+                    height: 40,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerLeft,
+                    errorBuilder: (_, __, ___) => const Text(
+                      'CareLink',
+                      style: TextStyle(
+                        color: navy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
                       ),
                     ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Image.asset(
-                          'assets/images/carelink_logo.png',
-                          width: 136,
-                          height: 38,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.centerLeft,
-                          errorBuilder: (_, __, ___) => const Text(
-                            'CareLink',
-                            style: TextStyle(
-                              color: navy,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const CartIcon(width: 44, size: 23),
-                    const NotificationIcon(width: 44, size: 23),
-                    const SizedBox(width: 2),
-                    Tooltip(
-                      message: 'Profile',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(22),
-                        splashColor: mintPressed.withValues(alpha: .30),
-                        highlightColor: mintPressed.withValues(alpha: .28),
-                        onTap: onProfilePage
-                            ? null
-                            : () async {
-                                await Navigator.of(context).push<void>(
-                                  MaterialPageRoute(
-                                    builder: (_) => const PatientProfileHub(),
-                                  ),
-                                );
-                                if (context.mounted) onProfileUpdated?.call();
-                              },
-                        child: SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Color(0xFF0FA37F),
-                                    Color(0xFF005D55),
-                                  ],
+                  Container(
+                    width: 1,
+                    height: 28,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: cardBorder,
+                  ),
+                  const Spacer(),
+                  const CartIcon(width: 44, size: 23),
+                  const NotificationIcon(width: 44, size: 23),
+                  const SizedBox(width: 2),
+                  Tooltip(
+                    message: 'Profile',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(22),
+                      splashColor: mintPressed.withValues(alpha: .24),
+                      highlightColor: mintPressed.withValues(alpha: .16),
+                      onTap: onProfilePage
+                          ? null
+                          : () async {
+                              await Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                  builder: (_) => const PatientProfileHub(),
                                 ),
-                              ),
-                              child: CircleAvatar(
-                                radius: 16,
-                                backgroundColor: const Color(0xFFE3F6EE),
-                                foregroundImage: profilePhoto,
-                                child: profilePhoto == null
-                                    ? const Icon(
-                                        Icons.person_outline_rounded,
-                                        color: deepMint,
-                                        size: 21,
-                                      )
-                                    : null,
-                              ),
+                              );
+                              if (context.mounted) onProfileUpdated?.call();
+                            },
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: green, width: 2),
+                              color: Colors.white,
+                            ),
+                            child: CircleAvatar(
+                              backgroundColor: const Color(0xFFEFFAF5),
+                              foregroundImage: profilePhoto,
+                              child: profilePhoto == null
+                                  ? const Icon(
+                                      Icons.person_outline_rounded,
+                                      color: deepMint,
+                                      size: 20,
+                                    )
+                                  : null,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

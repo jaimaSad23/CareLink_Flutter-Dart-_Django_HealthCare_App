@@ -9,3 +9,8 @@ class RequestUpdateAdmin(admin.ModelAdmin):
     list_filter = ('kind', 'status')
     search_fields = ('patient__username', 'message')
     readonly_fields = ('created_at',)
+
+
+admin.site.site_header = "CareLink Admin Portal"
+admin.site.site_title = "CareLink Admin"
+admin.site.index_title = "Operations Overview"
