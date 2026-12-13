@@ -42,6 +42,29 @@ class AdminApiService {
   ) async => Map<String, dynamic>.from(
     await _api.patchJson('/api/admin/$resource/$id/', changes) as Map,
   );
+
+  Future<Map<String, dynamic>> managementIndex() async =>
+      Map<String, dynamic>.from(await _api.get('/api/admin/manage/') as Map);
+
+  Future<Map<String, dynamic>> managementList(String key, String query, int page) async =>
+      Map<String, dynamic>.from(await _api.get('/api/admin/manage/$key/',
+          query: {'q': query, 'page': '$page'}) as Map);
+
+  Future<Map<String, dynamic>> managementSchema(String key) async =>
+      Map<String, dynamic>.from(await _api.get('/api/admin/manage/$key/schema/') as Map);
+
+  Future<void> managementSave(String key, int? id, Map<String, dynamic> values) async {
+    if (id == null) {
+      await _api.postJson('/api/admin/manage/$key/', values);
+    } else {
+      await _api.patchJson('/api/admin/manage/$key/$id/', values);
+    }
+  }
+
+  Future<void> managementDelete(String key, int id) async {
+    await _api.delete('/api/admin/manage/$key/$id/', query: {'confirm': '$id'});
+  }
+
 }
 
 class AdminPage {

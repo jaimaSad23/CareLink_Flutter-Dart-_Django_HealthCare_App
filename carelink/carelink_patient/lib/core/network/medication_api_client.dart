@@ -72,8 +72,8 @@ class ApiClient {
     );
   }
 
-  Future<dynamic> delete(String path) {
-    return _send(() => _httpClient.delete(_url(path), headers: _headers()));
+  Future<dynamic> delete(String path, {Map<String, String>? query}) {
+    return _send(() => _httpClient.delete(_url(path, query), headers: _headers()));
   }
 
   /// Uploads one file as multipart/form-data (used for the prescription image).

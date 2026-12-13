@@ -118,11 +118,13 @@ class AdminResourceTab extends StatefulWidget {
     required this.kind,
     required this.api,
     this.onChanged,
+    this.onManage,
   });
 
   final AdminResourceKind kind;
   final AdminApiService api;
   final VoidCallback? onChanged;
+  final VoidCallback? onManage;
 
   @override
   State<AdminResourceTab> createState() => _AdminResourceTabState();
@@ -283,6 +285,10 @@ class _AdminResourceTabState extends State<AdminResourceTab>
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.onManage != null) ...[
+          FilledButton.icon(onPressed: widget.onManage, icon: const Icon(Icons.edit_note_rounded), label: Text('Manage ${_config.title.toLowerCase()}')),
+          const SizedBox(height: 10),
+        ],
         TextField(
           controller: _search,
           onChanged: _onSearch,

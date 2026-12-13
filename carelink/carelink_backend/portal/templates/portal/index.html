@@ -176,6 +176,7 @@ const SECTIONS = [
   {id:'doctors', label:'Doctors & schedules', icon:'👩‍⚕️', resource:'doctors'},
   {id:'medicines', label:'Medicine stock', icon:'📦', resource:'medicines'},
   {id:'patients', label:'Patients', icon:'👥', resource:'patients'},
+  {id:'manage', label:'Manage data', icon:'✎'},
 ];
 const WEEK = ['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
 const NEXT_LABEL = {confirmed:'Confirm', declined:'Decline', cancelled:'Cancel', completed:'Mark completed',
@@ -202,7 +203,7 @@ async function api(path, {method = 'GET', body, form} = {}) {
   try { data = await res.json(); } catch (_) {}
   if (res.status === 401) { logout(true); throw new Error('Your session has expired. Log in again.'); }
   if (!res.ok) {
-    const first = data && (data.detail || Object.values(data).flat()[0]);
+    const first = data && (typeof data.detail === 'string' ? data.detail : Object.entries(data).map(([k,v]) => `${k.replaceAll('_',' ')}: ${Array.isArray(v) ? v.join(', ') : String(v)}`).join(' · '));
     throw new Error(typeof first === 'string' ? first : `Request failed (${res.status}).`);
   }
   return data;
@@ -257,10 +258,11 @@ async function render() {
   const view = $('#view');
   try {
     if (current === 'overview') return drawOverview(view);
-    if (section.kind) return await drawRequests(view, section);
-    if (current === 'doctors') return await drawDoctors(view);
-    if (current === 'medicines') return await drawMedicines(view);
-    if (current === 'patients') return await drawPatients(view);
+    if (section.kind) { await drawRequests(view, section); if (current === 'labs') addManageShortcut(view, 'lab-tests', 'Manage lab tests'); return; }
+    if (current === 'doctors') { await drawDoctors(view); if (current === 'doctors') addManageShortcut(view, 'doctors', 'Manage doctors'); return; }
+    if (current === 'medicines') { await drawMedicines(view); if (current === 'medicines') addManageShortcut(view, 'medicines', 'Manage medicines'); return; }
+    if (current === 'patients') { await drawPatients(view); if (current === 'patients') addManageShortcut(view, 'patients', 'Manage patients'); return; }
+    if (current === 'manage') return await drawManagement(view);
   } catch (err) { view.innerHTML = `<div class="glass panel empty">${esc(err.message)}</div>`; }
 }
 
@@ -493,6 +495,103 @@ async function drawPatients(view) {
     ${data.results.map(p => `<tr><td><b>${esc(p.name)}</b><div class="muted" style="font-size:12px">@${esc(p.username)}</div></td><td>${esc(p.email)}<div class="muted" style="font-size:12px">${esc(p.phone)}</div></td>
       <td>${esc(p.age ?? '—')}</td><td>${esc(p.blood_group || '—')}</td><td>${p.appointments}</td><td>${p.lab_bookings}</td><td>${p.orders}</td><td>${esc(new Date(p.joined).toLocaleDateString())}</td></tr>`).join('')}</table></div>`;
   const q = $('#q'); q.onkeydown = e => { if (e.key === 'Enter') { query = q.value.trim(); render(); } };
+}
+
+
+// ---------------------------------------------------------------- catalogue and patient management
+let managementKey = '', managementPage = 1, managementQuery = '';
+function addManageShortcut(view, key, label) {
+  const button = document.createElement('button'); button.className = 'btn primary';
+  button.style.marginBottom = '12px'; button.textContent = label;
+  button.onclick = () => { managementKey = key; managementPage = 1; managementQuery = ''; current = 'manage'; render(); };
+  view.prepend(button);
+}
+const managementPath = key => '/api/admin/manage/' + encodeURIComponent(key) + '/';
+async function drawManagement(view) {
+  const data = await api('/api/admin/manage/');
+  if (current !== 'manage') return;
+  const resources = data.resources;
+  if (!resources.length) { view.innerHTML = '<div class="glass panel">No management permissions.</div>'; return; }
+  if (!resources.some(r => r.key === managementKey)) { managementKey = resources[0].key; managementPage = 1; }
+  const key = managementKey;
+  view.innerHTML = `<div class="glass panel"><h3>Manage catalogue and patient data</h3>
+    <label for="manageResource">Resource</label><select id="manageResource">${resources.map(r => `<option value="${esc(r.key)}" ${r.key === key ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
+    <form id="manageSearch" style="display:flex;gap:8px;margin-top:12px"><input id="manageQuery" placeholder="Search records" value="${esc(managementQuery)}"><button class="btn soft">Search</button></form>
+    <div id="manageRows" style="margin-top:14px">Loading…</div></div>`;
+  $('#manageResource').onchange = e => { managementKey = e.target.value; managementPage = 1; managementQuery = ''; drawManagement(view).catch(e=>toast(e.message)); };
+  $('#manageSearch').onsubmit = e => { e.preventDefault(); managementQuery = $('#manageQuery').value.trim(); managementPage = 1; drawManagement(view).catch(e=>toast(e.message)); };
+  const params = new URLSearchParams({q:managementQuery,page:String(managementPage)});
+  const rows = await api(managementPath(key) + '?' + params);
+  if (current !== 'manage' || key !== managementKey || rows.page !== managementPage) return;
+  const host = $('#manageRows'); if (!host) return;
+  const p = rows.permissions;
+  host.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${rows.count} records</b>${p.add ? '<button class="btn primary" id="manageAdd">+ Add new</button>' : ''}</div>
+    <div id="manageCards" style="display:grid;gap:12px;margin:14px 0"></div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:12px"><button class="btn soft" id="managePrev" ${managementPage <= 1 ? 'disabled' : ''}>Previous</button>Page ${managementPage}<button class="btn soft" id="manageNext" ${managementPage * rows.page_size >= rows.count ? 'disabled' : ''}>Next</button></div>`;
+  const cards = $('#manageCards');
+  if (!rows.results.length) cards.textContent = 'No records found.';
+  for (const row of rows.results) {
+    const card = document.createElement('article'); card.className = 'glass panel';
+    card.innerHTML = `<h3 style="margin:0 0 8px">${esc(row.label)} · #${esc(row.id)}</h3><div class="muted" style="overflow-wrap:anywhere">${Object.entries(row.values).filter(([,v]) => v !== null && v !== '').slice(0,8).map(([k,v]) => `<div>${esc(k.replaceAll('_',' '))}: ${esc(v)}</div>`).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${p.change ? '<button class="btn soft" data-edit>Edit</button>' : ''}${p.delete ? '<button class="btn danger" data-delete>Delete</button>' : ''}</div>`;
+    cards.append(card);
+    if (p.change) card.querySelector('[data-edit]').onclick = () => managementEditor(key,row,view).catch(e=>toast(e.message));
+    if (p.delete) card.querySelector('[data-delete]').onclick = async e => {
+      const warning = key === 'patients' ? '\nPersonal data will be deleted if no protected booking, payment, order or family history exists. Deactivate instead to preserve history.' : '\nLinked records may prevent deletion.';
+      if (!window.confirm(`Permanently delete ${row.label} (#${row.id})?${warning}`)) return;
+      const button = e.currentTarget; button.disabled = true;
+      try { await api(managementPath(key) + row.id + '/?confirm=' + row.id,{method:'DELETE'}); toast('Deleted successfully.'); managementPage = 1; if(current === 'manage') render(); }
+      catch(err) { toast(err.message); button.disabled = false; }
+    };
+  }
+  if (p.add) $('#manageAdd').onclick = () => managementEditor(key,null,view).catch(e=>toast(e.message));
+  $('#managePrev').onclick = () => { managementPage--; drawManagement(view).catch(e=>toast(e.message)); };
+  $('#manageNext').onclick = () => { managementPage++; drawManagement(view).catch(e=>toast(e.message)); };
+}
+async function managementEditor(key, row, view) {
+  const schema = await api(managementPath(key) + 'schema/');
+  if (current !== 'manage' || key !== managementKey) return;
+  const dlg = document.createElement('dialog');
+  dlg.className = 'glass'; dlg.style.cssText = 'width:min(560px,92vw);max-height:90vh;overflow:auto;padding:22px;color:var(--navy);';
+  dlg.innerHTML = `<form><h2>${row ? 'Edit ' + esc(row.label) : 'Add ' + esc(key.replaceAll('-',' '))}</h2><p class="muted">Fields marked * are required.</p><div data-fields></div><p class="error" data-error role="alert"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn soft" data-cancel>Cancel</button><button type="submit" class="btn primary" data-save>Save</button></div></form>`;
+  const fields = dlg.querySelector('[data-fields]'), inputs = new Map(), initial = new Map();
+  for (const f of schema.fields) {
+    const box = document.createElement('div'); box.className = 'field';
+    const label = document.createElement('label'); label.textContent = f.label + (f.required ? ' *' : ''); label.htmlFor = 'manage-field-' + f.name; box.append(label);
+    const raw = row ? row.values[f.name] : f.default;
+    let input;
+    if (f.kind === 'choice') {
+      input = document.createElement('select'); input.add(new Option(f.required ? 'Choose…' : 'None',''));
+      for(const c of f.choices) if (String(c.value) !== '') input.add(new Option(c.label,String(c.value)));
+      if (raw != null && raw !== '' && !Array.from(input.options).some(o => o.value === String(raw))) input.add(new Option(String(raw),String(raw)));
+    } else if (f.kind === 'multiline') input = document.createElement('textarea');
+    else { input = document.createElement('input'); input.type = f.kind === 'bool' ? 'checkbox' : 'text'; if (f.kind === 'time') input.placeholder = 'HH:MM'; if(f.kind === 'number') input.inputMode='decimal'; }
+    input.id = label.htmlFor; input.name = f.name; input.required = f.required && f.kind !== 'bool';
+    if (f.kind === 'bool') { input.checked = raw === true; input.style.width='auto'; }
+    else input.value = raw ?? '';
+    initial.set(f.name, f.kind === 'bool' ? input.checked : input.value); inputs.set(f.name,input);
+    box.append(input);
+    if (f.help) { const help=document.createElement('small'); help.className='muted'; help.textContent=f.help; box.append(help); }
+    fields.append(box);
+  }
+  let saving = false; dlg.addEventListener('cancel', e => { if(saving) e.preventDefault(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelector('[data-cancel]').onclick = () => { if(!saving) dlg.close(); };
+  dlg.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); if(saving) return;
+    const payload = {};
+    for (const f of schema.fields) {
+      const input = inputs.get(f.name); const v = f.kind === 'bool' ? input.checked : input.value.trim();
+      if(row && v === initial.get(f.name)) continue;
+      if(v === '' && f.nullable) payload[f.name] = null;
+      else if(v === '' && !f.blank && !f.required && !row) continue;
+      else payload[f.name] = v;
+    }
+    if(row && !Object.keys(payload).length) { dlg.close(); return; }
+    saving = true; dlg.querySelector('[data-save]').disabled = true; dlg.querySelector('[data-cancel]').disabled = true;
+    try { await api(managementPath(key)+(row ? row.id+'/' : ''),{method:row?'PATCH':'POST',body:payload}); dlg.close(); toast('Saved successfully.'); if(current==='manage') render(); }
+    catch(err) { dlg.querySelector('[data-error]').textContent=err.message; saving=false; dlg.querySelector('[data-save]').disabled=false; dlg.querySelector('[data-cancel]').disabled=false; }
+  };
+  document.body.append(dlg); dlg.showModal();
 }
 
 // Keep the queue counts fresh while the portal is open.

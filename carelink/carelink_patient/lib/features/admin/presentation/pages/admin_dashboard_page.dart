@@ -12,6 +12,7 @@ import '../../../../core/widgets/post_login_background.dart';
 import '../../data/admin_api_service.dart';
 import '../widgets/admin_charts.dart';
 import '../widgets/admin_resource_tab.dart';
+import '../widgets/admin_management_tab.dart';
 
 /// Administrator workspace: live overview plus management of every patient-facing
 /// feature (appointments, lab bookings, medicine orders, doctors, medicines, patients).
@@ -56,6 +57,7 @@ const _sections = [
     Icons.medication_rounded,
   ),
   _AdminSection('Patients', Icons.groups_outlined, Icons.groups_rounded),
+  _AdminSection('Manage data', Icons.edit_note_outlined, Icons.edit_note_rounded),
 ];
 
 class _AdminDashboardPageState extends State<AdminDashboardPage>
@@ -65,6 +67,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     vsync: this,
   );
   final _api = AdminApiService();
+  String? _managementResource;
+  int _managementRevision = 0;
+  int _catalogueRevision = 0;
+
+  void _managementChanged() {
+    setState(() { _catalogueRevision++; _overview = _api.dashboard(); });
+  }
+
+  void _manage(String resource) {
+    setState(() { _managementResource = resource; _managementRevision++; });
+    _go(_sections.length - 1);
+  }
   late Future<Map<String, dynamic>> _overview = _api.dashboard();
 
   @override
@@ -116,7 +130,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         onChanged: _refreshOverview,
       ),
       AdminResourceTab(
+        key: ValueKey('labBookings-$_catalogueRevision'),
         kind: AdminResourceKind.labBookings,
+        onManage: () => _manage('lab-tests'),
         api: _api,
         onChanged: _refreshOverview,
       ),
@@ -126,20 +142,27 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
         onChanged: _refreshOverview,
       ),
       AdminResourceTab(
+        key: ValueKey('doctors-$_catalogueRevision'),
         kind: AdminResourceKind.doctors,
+        onManage: () => _manage('doctors'),
         api: _api,
         onChanged: _refreshOverview,
       ),
       AdminResourceTab(
+        key: ValueKey('medicines-$_catalogueRevision'),
         kind: AdminResourceKind.medicines,
+        onManage: () => _manage('medicines'),
         api: _api,
         onChanged: _refreshOverview,
       ),
       AdminResourceTab(
+        key: ValueKey('patients-$_catalogueRevision'),
         kind: AdminResourceKind.patients,
+        onManage: () => _manage('patients'),
         api: _api,
         onChanged: _refreshOverview,
       ),
+      AdminManagementTab(key: ValueKey(_managementRevision), api: _api, initialResource: _managementResource, onChanged: _managementChanged),
     ],
   );
 

@@ -8,7 +8,7 @@ from .patient_views import PatientAccountView
 from .notification_views import PatientNotificationsView
 from patients import auth_views, profile_views, document_views
 from portal.views import AdminPortalView
-from . import admin_api
+from . import admin_api, admin_management
 from medicines.image_views import medicine_image
 
 urlpatterns = [
@@ -24,6 +24,10 @@ urlpatterns = [
     path('api/auth/logout/', auth_views.LogoutView.as_view()),
     path('api/auth/recover/', auth_views.RecoverView.as_view()),
     path('api/admin/overview/', auth_views.AdminOverviewView.as_view()),
+    path('api/admin/manage/', admin_management.ManagementIndex.as_view()),
+    path('api/admin/manage/<str:resource>/', admin_management.ManagementList.as_view()),
+    path('api/admin/manage/<str:resource>/schema/', admin_management.ManagementSchema.as_view()),
+    path('api/admin/manage/<str:resource>/<int:pk>/', admin_management.ManagementDetail.as_view()),
     path('api/admin/dashboard/', admin_api.AdminDashboardView.as_view()),
     path('api/admin/appointments/', admin_api.AdminAppointmentsView.as_view()),
     path('api/admin/appointments/<int:pk>/', admin_api.AdminAppointmentDetailView.as_view()),
