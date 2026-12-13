@@ -17,6 +17,7 @@ import '../widgets/lab_heading.dart';
 import '../widgets/lab_error.dart';
 import 'lab_test_details_page.dart';
 import 'lab_results_page.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class LabTestsPage extends StatefulWidget {
   const LabTestsPage({super.key});
@@ -102,8 +103,8 @@ class _LabTestsPageState extends State<LabTestsPage> {
                               ConnectionState.done) {
                             return const Center(
                               child: Padding(
-                                padding: EdgeInsets.all(30),
-                                child: CircularProgressIndicator(),
+                                padding: EdgeInsets.all(0),
+                                child: CareLinkSkeleton(cards: 5, cardHeight: 84),
                               ),
                             );
                           }

@@ -29,6 +29,7 @@ import '../widgets/medicine_card.dart';
 import '../widgets/medicine_form_sheet.dart';
 import '../widgets/state_message_view.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/network/session_http.dart';
 
 class MyMedicationPage extends StatefulWidget {
   const MyMedicationPage({super.key});
@@ -307,7 +308,10 @@ class _MyMedicationPageState extends State<MyMedicationPage> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadMedicines,
+          onRefresh: () {
+            SessionHttp.invalidate();
+            return _loadMedicines();
+          },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [

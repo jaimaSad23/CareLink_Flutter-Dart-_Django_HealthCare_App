@@ -9,6 +9,7 @@ import '../widgets/lab_panel.dart';
 import '../widgets/lab_error.dart';
 import '../widgets/lab_report_card.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class LabReportPage extends StatefulWidget {
   const LabReportPage({super.key, required this.booking});
@@ -67,7 +68,7 @@ class _LabReportPageState extends State<LabReportPage> {
             future: _reportFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
+                return const CareLinkSkeleton();
               }
               if (snapshot.hasError) {
                 return LabError(

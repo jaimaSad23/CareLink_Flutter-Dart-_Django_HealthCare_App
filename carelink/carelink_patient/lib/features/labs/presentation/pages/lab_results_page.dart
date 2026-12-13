@@ -12,6 +12,7 @@ import '../widgets/lab_ai_insights.dart';
 import 'lab_report_page.dart';
 import '../../../ai_assistant/presentation/pages/ai_assistant_page.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/network/session_http.dart';
 
 class LabResultsPage extends StatefulWidget {
   const LabResultsPage({super.key});
@@ -72,7 +73,10 @@ class _LabResultsPageState extends State<LabResultsPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
           child: RefreshIndicator(
-            onRefresh: _refresh,
+            onRefresh: () async {
+              SessionHttp.invalidate();
+              await _refresh();
+            },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),

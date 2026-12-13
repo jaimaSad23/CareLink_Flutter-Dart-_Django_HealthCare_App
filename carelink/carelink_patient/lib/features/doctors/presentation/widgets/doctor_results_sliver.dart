@@ -5,6 +5,7 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/doctor.dart';
 import '../utils/doctor_filters.dart';
 import 'doctor_card.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 /// Sliver that owns loading, errors, empty state and rendered doctor cards.
 class DoctorResultsSliver extends StatelessWidget {
@@ -31,9 +32,8 @@ class DoctorResultsSliver extends StatelessWidget {
       future: doctorsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: CircularProgressIndicator(color: green)),
+          return const SliverToBoxAdapter(
+            child: CareLinkSkeleton(cards: 3, cardHeight: 150),
           );
         }
 

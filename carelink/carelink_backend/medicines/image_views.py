@@ -19,6 +19,6 @@ def medicine_image(request, filename):
     else:
         raise Http404('Medicine image not found.')
     response = FileResponse(path.open('rb'))
-    response['Cache-Control'] = 'public, max-age=3600'
+    response["Cache-Control"] = "public, max-age=604800, immutable"
     response['X-Content-Type-Options'] = 'nosniff'
     return response

@@ -6,6 +6,7 @@ import '../../../../core/network/auth_actions.dart';
 import '../../data/patient_account_service.dart';
 import '../../domain/patient_account.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class PatientProfilePage extends StatefulWidget {
   const PatientProfilePage({super.key, this.showLogout = true});
@@ -164,7 +165,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const CareLinkSkeleton()
                   : account == null
                   ? Column(
                       mainAxisSize: MainAxisSize.min,

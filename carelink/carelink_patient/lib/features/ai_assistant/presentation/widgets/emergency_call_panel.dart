@@ -194,6 +194,14 @@ class _EmergencyCallPanelState extends State<EmergencyCallPanel> {
               ),
             ),
           ),
+          const Padding(
+            padding: EdgeInsets.only(right: 6, top: 6),
+            child: Text(
+              'Your phone opens its dialer with 999 already entered — press the green call button. '
+              'Android and iOS do not allow any app to start a 999 call by itself. Family numbers below ring directly.',
+              style: TextStyle(color: muted, fontSize: 11.5, height: 1.35),
+            ),
+          ),
           if (counting)
             Padding(
               padding: const EdgeInsets.only(right: 6, top: 4),

@@ -87,9 +87,16 @@ abstract final class EmergencySupport {
 
   static const String emergencyNumber = '999';
 
-  /// Calls 999 straight away. Android/iOS show their emergency dialer for
-  /// emergency numbers (no app can bypass that); other numbers ring directly.
-  static Future<bool> callNow() => PhoneCaller.call(emergencyNumber);
+  /// Starts the 999 call as far as any app is allowed to.
+  ///
+  /// Android and iOS block apps from placing calls to emergency numbers;
+  /// a direct-call request for 999 is either turned into the dialer or
+  /// silently dropped on some phones. So CareLink opens the phone's dialer
+  /// with 999 already entered: one tap on the green button connects.
+  static Future<bool> callNow() async {
+    if (await openDialer()) return true;
+    return PhoneCaller.call(emergencyNumber);
+  }
 
   /// Opens the system dialer with the number filled in.
   static Future<bool> openDialer() async {

@@ -15,9 +15,8 @@ import re
 
 import httpx
 from django.conf import settings
-from google import genai
-from google.genai import errors as genai_errors
-from google.genai import types
+# google.genai takes ~0.3 s to import, so it is imported when first needed
+# instead of slowing down server start and the first request.
 from pydantic import BaseModel, ValidationError
 
 from medication.models import FoodInstruction, MedicineForm, TimeOfDay
@@ -126,6 +125,10 @@ def extract_prescription_data(image_bytes, mime_type):
     if not settings.GEMINI_API_KEY:
         logger.error("GEMINI_API_KEY is not set")
         raise GeminiUnavailableError("Gemini API key is not configured.")
+
+    from google import genai
+    from google.genai import errors as genai_errors
+    from google.genai import types
 
     client = genai.Client(
         api_key=settings.GEMINI_API_KEY,

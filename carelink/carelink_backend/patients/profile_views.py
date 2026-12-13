@@ -114,19 +114,53 @@ def sync_family_identity(member):
     return user
 
 
+def owner_session(request):
+    """The account holder's session, whether the request uses it or a family profile under it."""
+    return request.auth.parent_session if getattr(request.auth, 'parent_session_id', None) else request.auth
+
+
 class FamilySwitchView(PatientProfileView):
+    """Switch to a family profile — also directly from another family profile (profile mode)."""
+
     @transaction.atomic
     def post(self, request, member_id):
-        require_owner(request)
-        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=request.user)
+        parent = owner_session(request)
+        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=parent.user)
         user = sync_family_identity(member) if not member.patient_id else member.patient
         if not user.is_active or user.is_staff or user.is_superuser:
             raise PermissionDenied('This family profile is unavailable.')
         # Only one active dependent session per owner session.
-        AccountSession.objects.filter(parent_session=request.auth).delete()
-        result = issue_session(user, parent_session=request.auth)
+        AccountSession.objects.filter(parent_session=parent).delete()
+        result = issue_session(user, parent_session=parent)
         result['display_name'] = user.get_full_name() or member.full_name
+        result['member_id'] = member.pk
+        result['relationship'] = member.relationship
         return Response(result)
+
+
+class ProfileModeView(PatientProfileView):
+    """GET /api/patient/profiles/ — the main profile and every family profile, for the profile switcher."""
+
+    def get(self, request):
+        parent = owner_session(request)
+        owner = parent.user
+        active = 'main'
+        if request.auth.parent_session_id:
+            current = FamilyMember.objects.filter(owner=owner, patient=request.user).first()
+            active = current.pk if current else 'main'
+        members = []
+        for m in FamilyMember.objects.filter(owner=owner).order_by('id'):
+            age = None
+            if m.date_of_birth:
+                today = timezone.localdate()
+                age = today.year - m.date_of_birth.year - (
+                    (today.month, today.day) < (m.date_of_birth.month, m.date_of_birth.day))
+            members.append({'id': m.pk, 'full_name': m.full_name, 'relationship': m.relationship, 'age': age})
+        return Response({
+            'active': active,
+            'main': {'name': owner.get_full_name().strip() or owner.get_username(), 'username': owner.get_username()},
+            'members': members,
+        })
 
 
 class FamilyReturnView(PatientProfileView):
@@ -179,8 +213,10 @@ class FamilyDetailView(PatientProfileView):
 class AppointmentHistoryView(PatientProfileView):
     def get(self, request):
         from doctors.models import Appointment
-        rows = Appointment.objects.filter(patient=request.user).select_related('doctor', 'slot__doctor').order_by('-created_at', '-pk')[:100]
-        from portal.services import latest_reply
+        rows = list(Appointment.objects.filter(patient=request.user).select_related('doctor', 'slot__doctor')
+                    .order_by('-created_at', '-pk')[:100])
+        from portal.services import latest_replies
+        replies = latest_replies('appointment', [row.pk for row in rows])  # one query for all rows
         return Response({'results': [{'id': row.pk, 'doctor': (row.doctor or row.slot.doctor).full_name,
             'status': row.status, 'created_at': row.created_at.isoformat(),
             'day_of_week': (row.patient_card or {}).get('day_of_week') or row.slot.day_of_week,
@@ -189,7 +225,7 @@ class AppointmentHistoryView(PatientProfileView):
             'doctor_photo': (row.doctor or row.slot.doctor).photo_url,
             'specialty': (row.doctor or row.slot.doctor).specialty,
             'hospital': (row.doctor or row.slot.doctor).hospital,
-            **latest_reply('appointment', row.pk),
+            **replies[row.pk],
             'patient_card': row.patient_card} for row in rows]})
 
 
@@ -199,10 +235,12 @@ class PrescriptionHistoryView(PatientProfileView):
         from django.db.models import Prefetch
         rows = Prescription.objects.filter(patient=request.user).prefetch_related(Prefetch('medicines',
             queryset=Medicine.objects.filter(patient=request.user).only('prescription_id', 'name', 'strength'))).order_by('-created_at', '-pk')[:100]
-        from portal.services import latest_reply
+        rows = list(rows)
+        from portal.services import latest_replies
+        replies = latest_replies('prescription', [row.pk for row in rows])
         return Response({'results': [{'id': row.pk, 'filename': row.original_filename,
             'status': row.get_status_display(), 'created_at': row.created_at.isoformat(),
-            **latest_reply('prescription', row.pk),
+            **replies[row.pk],
             'medicines': [{'name': m.name, 'strength': m.strength} for m in row.medicines.all()]} for row in rows]})
 
 

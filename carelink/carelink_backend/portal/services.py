@@ -25,6 +25,26 @@ def latest_reply(kind, reference):
     return {'admin_message': message or None, 'meeting_link': link or None}
 
 
+def latest_replies(kind, references):
+    """latest_reply() for many requests in ONE query: {reference: {'admin_message', 'meeting_link'}}."""
+    references = [r for r in references if r is not None]
+    result = {r: {'admin_message': None, 'meeting_link': None} for r in references}
+    if not references:
+        return result
+    rows = (RequestUpdate.objects.filter(kind=kind, reference__in=references)
+            .exclude(message='', meeting_link='')
+            .order_by('-created_at', '-pk').values_list('reference', 'message', 'meeting_link'))
+    for reference, message, link in rows:
+        entry = result.get(reference)
+        if entry is None:
+            continue
+        if message and entry['admin_message'] is None:
+            entry['admin_message'] = message
+        if link and entry['meeting_link'] is None:
+            entry['meeting_link'] = link
+    return result
+
+
 def record(*, patient, kind, reference, status='', message='', meeting_link='', admin=None):
     if not (status or message or meeting_link):
         return None

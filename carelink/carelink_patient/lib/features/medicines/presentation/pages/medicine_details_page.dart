@@ -21,6 +21,7 @@ import '../widgets/info_chip.dart';
 import '../widgets/medicine_image.dart';
 import '../widgets/quantity_selector.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class MedicineDetailsPage extends StatefulWidget {
   final int medicineId; // which medicine to show
@@ -163,7 +164,7 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
   // Decides what to show: loading circle, error, or the real content
   Widget buildBody(MedicineModel? item) {
     if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const CareLinkSkeleton();
     }
 
     if (item == null) {

@@ -15,6 +15,12 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 application = get_wsgi_application()
 
+# Load every URL route and view module now, so the first patient request after
+# a (re)start is not slowed down by imports.
+from django.urls import get_resolver  # noqa: E402
+
+get_resolver().url_patterns
+
 from whitenoise import WhiteNoise
 from django.conf import settings
 

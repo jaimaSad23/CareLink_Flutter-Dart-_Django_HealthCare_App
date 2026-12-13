@@ -125,11 +125,18 @@ def direct_reply(query, image, previous):
     if actions.get('selected_doctor') and actions.get('selected_slot'):
         doctor = Doctor.objects.filter(pk=actions['selected_doctor'], is_active=True).first()
         if text in {'book appointment','book consultation','confirm appointment','proceed to payment','book','confirm'}:
-            if doctor and any(s['id'] == actions['selected_slot'] for s in available_slots(doctor.pk)):
+            slot = next((s for s in available_slots(doctor.pk) if s['id'] == actions['selected_slot']), None) if doctor else None
+            if slot and text == 'proceed to payment':
                 return plain('Review the appointment and payment details before confirming.', {**actions, 'open_booking': True})
+            if slot:
+                return book_now_reply(doctor, slot)  # "book" / "confirm" books straight away
             return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
         if text in {'change schedule','change slot','show schedules','show slots'}:
             return doctor_schedule(doctor) if doctor else plain('This doctor is no longer available.')
+    # "Book Dr Anita on Saturday at 5 pm" works from anywhere in the chat.
+    one_shot = one_shot_booking(query)
+    if one_shot:
+        return one_shot
     # Typed doctor names, lab tests and medicines are answered from the CareLink database.
     return lookup_reply(query, plain, available_slots, doctor_list)
 
@@ -252,6 +259,11 @@ def canonical_command(query, actions):
             idx = nl.by_name(query, [names.get(i, '') for i in doctor_ids])
             n = idx + 1 if idx is not None else None
         if n is not None:
+            if wants_to_book(query):
+                doctor = Doctor.objects.filter(pk=doctor_ids[n - 1], is_active=True).first()
+                booked = doctor and book_by_time(doctor, query)
+                if booked:
+                    return booked
             return f'doctor {n}'
     if actions.get('show_slots'):
         rows, ids = _slot_rows(actions)
@@ -260,10 +272,18 @@ def canonical_command(query, actions):
             idx = nl.slot_by_time(query, rows)
             n = ids.index(rows[idx]['id']) + 1 if idx is not None else None
         if n is not None:
+            if wants_to_book(query):
+                # "Book the Saturday 5 pm one": choose and book in one step.
+                doctor = Doctor.objects.filter(pk=actions['show_slots'], is_active=True).first()
+                slot = next((r for r in rows if r['id'] == ids[n - 1]), None)
+                if doctor and slot:
+                    return book_now_reply(doctor, slot)
             return f'slot {n}'
     if actions.get('selected_doctor') and actions.get('selected_slot'):
         if nl.wants_change(query):
             return 'change schedule'
+        if re.search(r'\b(?:payment|pay now|proceed|review)\b', nl.clean(query)):
+            return 'proceed to payment'
         if nl.wants_booking(query):
             return 'book appointment'
     if actions.get('specialties'):
@@ -310,3 +330,47 @@ def options_on_screen(actions):
 
 def command_for_choice(kind, number):
     return {'doctor': f'doctor {number}', 'slot': f'slot {number}', 'specialty': f'specialty {number}'}.get(kind)
+
+
+BOOK_VERB = re.compile(r'\b(?:book|confirm|reserve|schedule|fix|বুক|নিশ্চিত)\b')
+
+
+def wants_to_book(query):
+    return bool(BOOK_VERB.search(nl.clean(query)))
+
+
+def book_now_reply(doctor, slot):
+    """Tells the app to book this slot immediately (the patient said book / confirm)."""
+    time_text = nl_time(slot['start_time'])
+    mode = 'video consultation' if slot['consultation_type'] == 'video' else 'in-clinic visit'
+    return plain(f"Booking {doctor.full_name} for {slot['day_of_week']} at {time_text} ({mode}). "
+                 f"Fee ৳{doctor.consultation_fee}, pay later at the clinic.",
+                 {'selected_doctor': doctor.pk, 'selected_slot': slot['id'], 'specialty': doctor.specialty,
+                  'open_booking': True, 'book_now': True, 'fee': str(doctor.consultation_fee)})
+
+
+def nl_time(value):
+    hour, minute = (int(x) for x in str(value)[:5].split(':'))
+    return f"{hour % 12 or 12}:{minute:02d} {'PM' if hour >= 12 else 'AM'}"
+
+
+def book_by_time(doctor, query):
+    """Book a doctor's slot named by weekday/time in the same sentence, else None."""
+    rows = available_slots(doctor.pk)
+    # "doctor 2", "number 2", "option 2" name the doctor, not the time.
+    when = re.sub(r'\b(?:doctor|dr|number|no|option|choice)\s+\w+', ' ', nl.clean(query))
+    idx = nl.slot_by_time(when, rows) if rows else None
+    return book_now_reply(doctor, rows[idx]) if idx is not None else None
+
+
+def one_shot_booking(query):
+    """"Book Dr Borhan Saturday 9 am" without going through the lists first."""
+    if not wants_to_book(query):
+        return None
+    doctors = list(Doctor.objects.filter(is_active=True).only('id', 'full_name'))
+    # Only a clearly spelled name books directly; near-misses get the "did you mean" list.
+    idx = nl.by_name(query, [d.full_name for d in doctors], min_score=0.93) if doctors else None
+    if idx is None:
+        return None
+    doctor = Doctor.objects.get(pk=doctors[idx].pk)
+    return book_by_time(doctor, query) or doctor_detail_reply(doctor, available_slots, plain)

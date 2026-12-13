@@ -70,6 +70,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'config.middleware.RequestTimingMiddleware',
+    'config.middleware.ApiGZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     "corsheaders.middleware.CorsMiddleware",
     'django.middleware.common.CommonMiddleware',
@@ -122,6 +124,23 @@ if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
     DATABASES['default']['CONN_HEALTH_CHECKS'] = True
     # Compatible with direct and pooled PostgreSQL connections.
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+    # Connection pool kept inside the server process. Opening a TLS connection
+    # to a hosted database costs 0.3-1 s; `runserver` starts a new thread for
+    # every request, so without a pool every request paid that cost.
+    if os.getenv('CARELINK_DB_POOL', 'true').strip().lower() in ('true', '1', 'yes'):
+        try:
+            import psycopg_pool  # noqa: F401
+        except ImportError:
+            pass  # pip install psycopg-pool to enable pooling
+        else:
+            DATABASES['default']['CONN_MAX_AGE'] = 0  # the pool replaces persistent connections
+            DATABASES['default']['CONN_HEALTH_CHECKS'] = False
+            DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {
+                'min_size': int(os.getenv('CARELINK_DB_POOL_MIN', '2')),
+                'max_size': int(os.getenv('CARELINK_DB_POOL_MAX', '10')),
+                'timeout': 15,
+                'max_idle': 300,
+            }
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -199,7 +218,28 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'NUM_PROXIES': 0,  # Local development: rate-limit by direct client IP. Configure trusted proxies before deployment.
     'DEFAULT_THROTTLE_RATES': {'account_login': '10/min', 'account_register': '5/hour', 'account_recover': '5/hour'},
+    # Plain JSON in production (no HTML "browsable API" rendering).
+    'DEFAULT_RENDERER_CLASSES': (['rest_framework.renderers.JSONRenderer'] if not DEBUG else
+                                 ['rest_framework.renderers.JSONRenderer',
+                                  'rest_framework.renderers.BrowsableAPIRenderer']),
 }
+
+# Structured console logging (collected by the host in production).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'standard': {'format': '%(asctime)s %(levelname)s %(name)s: %(message)s'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'standard'}},
+    'root': {'handlers': ['console'], 'level': os.getenv('CARELINK_LOG_LEVEL', 'INFO')},
+    'loggers': {'django.db.backends': {'level': 'WARNING'}},
+}
+
+# Per-process memory cache (specialty catalogue, throttling). Use Redis via
+# CARELINK_REDIS_URL when running several servers.
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'carelink'}}
+if os.getenv('CARELINK_REDIS_URL'):
+    CACHES['default'] = {'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+                         'LOCATION': os.getenv('CARELINK_REDIS_URL')}
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

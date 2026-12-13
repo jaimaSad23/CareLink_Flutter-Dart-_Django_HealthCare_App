@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import 'emergency_support.dart';
+import 'voice_vocabulary.dart';
 
 /// Voice for the CareLink assistant: continuous dictation and natural read-aloud.
 ///
@@ -203,7 +204,16 @@ class VoiceService {
         },
         onResult: (result) {
           if (!_captureActive || epoch != _captureEpoch) return;
-          final words = result.recognizedWords.trim();
+          var heard = result.recognizedWords.trim();
+          // On the final result, choose the guess that best fits CareLink's
+          // vocabulary (doctor names, tests, commands), then fix near-misses.
+          if (result.finalResult && result.alternates.length > 1) {
+            heard = VoiceVocabulary.best([
+              for (final a in result.alternates)
+                (words: a.recognizedWords, confidence: a.confidence),
+            ]).trim();
+          }
+          final words = VoiceVocabulary.correct(heard);
           // Alternate hypotheses can suggest a possible emergency, but are
           // never promoted to a confirmed call instruction.
           if (result.alternates.any(
@@ -417,11 +427,27 @@ class VoiceService {
           ),
           '',
         )
+        .replaceAllMapped(RegExp(r'#(\d+)'), (m) => 'number ${m[1]}')
         .replaceAll(RegExp(r'[*_#`>|]+'), '')
         .replaceAllMapped(
           RegExp(r'৳\s?([\d,]+(?:\.\d+)?)'),
-          (m) => '${m[1]} taka',
+          (m) => '${m[1]!.replaceAll(',', '').replaceAll(RegExp(r'\.0+$'), '')} taka',
         )
+        // Prescription dose patterns: 1+0+1 -> morning and night.
+        .replaceAllMapped(
+          RegExp(r'\b([0-2])\s*\+\s*([0-2])\s*\+\s*([0-2])\b'),
+          (m) => _dosePattern(m[1]!, m[2]!, m[3]!),
+        )
+        // Clock times: 17:00:00 -> 5 PM, 09:30 -> 9:30 AM.
+        .replaceAllMapped(
+          RegExp(
+            r'\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?:\s*([AaPp])\.?[Mm]\.?)?',
+          ),
+          (m) => _spokenTime(m[1]!, m[2]!, m[3]),
+        )
+        .replaceAll(RegExp(r'\bBD time\b'), 'Bangladesh time')
+        .replaceAll(RegExp(r'\btabs?\b', caseSensitive: false), 'tablet')
+        .replaceAll(RegExp(r'\bcaps?\b', caseSensitive: false), 'capsule')
         .replaceAll('৳', ' taka ')
         .replaceAll(RegExp(r'\bDr\.\s?'), 'Doctor ')
         .replaceAll(RegExp(r'\bProf\.\s?'), 'Professor ')
@@ -441,6 +467,33 @@ class VoiceService {
         .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
     return s;
+  }
+
+  static String _spokenTime(String h, String m, String? meridiem) {
+    var hour = int.parse(h);
+    final minutes = m == '00' ? '' : ':$m';
+    if (meridiem != null) {
+      return '${hour == 0 ? 12 : hour}$minutes ${meridiem.toUpperCase()}M';
+    }
+    final pm = hour >= 12;
+    hour = hour % 12 == 0 ? 12 : hour % 12;
+    return '$hour$minutes ${pm ? 'PM' : 'AM'}';
+  }
+
+  static String _dosePattern(String morning, String noon, String night) {
+    String part(String count, String when) => count == '0'
+        ? ''
+        : count == '1'
+        ? when
+        : '$count in the $when';
+    final parts = [
+      part(morning, 'morning'),
+      part(noon, 'afternoon'),
+      part(night, 'night'),
+    ].where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'none';
+    if (parts.length == 1) return '${parts.first} only';
+    return '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
   }
 
   /// Short sentence chunks; Android TTS refuses very long utterances.

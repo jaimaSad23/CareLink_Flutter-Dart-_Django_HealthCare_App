@@ -159,3 +159,102 @@ class EmergencyContactsTests(TestCase):
         contacts = other.get('/api/patient/emergency-contacts/').data['contacts']
         self.assertEqual(contacts[0]['phone'], '01700000000')
         self.assertNotIn('Ammu', [c['name'] for c in contacts])
+
+
+class GeminiRequestTests(TestCase):
+    def test_request_is_compact_structured_and_ends_with_patient(self):
+        from types import SimpleNamespace
+        from django.test import override_settings
+        from . import gemini_service
+
+        captured = {}
+
+        def generate_content(model, contents, config):
+            captured.update(model=model, contents=contents, config=config)
+            return SimpleNamespace(text='{"reply":"Rest and drink fluids.","intent":"symptoms",'
+                                        '"emergency_level":"none","doctor_recommendation":"","choice":0}')
+
+        fake = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+        history = [{'role': 'user', 'text': 'hello ' * 400}, {'role': 'model', 'text': 'Hi! ' * 400},
+                   {'role': 'user', 'text': 'fever'}, {'role': 'model', 'text': 'How long?'}]
+        with override_settings(GEMINI_API_KEY='k', GEMINI_MODEL='m1', GEMINI_FALLBACK_MODELS=''), \
+                mock.patch.object(gemini_service, '_gemini_client', return_value=fake):
+            result = gemini_service.generate_ai_response('since yesterday', history=history, profile='age 24')
+        self.assertEqual(result['reply'], 'Rest and drink fluids.')
+        self.assertIsNone(result['doctor_recommendation'])
+        self.assertIsNone(result['choice'])
+        roles = [c.role for c in captured['contents']]
+        self.assertEqual(roles[-1], 'user')
+        self.assertTrue(all(a != b for a, b in zip(roles, roles[1:])))
+        self.assertLess(sum(len(c.parts[0].text) for c in captured['contents'][:-1]), 2000)
+        self.assertIsNotNone(captured['config'].response_json_schema)
+        self.assertIn('since yesterday', captured['contents'][-1].parts[-1].text)
+
+
+class ProfileModeTests(TestCase):
+    def test_switch_between_family_profiles_directly(self):
+        owner = get_user_model().objects.create_user('main', password='Str0ng!Passw0rd', first_name='Jaima')
+        mom = FamilyMember.objects.create(owner=owner, full_name='Ammu', relationship='Mother')
+        son = FamilyMember.objects.create(owner=owner, full_name='Rafi', relationship='Son')
+        main = APIClient()
+        main.credentials(HTTP_AUTHORIZATION='Bearer ' + issue_session(owner)['token'])
+        listing = main.get('/api/patient/profiles/').data
+        self.assertEqual(listing['active'], 'main')
+        self.assertEqual([m['full_name'] for m in listing['members']], ['Ammu', 'Rafi'])
+
+        as_mom = APIClient()
+        as_mom.credentials(HTTP_AUTHORIZATION='Bearer ' + main.post(f'/api/patient/profile/family/{mom.pk}/switch/').data['token'])
+        self.assertEqual(as_mom.get('/api/patient/profiles/').data['active'], mom.pk)
+
+        # From Ammu's profile straight to Rafi's, without returning to the main profile.
+        r = as_mom.post(f'/api/patient/profile/family/{son.pk}/switch/')
+        self.assertEqual(r.status_code, 200, r.content)
+        as_son = APIClient()
+        as_son.credentials(HTTP_AUTHORIZATION='Bearer ' + r.data['token'])
+        self.assertEqual(as_son.get('/api/patient/profiles/').data['active'], son.pk)
+        self.assertEqual(as_mom.get('/api/patient/profiles/').status_code, 401)  # old family session closed
+        self.assertEqual(main.get('/api/patient/profiles/').status_code, 200)    # main session still valid
+        self.assertEqual(as_son.post('/api/patient/profile/family/return/').status_code, 204)
+
+    def test_cannot_switch_to_someone_elses_family(self):
+        a = get_user_model().objects.create_user('a', password='Str0ng!Passw0rd')
+        b = get_user_model().objects.create_user('b', password='Str0ng!Passw0rd')
+        other = FamilyMember.objects.create(owner=b, full_name='X', relationship='Son')
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION='Bearer ' + issue_session(a)['token'])
+        self.assertEqual(client.post(f'/api/patient/profile/family/{other.pk}/switch/').status_code, 404)
+
+
+class DirectBookingTests(NaturalChoiceTests):
+    """"Book" and "confirm" act immediately."""
+
+    def test_book_and_confirm_book_now(self):
+        listing = self.doctors_list()
+        slots = direct_reply('second', None, msg(listing))
+        chosen = direct_reply('saturday 5 pm', None, msg(slots))
+        for text in ('book', 'confirm', 'yes book it', 'book appointment'):
+            with self.subTest(text=text):
+                actions = direct_reply(text, None, msg(chosen))['actions']
+                self.assertTrue(actions['book_now'])
+                self.assertEqual(actions['fee'], '800.00')
+        review = direct_reply('proceed to payment', None, msg(chosen))['actions']
+        self.assertTrue(review['open_booking'])
+        self.assertNotIn('book_now', review)
+
+    def test_choose_and_book_in_one_sentence(self):
+        listing = self.doctors_list()
+        slots = direct_reply('second', None, msg(listing))
+        actions = direct_reply('book the saturday 5 pm one', None, msg(slots))['actions']
+        self.assertTrue(actions['book_now'])
+        saturday_5 = DoctorSlot.objects.get(doctor=self.borhan, day_of_week='Saturday', start_time=time(17))
+        self.assertEqual(actions['selected_slot'], saturday_5.pk)
+        actions = direct_reply('book doctor 2 on monday', None, msg(listing))['actions']
+        self.assertTrue(actions['book_now'])
+
+    def test_one_shot_from_anywhere(self):
+        actions = direct_reply('please book Dr Borhan on Saturday at 9 am', None, None)['actions']
+        self.assertTrue(actions['book_now'])
+        self.assertEqual(actions['selected_doctor'], self.borhan.pk)
+        # Without a time, the doctor's schedule is shown instead.
+        actions = direct_reply('book borhan', None, None)['actions']
+        self.assertNotIn('book_now', actions)

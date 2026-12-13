@@ -3,9 +3,10 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../features/cart/presentation/widgets/cart_icon.dart';
-import '../../features/home/presentation/pages/patient_profile_hub.dart';
 import '../theme/carelink_colors.dart';
 import 'notification_icon.dart';
+import '../network/auth_session.dart';
+import 'profile_switcher_sheet.dart';
 
 class PatientHeader extends StatelessWidget {
   const PatientHeader({
@@ -73,26 +74,28 @@ class PatientHeader extends StatelessWidget {
                   const NotificationIcon(width: 44, size: 23),
                   const SizedBox(width: 2),
                   Tooltip(
-                    message: 'Profile',
+                    message: 'Profile & switch profile',
                     child: InkWell(
                       borderRadius: BorderRadius.circular(22),
                       splashColor: mintPressed.withValues(alpha: .24),
                       highlightColor: mintPressed.withValues(alpha: .16),
-                      onTap: onProfilePage
-                          ? null
-                          : () async {
-                              await Navigator.of(context).push<void>(
-                                MaterialPageRoute(
-                                  builder: (_) => const PatientProfileHub(),
-                                ),
-                              );
-                              if (context.mounted) onProfileUpdated?.call();
-                            },
+                      // Like switching accounts on Facebook: tap the avatar to
+                      // open your profile or act as a family member.
+                      onTap: () => showProfileSwitcher(
+                        context,
+                        showProfileLink: !onProfilePage,
+                        onProfileClosed: () {
+                          if (context.mounted) onProfileUpdated?.call();
+                        },
+                      ),
                       child: SizedBox(
                         width: 44,
                         height: 44,
-                        child: Center(
-                          child: Container(
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Center(
+                              child: Container(
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
@@ -112,6 +115,30 @@ class PatientHeader extends StatelessWidget {
                                   : null,
                             ),
                           ),
+                            ),
+                            Positioned(
+                              right: 0,
+                              bottom: 2,
+                              child: Container(
+                                width: 17,
+                                height: 17,
+                                decoration: BoxDecoration(
+                                  color: AuthSession.familyMode
+                                      ? const Color(0xFFF59E0B)
+                                      : green,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                ),
+                                child: Icon(
+                                  AuthSession.familyMode
+                                      ? Icons.groups_rounded
+                                      : Icons.swap_horiz_rounded,
+                                  size: 10,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

@@ -21,6 +21,7 @@ import '../../data/patient_account_service.dart';
 import '../../domain/patient_account.dart';
 import 'patient_profile_page.dart';
 import 'profile_support_pages.dart';
+import '../../../../core/network/session_http.dart';
 
 class PatientProfileHub extends StatefulWidget {
   const PatientProfileHub({super.key});
@@ -418,6 +419,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
           bottom: false,
           child: RefreshIndicator(
             onRefresh: () async {
+              SessionHttp.invalidate();
               if (!_photoBusy) await _load();
             },
             child: ListView(

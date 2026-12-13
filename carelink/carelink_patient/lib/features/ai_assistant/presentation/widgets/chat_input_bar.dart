@@ -63,6 +63,23 @@ class _ChatInputBarState extends State<ChatInputBar> {
     return '${match.group(1)!.toLowerCase()} $number';
   }
 
+  bool get _dictating =>
+      _voice.listening.value || _awaitingFinal || _startingMic;
+
+  /// The patient started typing (or tapped the box) while dictating: stop the
+  /// microphone, keep every word already heard and hand the text to the
+  /// keyboard. Nothing is sent and nothing typed is overwritten.
+  void _switchToTyping() {
+    if (!_dictating) return;
+    ++_dictationEpoch; // late recognition results are ignored from now on
+    _voice.cancelListening();
+    setState(() {
+      _startingMic = false;
+      _awaitingFinal = false;
+      _dictated = false;
+    });
+  }
+
   Future<void> _toggleMic() async {
     if (widget.isBusy || _startingMic) return;
     if (_voice.listening.value) {
@@ -70,6 +87,8 @@ class _ChatInputBarState extends State<ChatInputBar> {
       return;
     }
     if (_awaitingFinal) return;
+    // Switching from typing to voice: close the keyboard and continue after
+    // whatever is already typed (it is kept, never replaced).
     FocusScope.of(context).unfocus();
     _beforeDictation = _controller.text.trim();
     final epoch = ++_dictationEpoch;
@@ -506,7 +525,12 @@ class _ChatInputBarState extends State<ChatInputBar> {
                           maxLines: 5,
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _handleSend(),
-                          onChanged: (_) => setState(() {}),
+                          onTap: _switchToTyping,
+                          onChanged: (_) {
+                            // Typing during dictation switches to typing.
+                            _switchToTyping();
+                            setState(() {});
+                          },
                           style: const TextStyle(fontSize: 14.5, color: navy),
                           decoration: const InputDecoration(
                             hintText: 'Type a message…',

@@ -6,6 +6,7 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from .models import AccountSession, ReportDownloadTicket, FamilyMember
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.core.exceptions import ObjectDoesNotExist
 
 
@@ -27,7 +28,8 @@ def issue_session(user, parent_session=None):
             'expires_at': session.expires_at.isoformat()}
 
 
-def valid_session(session):
+def valid_session(session, managed=None, linked=None, parent_managed=None):
+    """managed/linked/parent_managed may be precomputed (see authenticate) to save queries."""
     if session is None:
         return False
     user = session.user
@@ -40,11 +42,14 @@ def valid_session(session):
             parent = session.parent_session
         except ObjectDoesNotExist:
             return False
+        if linked is None:
+            linked = FamilyMember.objects.filter(owner=parent.user, patient=user).exists()
         return (parent.parent_session_id is None and parent.role == 'patient' and
-                session.role == 'patient' and valid_session(parent) and
-                FamilyMember.objects.filter(owner=parent.user, patient=user).exists())
+                session.role == 'patient' and valid_session(parent, managed=parent_managed) and linked)
     # Managed identities must never receive independent account sessions.
-    return not FamilyMember.objects.filter(patient=user).exists()
+    if managed is None:
+        managed = FamilyMember.objects.filter(patient=user).exists()
+    return not managed
 
 
 class AccountAuthentication(BaseAuthentication):
@@ -61,9 +66,16 @@ class AccountAuthentication(BaseAuthentication):
             token = parts[1].decode('ascii')
         except UnicodeError:
             raise AuthenticationFailed('Invalid session credentials.') from None
-        session = AccountSession.objects.select_related('user', 'parent_session__user').filter(token_digest=digest(token),
-            expires_at__gt=timezone.now(), user__is_active=True).first()
-        if not valid_session(session):
+        # One database round-trip per request: the family checks run as subqueries.
+        session = (AccountSession.objects.select_related('user', 'parent_session__user')
+                   .annotate(_managed=Exists(FamilyMember.objects.filter(patient=OuterRef('user'))),
+                             _linked=Exists(FamilyMember.objects.filter(owner=OuterRef('parent_session__user'),
+                                                                        patient=OuterRef('user'))),
+                             _parent_managed=Exists(FamilyMember.objects.filter(
+                                 patient=OuterRef('parent_session__user'))))
+                   .filter(token_digest=digest(token), expires_at__gt=timezone.now(), user__is_active=True).first())
+        if session is None or not valid_session(session, managed=session._managed, linked=session._linked,
+                                                parent_managed=session._parent_managed):
             raise AuthenticationFailed('Your session has expired. Log in again.')
         return session.user, session
 

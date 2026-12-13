@@ -61,8 +61,8 @@ class AIChatView(PatientChatView):
             history = list(reversed([{'role': m.role, 'text': m.text[:2000]} for m in previous]))
         action_result = None
         if not image and CALL_999_RE.search(query or ''):
-            action_result = plain('Calling 999 now. Stay on the line, tell them your location and what happened. '
-                                  'If you can, unlock the door and keep someone with you.',
+            action_result = plain('Opening 999 now: press the green call button, then tell them your location '
+                                  'and what happened. If you can, unlock the door and keep someone with you.',
                                   {'emergency_call': True, 'emergency_level': 'critical'})
         action_result = action_result or direct_reply(query, image, latest)
         try:

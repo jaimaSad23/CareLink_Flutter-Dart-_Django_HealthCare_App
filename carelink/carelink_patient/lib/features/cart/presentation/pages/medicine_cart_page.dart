@@ -15,6 +15,7 @@ import '../widgets/medicine_cart_summary.dart';
 import '../widgets/medicine_delivery_sheet.dart';
 import 'medicine_order_success_page.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class MedicineCartPage extends StatefulWidget {
   const MedicineCartPage({super.key});
@@ -206,7 +207,7 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
   );
 
   Widget _buildBody() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const CareLinkSkeleton();
     if (_error != null) {
       return Center(
         child: Padding(

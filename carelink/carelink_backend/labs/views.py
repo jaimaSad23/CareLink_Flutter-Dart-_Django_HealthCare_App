@@ -74,6 +74,10 @@ class SlotsView(PatientView):
 class BookingView(PatientView):
     def get(self, request):
         rows = list(bookings(request.user))
+        from portal.services import latest_replies
+        replies = latest_replies('lab', [b.pk for b in rows])  # one query, not two per booking
+        for b in rows:
+            b.portal_reply = replies[b.pk]
         payments = {p.source_reference:p for p in Payment.objects.filter(patient=request.user,source=Payment.Source.LAB,source_reference__in=[str(b.pk) for b in rows])}
         return Response([booking_data(b, b.batch_payment or payments.get(str(b.pk))) for b in rows])
 

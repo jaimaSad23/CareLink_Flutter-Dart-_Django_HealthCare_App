@@ -31,6 +31,7 @@ import '../widgets/search_box.dart';
 import '../../../../core/widgets/patient_header.dart';
 import '../../../../core/widgets/post_login_background.dart';
 import 'medicine_details_page.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class MedicineShoppingPage extends StatefulWidget {
   const MedicineShoppingPage({super.key});
@@ -376,7 +377,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
       return const SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.all(40),
-          child: Center(child: CircularProgressIndicator()),
+          child: CareLinkSkeleton(),
         ),
       );
     }

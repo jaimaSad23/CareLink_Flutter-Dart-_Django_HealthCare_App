@@ -83,6 +83,9 @@ def wants_change(text):
 def ordinal(text, count):
     """List position (1-based) named in a short reply, or None."""
     t = clean(text)
+    # Clock times ("5 pm", "17:30", "at 9") are not list positions.
+    t = re.sub(r'\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a m|p m)\b|\b\d{1,2}:\d{2}\b|\bat \d{1,2}\b', ' ', t)
+    t = ' '.join(t.split())
     tokens = t.split()
     if not tokens or len(tokens) > 9 or SYMPTOMISH.search(t):
         return None
@@ -110,7 +113,7 @@ def ordinal(text, count):
     return n if 1 <= n <= count else None
 
 
-def by_name(text, names):
+def by_name(text, names, min_score=0.82):
     """Index of the one option whose name best matches the reply ("Anita", "the Borhan one")."""
     t = words(text)
     if not t:
@@ -129,7 +132,7 @@ def by_name(text, names):
                 best = max(best, difflib.SequenceMatcher(None, a, tok).ratio())
         scores.append((best, i))
     scores.sort(reverse=True)
-    if scores and scores[0][0] >= 0.82 and (len(scores) == 1 or scores[0][0] - scores[1][0] >= 0.08):
+    if scores and scores[0][0] >= min_score and (len(scores) == 1 or scores[0][0] - scores[1][0] >= 0.08):
         return scores[0][1]
     return None
 

@@ -9,6 +9,7 @@ import '../../domain/lab_cart_item.dart';
 import '../../domain/lab_checkout_receipt.dart';
 import 'lab_checkout_success_page.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class LabCartPage extends StatefulWidget {
   const LabCartPage({super.key});
@@ -146,7 +147,7 @@ class _LabCartPageState extends State<LabCartPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
           child: loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const CareLinkSkeleton()
               : error != null
               ? Padding(
                   padding: const EdgeInsets.all(16),

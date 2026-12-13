@@ -21,13 +21,22 @@ abstract final class AuthSession {
   static String? _ownerToken, _ownerUsername, familyName;
   static bool get familyMode => _ownerToken != null;
 
+  /// ID of the family member whose profile is active (null on the main profile).
+  static int? familyMemberId;
+
+  /// Switches to a family profile. Works from the main profile and directly
+  /// from another family profile (the account holder's session is kept).
   static void useFamily(Map<String, dynamic> data) {
     final value = data['token'];
-    if (familyMode || token == null || role != 'patient' || value is! String || value.isEmpty || data['role'] != 'patient') {
+    if (token == null || role != 'patient' || value is! String || value.isEmpty || data['role'] != 'patient') {
       throw StateError('Could not switch family profile.');
     }
-    _ownerToken = token;
-    _ownerUsername = username;
+    if (!familyMode) {
+      _ownerToken = token;
+      _ownerUsername = username;
+    }
+    final id = data['member_id'];
+    familyMemberId = id is int ? id : int.tryParse('$id');
     token = value;
     username = data['username']?.toString();
     familyName = data['display_name']?.toString() ?? 'Family profile';
@@ -42,6 +51,7 @@ abstract final class AuthSession {
     _ownerToken = null;
     _ownerUsername = null;
     familyName = null;
+    familyMemberId = null;
     generation++;
     changes.value++;
   }
@@ -117,6 +127,7 @@ abstract final class AuthSession {
     _ownerToken = null;
     _ownerUsername = null;
     familyName = null;
+    familyMemberId = null;
     token = value;
     role = accountRole;
     username = data['username']?.toString() ?? '';
@@ -134,6 +145,7 @@ abstract final class AuthSession {
     _ownerToken = null;
     _ownerUsername = null;
     familyName = null;
+    familyMemberId = null;
     token = null;
     role = null;
     username = null;

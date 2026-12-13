@@ -11,6 +11,12 @@ import '../../../../core/voice/phone_caller.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../../../core/widgets/post_login_background.dart';
 import '../../data/ai_chat_service.dart';
+import '../../data/ai_chat_store.dart';
+import '../../../../core/voice/voice_vocabulary.dart';
+import '../../../labs/data/lab_api_service.dart';
+import '../../../../core/network/auth_session.dart';
+import '../../../appointments/data/appointment_booking_service.dart';
+import '../../../payments/domain/payment_details.dart';
 import '../../domain/chat_message.dart';
 import '../widgets/chat_bubble.dart';
 import '../widgets/assistant_robot.dart';
@@ -34,9 +40,12 @@ class AIAssistantPage extends StatefulWidget {
 
 class _AIAssistantPageState extends State<AIAssistantPage> {
   final _scrollController = ScrollController();
-  final List<ChatMessage> _messages = [];
-  String? _sessionId;
-  bool _busy = false;
+  // The conversation lives in AIChatStore so it survives tab switches.
+  List<ChatMessage> get _messages => AIChatStore.messages;
+  String? get _sessionId => AIChatStore.sessionId;
+  set _sessionId(String? value) => AIChatStore.sessionId = value;
+  bool get _busy => AIChatStore.busy;
+  set _busy(bool value) => AIChatStore.busy = value;
   bool _actionBusy = false;
   String? _error;
   String? _failedText;
@@ -51,6 +60,12 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   @override
   void initState() {
     super.initState();
+    AIChatStore.ensureAccount();
+    AIChatStore.revision.addListener(_storeChanged);
+    _loadVoiceVocabulary();
+    if (_messages.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    }
     final initialMessage = widget.initialMessage?.trim();
     if (initialMessage != null && initialMessage.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -63,9 +78,33 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
 
   @override
   void dispose() {
+    AIChatStore.revision.removeListener(_storeChanged);
     VoiceService.instance.stop();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Teaches speech recognition the names it should expect (doctors,
+  /// specialties, hospitals, lab tests) so they are heard correctly.
+  Future<void> _loadVoiceVocabulary() async {
+    final terms = <String>[];
+    try {
+      for (final d in await DoctorApiService.getDoctors()) {
+        terms
+          ..add(d.fullName.replaceFirst(RegExp(r'^(?:Prof\.?\s+)?Dr\.?\s+'), ''))
+          ..add(d.specialty)
+          ..add(d.hospital);
+      }
+    } catch (_) {}
+    try {
+      final catalogue = await LabApiService.catalogue();
+      terms.addAll(catalogue.tests.map((t) => t.name));
+    } catch (_) {}
+    VoiceVocabulary.setTerms(terms);
+  }
+
+  void _storeChanged() {
+    if (mounted) setState(() {});
   }
 
   void _maybeRead(ChatMessage reply) {
@@ -89,9 +128,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     if (_busy || _actionBusy) return;
     VoiceService.instance.stop();
     setState(() {
-      _messages.clear();
+      AIChatStore.reset();
       _emergencyPending = false;
-      _sessionId = null;
       _error = null;
       _failedText = null;
       _failedAttachment = null;
@@ -230,10 +268,10 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         );
       _appendLocal(
         call
-            ? 'Calling 999 now. Tell them your location and what happened. If your phone shows the emergency dialer, press the green Call button. Your family numbers are below.'
+            ? 'Opening 999 now. Press the green call button on your phone\'s dialer, then tell them your location and what happened. Your family numbers below ring with one tap.'
             : nearNumber
             ? 'Did you mean to call 999? Tap the red Call 999 button, or call a family member below.'
-            : 'This sounds life-threatening. I will call 999 in 5 seconds unless you cancel. Stay where help can reach you and keep someone with you.',
+            : 'This sounds life-threatening. I will open 999 in 5 seconds unless you cancel; then press the green call button. Keep someone with you.',
         actions: const {'emergency_call': true},
       );
       _showEmergency(autoCall: critical);
@@ -255,6 +293,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       isImage: attachment != null,
       sessionId: _sessionId,
     );
+    final epoch = AuthSession.generation;
     setState(() {
       _busy = true;
       _error = null;
@@ -269,35 +308,43 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         attachment: attachment,
         sessionId: _sessionId,
       );
+      // Saved even if the patient switched tabs meanwhile.
+      if (epoch != AuthSession.generation) return;
+      _sessionId = reply.sessionId;
+      _messages.add(reply);
+      AIChatStore.changed();
+      // "Book" / "confirm" is carried out even if the patient left the tab.
+      if (reply.actions['book_now'] == true) {
+        if (mounted) _maybeRead(reply);
+        await _bookNow(reply);
+        return;
+      }
       if (!mounted) return;
-      setState(() {
-        _sessionId = reply.sessionId;
-        _messages.add(reply);
-      });
       if (reply.actions['emergency_call'] == true) {
         _showEmergency(autoCall: reply.actions['emergency_level'] == 'critical');
       }
       _maybeRead(reply);
-      if (reply.actions['open_booking'] == true) await _confirmBooking(reply);
+      if (reply.actions['open_booking'] == true) {
+        await _confirmBooking(reply);
+      }
     } catch (e) {
+      _messages.remove(message);
+      AIChatStore.changed();
       if (!mounted) return;
       setState(() {
-        _messages.remove(message);
         _error = e is AIChatException ? e.message : 'Could not reach the AI assistant. Check your connection and try again.';
         _failedText = text;
         _failedLabel = displayText;
         _failedAttachment = attachment;
       });
     } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-        _scrollToBottom();
-      }
+      _busy = false;
+      AIChatStore.changed();
+      if (mounted) _scrollToBottom();
     }
   }
 
   void _appendLocal(String text, {Map<String, dynamic> actions = const {}}) {
-    if (!mounted) return;
     final reply = ChatMessage(
       id: 'local-${DateTime.now().microsecondsSinceEpoch}',
       sender: MessageSender.assistant,
@@ -306,9 +353,41 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       timestamp: DateTime.now(),
       sessionId: _sessionId,
     );
+    if (!mounted) {
+      // The patient is on another tab: keep the message for when they return.
+      _messages.add(reply);
+      AIChatStore.changed();
+      return;
+    }
     setState(() => _messages.add(reply));
     _maybeRead(reply);
     _scrollToBottom();
+  }
+
+  /// The patient said "book" / "confirm": book straight away with pay-later,
+  /// no review dialog. The appointment then waits for the clinic to confirm.
+  Future<void> _bookNow(ChatMessage message) async {
+    final slotId = message.actions['selected_slot'];
+    final fee = '${message.actions['fee'] ?? ''}';
+    if (slotId is! int || fee.isEmpty) return _confirmBooking(message);
+    try {
+      final receipt = await AppointmentBookingService.book(
+        slotId: slotId,
+        payment: PaymentSelection(
+          checkoutId: PaymentSelection.newCheckoutId(),
+          method: 'pay_later',
+          walletProvider: '',
+          expectedAmount: fee,
+        ),
+      );
+      _appendLocal(
+        'Booked ✓\n\nAppointment #${receipt.appointmentId} with ${receipt.doctorName}\n${receipt.dayOfWeek} at ${receipt.time}\nFee ৳${receipt.fee} · pay later at the clinic\nStatus: ${receipt.status}. You will get a notification when the clinic confirms.',
+      );
+    } on BookingException catch (e) {
+      _appendLocal('Could not book: ${e.message}. Say “change time” to pick another slot.');
+    } catch (_) {
+      _appendLocal('Could not book right now. Check My Appointments before trying again.');
+    }
   }
 
   Future<void> _confirmBooking(ChatMessage message) async {

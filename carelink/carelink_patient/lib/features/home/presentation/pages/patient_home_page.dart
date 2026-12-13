@@ -12,6 +12,9 @@ import 'book_appointment_page.dart';
 import '../widgets/home_quick_actions.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/home_health_tips.dart';
+import '../../../doctors/data/doctor_api_service.dart';
+import '../../../labs/data/lab_api_service.dart';
+import '../../../medicines/data/medicine_api_service.dart';
 
 class PatientHomePage extends StatefulWidget {
   const PatientHomePage({super.key});
@@ -27,6 +30,20 @@ class _PatientHomePageState extends State<PatientHomePage> {
   void initState() {
     super.initState();
     _accountFuture = PatientAccountService.fetchAccount();
+    // Warm the shared cache after the first frame so Doctors, Medicines and
+    // Labs open instantly. Failures are ignored; each page retries itself.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prefetchTabs());
+  }
+
+  void _prefetchTabs() {
+    for (final request in <Future<Object?> Function()>[
+      DoctorApiService.getDoctors,
+      () => MedicineApiService().getCategories(),
+      () => MedicineApiService().getMedicines(),
+      LabApiService.catalogue,
+    ]) {
+      request().then<void>((_) {}, onError: (Object _) {});
+    }
   }
 
   void _reloadAccount() {

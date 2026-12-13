@@ -4,6 +4,8 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../data/ai_chat_service.dart';
 import '../../domain/chat_message.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/network/session_http.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 class ChatHistoryPage extends StatefulWidget {
   const ChatHistoryPage({super.key, this.activeSessionId});
@@ -102,7 +104,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
               future: _sessions,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const CareLinkSkeleton();
                 }
                 if (snapshot.hasError) {
                   return Center(
@@ -136,6 +138,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                 }
                 return RefreshIndicator(
                   onRefresh: () async {
+                    SessionHttp.invalidate();
                     _reload();
                     try {
                       await _sessions;

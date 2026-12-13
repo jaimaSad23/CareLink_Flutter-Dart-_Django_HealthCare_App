@@ -11,6 +11,8 @@ import '../../../../core/widgets/admin_reply_card.dart';
 import '../../../../core/utils/schedule_format.dart';
 import '../../../../core/voice/emergency_contacts.dart';
 import '../../../../core/voice/phone_caller.dart';
+import '../../../../core/widgets/profile_switcher_sheet.dart';
+import '../../../../core/widgets/carelink_skeleton.dart';
 
 const _profilePath = '/api/patient/profile/';
 final _api = ApiClient();
@@ -144,7 +146,7 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const CareLinkSkeleton();
           }
           if (snapshot.hasError) {
             return _retry(snapshot.error.toString(), _refresh);
@@ -286,7 +288,7 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const CareLinkSkeleton();
           }
           if (snapshot.hasError) {
             return _retry(snapshot.error.toString(), _refresh);
@@ -295,6 +297,17 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
+              if (members.isNotEmpty)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: ProfileSwitcherPanel(
+                      key: ValueKey(members.length),
+                      embedded: true,
+                    ),
+                  ),
+                ),
               const Text(
                 'Add family members you are authorized to care for. Switch to their profile to manage their separate health records, appointments and carts. Medication reminders on this device follow the active profile.',
                 style: TextStyle(color: muted),

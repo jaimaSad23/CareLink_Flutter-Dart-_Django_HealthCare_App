@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib import admin
+from config.health import health
 from django.urls import include, path
 
 from doctors.api.booking_views import AppointmentConfirmView
@@ -12,6 +13,7 @@ from medicines.image_views import medicine_image
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/health/', health, name='health'),
     path('media/medicine/<str:filename>', medicine_image, name='medicine-image'),
     path('api/auth/register/', auth_views.RegisterView.as_view()),
     # The Flutter login screen uses one endpoint; the role comes from the Django account.
@@ -45,6 +47,7 @@ urlpatterns = [
     path('api/patient/profile/photo/', profile_views.ProfilePhotoView.as_view()),
     path('api/patient/profile/family/', profile_views.FamilyView.as_view()),
     path('api/patient/emergency-contacts/', profile_views.EmergencyContactsView.as_view()),
+    path('api/patient/profiles/', profile_views.ProfileModeView.as_view()),
     path('api/patient/profile/family/<int:member_id>/', profile_views.FamilyDetailView.as_view()),
     path('api/patient/profile/family/<int:member_id>/switch/', profile_views.FamilySwitchView.as_view()),
     path('api/patient/profile/family/return/', profile_views.FamilyReturnView.as_view()),

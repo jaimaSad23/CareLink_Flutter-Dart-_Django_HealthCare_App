@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/network/auth_session.dart';
 import 'core/network/medication_api_client.dart';
 import 'core/widgets/notification_icon.dart';
+import 'core/widgets/profile_switcher_sheet.dart';
 import 'features/cart/data/lab_cart_service.dart';
 import 'features/cart/data/medicine_cart_service.dart';
 import 'features/my_medication/data/reminder_service.dart';
@@ -35,7 +36,9 @@ class CareLinkApp extends StatefulWidget {
 }
 
 class _CareLinkAppState extends State<CareLinkApp> {
-  bool _checking = AuthSession.token != null;
+  // The saved session opens the app at once; it is verified in the background
+  // (an expired session signs out automatically on the first 401).
+  bool _checking = false;
   String? _startupError;
   int _generation = AuthSession.generation;
   bool _wasFamily = AuthSession.familyMode;
@@ -44,10 +47,11 @@ class _CareLinkAppState extends State<CareLinkApp> {
     super.initState();
     AuthSession.changes.addListener(_sessionChanged);
     if (AuthSession.refreshRemindersOnRestore) { _refreshActiveReminders(); }
-    if (_checking)
-      _validateSession();
-    else
+    if (AuthSession.token != null) {
+      _validateInBackground();
+    } else {
       ReminderService.clearAccountReminders();
+    }
   }
 
   @override
@@ -89,6 +93,25 @@ class _CareLinkAppState extends State<CareLinkApp> {
       _checking = false;
       _startupError = null;
     });
+  }
+
+  Future<void> _validateInBackground() async {
+    final epoch = AuthSession.generation;
+    try {
+      final data =
+          await ApiClient().get('/api/auth/me/') as Map<String, dynamic>;
+      if (!mounted || epoch != AuthSession.generation) return;
+      if (data['role'] != AuthSession.role) {
+        await AuthSession.clear();
+        return;
+      }
+      if (AuthSession.role != 'patient') {
+        ReminderService.clearAccountReminders();
+      }
+    } catch (_) {
+      // Offline or slow network: keep the app usable; pages show their own
+      // retry messages and a 401 signs out through SessionHttp.
+    }
   }
 
   Future<void> _validateSession() async {
@@ -200,9 +223,28 @@ class _CareLinkAppState extends State<CareLinkApp> {
           AuthSession.registration == null
       ? page
       : _home();
+  // A fresh navigator key per session so switching profile starts a new page
+  // stack (a reused GlobalKey would carry the old pages over).
+  GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  int _navigatorKeyFor = AuthSession.changes.value;
+
+  GlobalKey<NavigatorState> get _currentNavigatorKey {
+    if (_navigatorKeyFor != AuthSession.changes.value) {
+      _navigatorKeyFor = AuthSession.changes.value;
+      _navigatorKey = GlobalKey<NavigatorState>();
+    }
+    return _navigatorKey;
+  }
+
+  void _openProfileSwitcher() {
+    final context = _navigatorKey.currentContext;
+    if (context != null) showProfileSwitcher(context);
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     key: ValueKey(AuthSession.changes.value),
+    navigatorKey: _currentNavigatorKey,
     title: 'CareLink',
     debugShowCheckedModeBanner: false,
     theme: buildCareLinkTheme(),
@@ -241,7 +283,16 @@ class _CareLinkAppState extends State<CareLinkApp> {
                         child: Row(children: [
                           const Icon(Icons.groups_outlined, color: Colors.white, size: 18),
                           const SizedBox(width: 8),
-                          Expanded(child: Text('Family profile: ${AuthSession.familyName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                          Expanded(child: Text('Profile mode: ${AuthSession.familyName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                          TextButton.icon(
+                            onPressed: _openProfileSwitcher,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                            label: const Text('Switch'),
+                          ),
                         ]),
                       ),
                     ),
