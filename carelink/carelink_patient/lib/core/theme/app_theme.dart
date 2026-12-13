@@ -5,17 +5,17 @@ import '../widgets/post_login_background.dart';
 import 'carelink_colors.dart';
 
 /// Extra brand tones derived from the existing CareLink palette.
-const emerald = Color(0xFF0FA37F);
-const tealDeep = Color(0xFF005D55);
+const emerald = Color(0xFF0D9367);
+const tealDeep = Color(0xFF005748);
 const ink = Color(0xFF0B1437);
-const surfaceWhite = Color(0xFFFBFFFD);
+const surfaceWhite = Color(0xFFF0FBF5);
 const softShadow = Color(0x1A0A5C49);
 
 /// The brand gradient used on primary buttons, hero cards and highlights.
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF0FA37F), Color(0xFF0A8B6D), Color(0xFF005D55)],
+  colors: [Color(0xFF0D9367), Color(0xFF07845E), Color(0xFF005748)],
   stops: [0, .55, 1],
 );
 
@@ -23,7 +23,7 @@ const brandGradient = LinearGradient(
 const heroGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF0B7F66), Color(0xFF0A6B5A), Color(0xFF0D4D52)],
+  colors: [Color(0xFF159B70), Color(0xFF087A58), Color(0xFF005749)],
 );
 
 List<BoxShadow> elevatedShadow([double strength = 1]) => [
@@ -60,7 +60,7 @@ ThemeData buildCareLinkTheme() {
         outlineVariant: const Color(0xFFDDEFE7),
       );
 
-  const radius = 16.0;
+  const radius = 22.0;
   final rounded = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(radius),
   );
@@ -72,7 +72,7 @@ ThemeData buildCareLinkTheme() {
   final text = base.textTheme.apply(bodyColor: navy, displayColor: navy);
 
   return base.copyWith(
-    scaffoldBackgroundColor: const Color(0xFFF0FFF9),
+    scaffoldBackgroundColor: const Color(0xFFCBEDE0),
     visualDensity: VisualDensity.standard,
     splashFactory: InkRipple.splashFactory,
     textTheme: text.copyWith(
@@ -116,7 +116,7 @@ ThemeData buildCareLinkTheme() {
     ),
     // Frosted white cards, as in the CareLink design.
     cardTheme: CardThemeData(
-      color: const Color(0xE8FFFFFF),
+      color: const Color(0xDAF0FCF6),
       elevation: 3,
       margin: const EdgeInsets.symmetric(vertical: 6),
       shadowColor: const Color(0x330A5C49),
@@ -177,10 +177,10 @@ ThemeData buildCareLinkTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: const Color(0xDDF0FCF6),
       isDense: false,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      hintStyle: const TextStyle(color: Color(0xFF8AA39B)),
+      hintStyle: const TextStyle(color: Color(0xFF58736D)),
       labelStyle: const TextStyle(color: muted),
       floatingLabelStyle: const TextStyle(
         color: green,
@@ -210,7 +210,7 @@ ThemeData buildCareLinkTheme() {
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
-      backgroundColor: Colors.white,
+      backgroundColor: glassMint,
       selectedColor: const Color(0xFFCDEFE2),
       side: const BorderSide(color: cardBorder),
       shape: const StadiumBorder(),

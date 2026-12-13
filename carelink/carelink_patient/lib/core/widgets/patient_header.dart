@@ -23,7 +23,7 @@ class PatientHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(28),
       boxShadow: [
         BoxShadow(
           color: const Color(0xFF0A5C49).withValues(alpha: .12),
@@ -33,13 +33,13 @@ class PatientHeader extends StatelessWidget {
       ],
     ),
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(28),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Material(
-          color: Colors.white.withValues(alpha: .84),
+          color: const Color(0xE5EAF9F1),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(28),
             side: const BorderSide(color: Color(0xEFFFFFFF)),
           ),
           clipBehavior: Clip.antiAlias,
@@ -76,7 +76,7 @@ class PatientHeader extends StatelessWidget {
                   Tooltip(
                     message: 'Profile & switch profile',
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(28),
                       splashColor: mintPressed.withValues(alpha: .24),
                       highlightColor: mintPressed.withValues(alpha: .16),
                       // Like switching accounts on Facebook: tap the avatar to

@@ -19,7 +19,8 @@ class DoctorSearchBar extends StatelessWidget {
       height: 60,
       decoration: BoxDecoration(
         color: mintSurface,
-        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white, width: 1.5),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
             color: green.withValues(alpha: 0.07),
@@ -42,6 +43,9 @@ class DoctorSearchBar extends StatelessWidget {
                 hintText: 'Search doctors, specialties or hospitals...',
                 hintStyle: TextStyle(color: muted, fontSize: 13),
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
                 isDense: true,
               ),
             ),

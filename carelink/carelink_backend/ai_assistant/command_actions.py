@@ -1,0 +1,275 @@
+"""Conversation-scoped actions. Only live catalogue choices and authenticated users.
+
+The model may resolve a displayed option, but never invent an ID, price, patient,
+collection address or permission to write. Mutations reuse the regular APIs.
+"""
+import re
+from types import SimpleNamespace
+from uuid import uuid4
+from rest_framework.exceptions import APIException
+from labs.models import LabTest
+from medicines.models import Medicine
+from medicines.cart_views import MedicineCartView
+from django.db import transaction
+from labs.views import SlotsView, offerings
+from labs.cart_views import LabCartView
+from doctors.api.booking_views import AppointmentConfirmView
+from . import understanding as nl
+from .entity_lookup import tests_in, test_payload
+
+ADD = re.compile(r'\b(?:add|cart|include)\b|যোগ কর|কার্টে|অ্যাড|\b(?:add koro|add kore dao)\b', re.I)
+CONFIRM = re.compile(r'^(?:(?:please|yes|okay|ok)\s+)*(?:confirm(?: and add)?|add(?: it| to (?:the )?(?:lab )?cart)?|do it|go ahead|proceed|continue|নিশ্চিত করো|যোগ করো)(?:\s+please)?$', re.I)
+NEGATIVE = re.compile(r"\b(?:don't|dont|do not|not|never|cancel|stop|no)\b|করো না|করবেন না|বাতিল", re.I)
+
+
+def reply(text, actions=None):
+    return {'reply': text, 'doctor_recommendation': None, 'medicines': None, 'actions': actions or {}}
+
+
+def choice(label, command, **extra):
+    return {'label': label, 'command': command, **extra}
+
+
+def clock(value):
+    h, m = map(int, value[:5].split(':'))
+    return f'{h % 12 or 12}:{m:02d} {"PM" if h >= 12 else "AM"}'
+
+
+def stage(name, text, options, **state):
+    lines = '\n'.join(f'{i}. {o["label"]}' for i, o in enumerate(options[:8], 1))
+    if len(options) > 8:
+        lines += '\nMore times are listed below. You can say any available weekday and time.'
+    return reply(text + ('\n\n' + lines + '\n\nSay or type your choice, or tap it.' if lines else ''),
+                 {'lab_stage': name, 'lab_options': options, **state})
+
+
+def centers(test):
+    rows = list(offerings().filter(test=test).order_by('fee', 'center__name'))
+    opts = [choice(f'{o.center.name} — ৳{o.fee}', f'lab center id {o.pk}', id=o.pk, name=o.center.name) for o in rows]
+    if not opts:
+        return reply(f'{test.name} has no available diagnostic center.')
+    return stage('center', f'Which diagnostic center for {test.name}?', opts, lab_test_id=test.pk)
+
+
+def slots(patient, offering):
+    rows = SlotsView().get(SimpleNamespace(user=patient), offering.pk).data
+    rows = sorted(rows, key=lambda r: r['starts_at'])
+    opts = [choice(f"{nl.WEEKDAYS[r['day_of_week']-1].title()} · {clock(r['start_time'])} · {r['starts_at'][:10]}",
+                   f"lab slot id {r['weekly_slot_id']}", id=r['weekly_slot_id'], starts_at=r['starts_at'],
+                   day_of_week=nl.WEEKDAYS[r['day_of_week']-1], start_time=r['start_time']) for r in rows]
+    if not opts:
+        return centers(offering.test)
+    return stage('slot', f'Choose an available time at {offering.center.name}.', opts,
+                 lab_test_id=offering.test_id, lab_offering_id=offering.pk)
+
+
+def method(offering, selected):
+    opts = [choice(f'Visit center — ৳{offering.fee}', 'lab collection center', name='center')]
+    if offering.home_collection:
+        opts.append(choice(f'Home collection — ৳{offering.fee + offering.home_fee}', 'lab collection home', name='home'))
+    return stage('method', 'How should the sample be collected?', opts,
+                 lab_test_id=offering.test_id, lab_offering_id=offering.pk, lab_selected=selected)
+
+
+def review(offering, selected, collection, address=''):
+    fee = offering.fee + (offering.home_fee if collection == 'home' else 0)
+    return stage('confirm', f"{offering.test.name} at {offering.center.name}\n{selected['label']}\n"
+                 f"{'Home collection' if collection == 'home' else 'Visit diagnostic center'} · ৳{fee}.\n"
+                 'Say “confirm” or “add” to add this selection to your lab cart. No payment is made.',
+                 [choice('Confirm & add to lab cart', 'confirm')], lab_test_id=offering.test_id,
+                 lab_offering_id=offering.pk, lab_selected=selected, lab_method=collection,
+                 lab_address=address, lab_fee=str(fee))
+
+
+def pick(query, opts, kind):
+    text = nl.clean(query)
+    exact = next((o for o in opts if text == nl.clean(o['command'])), None)
+    if exact:
+        return exact
+    if kind == 'slot':
+        idx = nl.slot_by_time(query, opts)
+        if idx is not None:
+            return opts[idx]
+        # Do not reinterpret a time or weekday as an ordinal.
+        if any(day in text for day in nl.WEEKDAYS) or re.search(r'\d\s*(?:am|pm|:)', text):
+            return None
+    n = nl.ordinal(query, len(opts))
+    if n:
+        return opts[n - 1]
+    names = [o.get('name', o['label']) for o in opts]
+    idx = nl.by_name(query, names) if kind != 'slot' else None
+    if idx is not None:
+        return opts[idx]
+    if len(opts) == 1 and (nl.is_yes(query) or CONFIRM.fullmatch(text)):
+        return opts[0]
+    return None
+
+
+def lab_reply(patient, query, previous):
+    actions = previous.actions or {} if previous else {}
+    text = nl.clean(query)
+    name = actions.get('lab_stage')
+    if name and (NEGATIVE.search(text) or nl.is_no(text)) and name != 'address':
+        return reply('Lab selection cancelled. Nothing has been added.')
+    if name == 'address' and text in ('cancel', 'cancel lab selection', 'বাতিল', 'no', 'not now', 'না'):
+        return reply('Lab selection cancelled. Nothing has been added.')
+    # Start a flow from a displayed test, a prescription's exact test, or a named test.
+    if not name:
+        if NEGATIVE.search(text) or not ADD.search(text) or re.search(r'\b(?:what|why|how|where|whether)\b', text):
+            return None
+        displayed = actions.get('lab_tests') or []
+        if not displayed and actions.get('tests'):
+            displayed = [test_payload(t) for t in LabTest.objects.filter(active=True, pk__in=[x['test_id'] for x in actions['tests'] if x.get('test_id')])]
+        matched = tests_in(query)
+        if not displayed and not matched:
+            return None
+        opts = [choice(t['name'], f"add test id {t['id']}", id=t['id'], name=t['name']) for t in displayed if t.get('min_fee') is not None]
+        chosen = pick(query, opts, 'test') if opts else None
+        if not chosen and matched:
+            ids = {t.pk for t in matched}
+            if opts:
+                matches = [o for o in opts if o['id'] in ids]
+                chosen = matches[0] if len(matches) == 1 else None
+            elif len(matched) == 1:
+                chosen = {'id': matched[0].pk}
+        if not chosen and len(opts) == 1 and re.fullmatch(r'(?:please )?(?:add|add it|add to (?:the )?(?:lab )?cart|add please|যোগ করো|অ্যাড করো|add koro|add kore dao)', text):
+            chosen = opts[0]
+        if chosen:
+            test = LabTest.objects.filter(pk=chosen['id'], active=True).first()
+            return centers(test) if test else reply('That test is no longer available.')
+        if opts:
+            return stage('test', 'Which test should I add?', opts)
+        return None
+    if name != 'address' and re.search(r'\b(?:doctor|dr|appointment)\b', text):
+        return None
+    if name != 'address' and tests_in(query) and re.search(r'\b(?:test|check|price|details)\b', text) and not ADD.search(text):
+        return None
+    if name == 'test':
+        selected = pick(query, actions.get('lab_options', []), 'test')
+        if selected:
+            test = LabTest.objects.filter(pk=selected['id'], active=True).first()
+            return centers(test) if test else reply('That test is no longer available.')
+    elif name == 'center':
+        selected = pick(query, actions.get('lab_options', []), 'center')
+        if selected:
+            offering = offerings().filter(pk=selected['id'], test_id=actions.get('lab_test_id')).first()
+            return slots(patient, offering) if offering else reply('That center is no longer available. Search for the test again.')
+    else:
+        offering = offerings().filter(pk=actions.get('lab_offering_id'), test_id=actions.get('lab_test_id')).first()
+        if not offering:
+            return reply('That test offering is no longer available. Search for the test again.')
+        selected = actions.get('lab_selected')
+        if name == 'slot':
+            chosen = pick(query, actions.get('lab_options', []), 'slot')
+            if chosen:
+                return method(offering, chosen)
+        elif name == 'method':
+            chosen = pick(query, actions.get('lab_options', []), 'method')
+            if not chosen:
+                if re.search(r'\bhome\b|বাসায়|বাসায়|বাড়ি', text) and offering.home_collection:
+                    chosen = {'name': 'home'}
+                elif re.search(r'\b(?:center|centre|clinic|physical|visit)\b|সেন্টার', text):
+                    chosen = {'name': 'center'}
+            if chosen:
+                if chosen['name'] == 'home':
+                    return stage('address', 'Please type or say the full home collection address.', [],
+                                 lab_test_id=offering.test_id, lab_offering_id=offering.pk, lab_selected=selected)
+                return review(offering, selected, 'center')
+        elif name == 'address':
+            if 5 <= len(query.strip()) <= 300 and not nl.is_yes(query) and not CONFIRM.fullmatch(text):
+                return review(offering, selected, 'home', query.strip())
+        elif name == 'confirm':
+            if CONFIRM.fullmatch(text) or text in {'yes', 'yes please', 'okay', 'ok', 'sure', 'হ্যাঁ', 'জি', 'ঠিক আছে'}:
+                collection = actions['lab_method']
+                fee = offering.fee + (offering.home_fee if collection == 'home' else 0)
+                if str(fee) != actions.get('lab_fee'):
+                    return review(offering, selected, collection, actions.get('lab_address', ''))
+                try:
+                    response = LabCartView().post(SimpleNamespace(user=patient, data={
+                        'weekly_slot_id': selected['id'], 'expected_starts_at': selected['starts_at'],
+                        'collection_method': collection, 'address': actions.get('lab_address', '')}))
+                except APIException as exc:
+                    return reply(f'Could not add the test: {exc.detail}', actions)
+                if response.status_code >= 400:
+                    return reply(f"Could not add the test: {response.data.get('detail', 'Schedule unavailable')}. Choose a new time.",
+                                 slots(patient, offering)['actions'])
+                return reply(f"Added {offering.test.name} at {offering.center.name} to your lab cart. {selected['label']}. Fee ৳{fee}. No payment has been made.",
+                             {'cart_changed': 'lab', 'receipt': {'type': 'lab', 'title': 'Added to lab cart', 'status': 'in_cart', 'headline': offering.test.name,
+                                 'subline': offering.center.name, 'rows': [{'icon': 'event', 'label': 'Schedule', 'value': selected['label']},
+                                 {'icon': 'home' if collection == 'home' else 'clinic', 'label': 'Collection', 'value': 'Home collection' if collection == 'home' else 'Visit center'}],
+                                 'total_label': 'Fee', 'total': f'৳{fee}', 'action': 'lab_cart'}})
+    return reply('Please choose one of the displayed options, or say “cancel lab selection”.', actions)
+
+
+def execute_booking(patient, result):
+    actions = result.get('actions', {})
+    if not actions.get('book_now'):
+        return result
+    response = AppointmentConfirmView().post(SimpleNamespace(user=patient, data={
+        'slot': actions['selected_slot'], 'patient_note': '', 'checkout_id': str(uuid4()),
+        'payment_method': 'pay_later', 'wallet_provider': '', 'expected_amount': actions['fee']}))
+    if response.status_code >= 400:
+        return reply(f"Could not book: {response.data.get('detail', response.data)}. Choose another schedule.",
+                     {k:v for k,v in actions.items() if k not in ('book_now', 'open_booking')})
+    card = response.data['patient_card']
+    return reply(f"Appointment request submitted for {card['doctor_name']}. {card['day_of_week']} at {clock(card['time'])}. Pending clinic approval; payment due.",
+                 {'receipt': {'type': 'appointment', 'appointment_data': dict(response.data), 'action': 'appointments'}})
+
+
+def medicine_reply(patient, query, previous, request):
+    """Voice add from the last extracted prescription, never from a guessed drug."""
+    if not previous:
+        return None
+    actions = previous.actions or {}
+    meds = previous.medicines or []
+    text = nl.clean(query)
+    pending = actions.get('medicine_pending')
+    if not pending and (not meds or not ADD.search(text) or re.search(r'\b(?:lab|test|cbc|what|why|how|where)\b', text)):
+        return None
+    if NEGATIVE.search(text) or nl.is_no(text):
+        return reply('Medicine selection cancelled. Nothing has been added.') if pending else None
+    if pending:
+        if re.search(r'\b(?:what|why|how|doctor|appointment|lab test)\b', text):
+            return None
+        selected = [dict(x) for x in pending]
+    else:
+        eligible = [m for m in meds if type(m.get('medicine_id')) is int and m.get('in_stock')]
+        if not eligible:
+            return reply('No exact in-stock medicine from this prescription is available to add.')
+        if re.search(r'\b(?:all|everything)\b', text) or (len(eligible) == 1 and re.fullmatch(r'(?:please )?(?:add|add it|add medicine|add medicines|add to (?:the )?(?:medicine )?cart|add please|add koro|যোগ করো)', text)):
+            selected = eligible
+        else:
+            idx = nl.ordinal(query, len(meds))
+            named = nl.by_name(query, [m.get('name', '') for m in meds], min_score=0.93)
+            chosen = meds[idx-1] if idx else meds[named] if named is not None else None
+            if chosen not in eligible:
+                return {**reply('Which prescribed medicine? Say its exact name or “add all”.'), 'medicines': meds}
+            selected = [chosen]
+        selected = [{'id': m['medicine_id'], 'name': m['name'], 'quantity': m.get('cart_quantity')} for m in selected]
+    missing = next((m for m in selected if type(m['quantity']) is not int or not 1 <= m['quantity'] <= 10), None)
+    if missing:
+        if pending:
+            match = re.fullmatch(r'(?:quantity )?(\d{1,2})(?: (?:catalogue )?(?:units?|packs?|strips?))?', text)
+            if match and 1 <= int(match[1]) <= 10:
+                missing['quantity'] = int(match[1])
+        missing = next((m for m in selected if type(m['quantity']) is not int or not 1 <= m['quantity'] <= 10), None)
+        if missing:
+            return reply(f"How many catalogue sale units of {missing['name']} should I add (1–10)? This is a cart quantity, not a dose.", {'medicine_pending': selected})
+    if not pending or actions.get('medicine_review') is not True:
+        lines = ', '.join(f"{m['name']} × {m['quantity']} sale unit(s)" for m in selected)
+        return reply(f'Add {lines} to your medicine cart? Say “confirm” or “add”. A pharmacist must verify the prescription before delivery.',
+                     {'medicine_pending': selected, 'medicine_review': True})
+    if not (CONFIRM.fullmatch(text) or text in {'yes', 'yes please', 'okay', 'ok', 'sure', 'হ্যাঁ', 'জি', 'ঠিক আছে'}):
+        return reply('Say “confirm” to add the reviewed medicines, or “cancel”.', actions)
+    try:
+        with transaction.atomic():
+            for m in selected:
+                current = Medicine.objects.filter(pk=m['id'], in_stock=True, price__gte=0).first()
+                if not current or re.sub(r'\s+', '', current.name.casefold()) != re.sub(r'\s+', '', m['name'].casefold()):
+                    raise ValueError(f"{m['name']} is no longer an exact available catalogue match.")
+                MedicineCartView().post(SimpleNamespace(user=patient, data={'medicine_id': m['id'], 'quantity': m['quantity']}, build_absolute_uri=request.build_absolute_uri))
+    except (APIException, ValueError) as exc:
+        return reply(f'No medicines added: {getattr(exc, "detail", str(exc))}', actions)
+    items = [f"{m['name']} × {m['quantity']}" for m in selected]
+    return reply('Added to your medicine cart: ' + ', '.join(items) + '. No payment has been made.',
+                 {'cart_changed': 'medicine', 'receipt': {'type': 'medicine', 'title': 'Added to medicine cart', 'status': 'in_cart', 'items': items, 'action': 'medicine_cart', 'note': 'Prescription verification is required before delivery.'}})

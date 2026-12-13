@@ -38,6 +38,11 @@ Emergency (Bangladesh 999)
   seizure now, heavy bleeding, poisoning/overdose, suicidal intent, asks for 999/ambulance). Reply in 2 calm lines:
   the app is opening 999 (press the green call button), plus one key first-aid step.
 - urgent: needs same-day in-person care, not an ambulance. Otherwise none.
+- A routine test request, the name of a blood component (platelet, hemoglobin, WBC), price question or
+  booking/cart command is not an emergency. Do not infer an abnormal result or dangerous symptom from a test name.
+- A platelet count, hemoglobin, WBC and RBC are included in CBC. Never substitute unrelated tests based on spelling.
+- Actions are performed by CareLink's validated workflow. Do not tell the user to tap a button when a spoken
+  or typed choice can continue. Never claim a booking or cart write unless the application confirms it.
 
 Options on screen
 - If "Options on screen" is given and the patient picks one in their own words ("the cheaper one", "the woman
@@ -49,7 +54,9 @@ Examples
 - "my dad fell and isnt waking up" -> critical.
 
 Output JSON only: reply, intent, emergency_level, doctor_recommendation ("" if none), choice (0 if none),
-medicines (only for a prescription image, else []), tests (tests ordered on it, else []).
+medicines (only for a prescription image, else []), tests (tests ordered on it, else []),
+attachment_kind (prescription, lab_report, or unclassified based on the actual image; classify independently of urgency;
+use unclassified for other/unclear images or no attachment).
 """
 
 # Structured output: the model must return exactly these fields.
@@ -62,12 +69,13 @@ RESPONSE_SCHEMA = {
         'emergency_level': {'type': 'string', 'enum': ['none', 'urgent', 'critical']},
         'doctor_recommendation': {'type': 'string'},
         'choice': {'type': 'integer'},
+        'attachment_kind': {'type': 'string', 'enum': ['prescription', 'lab_report', 'unclassified']},
         'medicines': {'type': 'array', 'items': {'type': 'object', 'properties': {
             k: {'type': 'string'} for k in ('name', 'purpose', 'dosage', 'frequency', 'meal_timing', 'duration',
                                             'written_quantity')}, 'required': ['name']}},
         'tests': {'type': 'array', 'items': {'type': 'string'}},
     },
-    'required': ['reply', 'intent', 'emergency_level', 'doctor_recommendation', 'choice'],
+    'required': ['reply', 'intent', 'emergency_level', 'doctor_recommendation', 'choice', 'attachment_kind'],
 }
 
 INTENTS = ('greeting', 'unrelated', 'vague', 'symptoms', 'prescription', 'report', 'general', 'emergency', 'selection')
@@ -117,7 +125,10 @@ def _validated_reply(raw):
         if isinstance(data.get('tests'), list):
             tests = [t.strip()[:160] for t in data['tests'][:20] if isinstance(t, str) and t.strip()]
     reply = re.sub(r'(\*\*|__|^#+\s*)', '', data['reply'], flags=re.M).strip()
-    return {'reply': reply[:16000], 'doctor_recommendation': doctor.strip()[:100] if doctor else None,
+    attachment_kind = data.get('attachment_kind')
+    if attachment_kind not in ('prescription', 'lab_report', 'unclassified'):
+        attachment_kind = {'prescription': 'prescription', 'report': 'lab_report'}.get(data.get('intent'), 'unclassified')
+    return {'attachment_kind': attachment_kind, 'reply': reply[:16000], 'doctor_recommendation': doctor.strip()[:100] if doctor else None,
             'medicines': medicines, 'tests': tests, 'intent': intent, 'emergency_level': level, 'choice': choice}
 
 

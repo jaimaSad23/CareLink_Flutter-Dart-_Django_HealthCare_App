@@ -60,7 +60,13 @@ abstract final class AIChatService {
           (s) =>
               ChatSessionSummary.fromJson(Map<String, dynamic>.from(s as Map)),
         )
-        .toList();
+        .toList()
+      ..sort((a, b) {
+        final recent = b.updatedAt.compareTo(a.updatedAt);
+        if (recent != 0) return recent;
+        final created = b.createdAt.compareTo(a.createdAt);
+        return created != 0 ? created : b.id.compareTo(a.id);
+      });
   }
 
   static Future<List<ChatMessage>> fetchHistory(String sessionId) async {

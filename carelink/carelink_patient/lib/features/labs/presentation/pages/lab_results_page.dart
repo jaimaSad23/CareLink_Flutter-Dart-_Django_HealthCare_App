@@ -9,6 +9,7 @@ import '../widgets/lab_heading.dart';
 import '../widgets/lab_error.dart';
 import '../widgets/lab_booking_card.dart';
 import '../widgets/lab_ai_insights.dart';
+import '../widgets/uploaded_lab_documents.dart';
 import 'lab_report_page.dart';
 import '../../../ai_assistant/presentation/pages/ai_assistant_page.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
@@ -23,6 +24,7 @@ class LabResultsPage extends StatefulWidget {
 
 class _LabResultsPageState extends State<LabResultsPage> {
   late Future<List<LabBooking>> _bookingsFuture;
+  int _documentsRevision = 0;
 
   @override
   void initState() {
@@ -34,6 +36,7 @@ class _LabResultsPageState extends State<LabResultsPage> {
     final request = LabApiService.bookings();
     setState(() {
       _bookingsFuture = request;
+      _documentsRevision++;
     });
     try {
       await request;
@@ -81,6 +84,7 @@ class _LabResultsPageState extends State<LabResultsPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
+                UploadedLabDocuments(key: ValueKey(_documentsRevision)),
                 const Text(
                   'Recent Test Summaries',
                   style: TextStyle(

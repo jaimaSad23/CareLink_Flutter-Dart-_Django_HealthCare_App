@@ -38,10 +38,12 @@ class ChatActionPanel extends StatefulWidget {
     required this.onSelection,
     required this.onBusy,
     required this.onResult,
+    required this.onSlotPicked,
   });
   final ChatMessage message;
   final bool enabled;
   final ValueChanged<String> onSay;
+  final ValueChanged<int?> onSlotPicked;
   final ChatResultCallback onResult;
   final void Function(String command, String label) onSelection;
   final ValueChanged<bool> onBusy;
@@ -61,7 +63,6 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   int? _doctorSlot;
   Future<List<Doctor>>? _profileFuture;
   Future<List<Doctor>>? _matchesFuture;
-  final Set<int> _labOpen = {};
   @override
   bool get wantKeepAlive => true;
   List<MedicineItem> get medicines => widget.message.medicines ?? [];
@@ -242,9 +243,9 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   }
 
   Widget _section(String title, List<Widget> children, {bool pick = false}) => Container(
-    margin: const EdgeInsets.fromLTRB(44, 2, 4, 12),
+    margin: const EdgeInsets.fromLTRB(0, 2, 0, 12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: const Color(0xFFE2EEE9)),
       boxShadow: [
@@ -287,11 +288,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                   ),
                 ),
               ),
-              if (pick && active)
-                const Text(
-                  'Tap or say a number',
-                  style: TextStyle(color: muted, fontSize: 11),
-                ),
+
             ],
           ),
         ),
@@ -564,10 +561,9 @@ class _ChatActionPanelState extends State<ChatActionPanel>
               selectedMode: mode,
               selectedSlotId: slot?.id,
               enabled: active,
-              slotLabels: {for (final s in slots) s.id: '${ids.indexOf(s.id) + 1}. ${_shortTime(s.startTime)}'},
-              onDayChanged: (value) => setState(() { _doctorDay = value; _doctorMode = mode; _doctorSlot = null; final dayModes = slots.where((s) => s.dayOfWeek == value).map((s) => s.consultationType).toSet(); if (!dayModes.contains(_doctorMode)) _doctorMode = dayModes.first; }),
-              onModeChanged: (value) => setState(() { _doctorDay = day; _doctorMode = value; _doctorSlot = null; }),
-              onSlotChanged: (value) => setState(() { _doctorDay = day; _doctorMode = mode; _doctorSlot = value; }),
+              onDayChanged: (value) => setState(() { widget.onSlotPicked(null); _doctorDay = value; _doctorMode = mode; _doctorSlot = null; final dayModes = slots.where((s) => s.dayOfWeek == value).map((s) => s.consultationType).toSet(); if (!dayModes.contains(_doctorMode)) _doctorMode = dayModes.first; }),
+              onModeChanged: (value) => setState(() { widget.onSlotPicked(null); _doctorDay = day; _doctorMode = value; _doctorSlot = null; }),
+              onSlotChanged: (value) => setState(() { widget.onSlotPicked(value); _doctorDay = day; _doctorMode = mode; _doctorSlot = value; }),
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -600,9 +596,9 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         ]);
       }
       return Container(
-        margin: const EdgeInsets.fromLTRB(44, 2, 4, 12),
+        margin: const EdgeInsets.fromLTRB(0, 2, 0, 12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .94),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
           borderRadius: BorderRadius.circular(22),
           boxShadow: elevatedShadow(.8),
         ),
@@ -862,24 +858,14 @@ class _ChatActionPanelState extends State<ChatActionPanel>
           ),
           if (test['id'] is int && test['min_fee'] != null) ...[
             const SizedBox(height: 10),
-            if (!_labOpen.contains(test['id']))
-              GradientButton(
-                label: 'Add to lab cart',
-                icon: Icons.add_shopping_cart_rounded,
-                height: 46,
-                onPressed: active
-                    ? () => setState(() => _labOpen.add(test['id'] as int))
-                    : null,
-              )
-            else
-              _LabScheduleCard(
-                key: ValueKey('lab-info-${test['id']}'),
-                testId: test['id'] as int,
-                name: test['name']?.toString() ?? 'Lab test',
-                enabled: active,
-                onBusy: _busy,
-                onResult: widget.onResult,
-              ),
+            GradientButton(
+              label: 'Add to lab cart',
+              icon: Icons.add_shopping_cart_rounded,
+              height: 46,
+              onPressed: active
+                  ? () => widget.onSelection("add test id ${test['id']}", "Add ${test['name']}")
+                  : null,
+            ),
           ],
         ]),
     ],
@@ -924,6 +910,24 @@ class _ChatActionPanelState extends State<ChatActionPanel>
     ),
   ]);
 
+  Widget _labVoiceSection() {
+    final options = (widget.message.actions['lab_options'] as List? ?? const []).whereType<Map>().toList();
+    return _section('Lab booking', [
+      for (final option in options)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OutlinedButton(
+            onPressed: active ? () => widget.onSelection("${option['command']}", "${option['label']}") : null,
+            child: Text('${option['label']}', textAlign: TextAlign.center),
+          ),
+        ),
+      if (widget.message.actions['lab_stage'] == 'address')
+        const Text('Type or say your collection address.'),
+      OutlinedButton(onPressed: active ? () => widget.onSay('cancel lab selection') : null,
+        child: const Text('Cancel selection')),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -955,6 +959,12 @@ class _ChatActionPanelState extends State<ChatActionPanel>
           if (matchIds.isNotEmpty) _matchesSection(),
           if (specialtyOptions.isNotEmpty) _specialtySection(),
           if (labTests.isNotEmpty) _labTestsSection(),
+          if (widget.message.actions['lab_stage'] != null) _labVoiceSection(),
+          if (widget.message.actions['medicine_review'] == true)
+            _section('Medicine cart selection', [
+              FilledButton(onPressed: active ? () => widget.onSay('confirm') : null, child: const Text('Confirm & add to medicine cart')),
+              OutlinedButton(onPressed: active ? () => widget.onSay('cancel') : null, child: const Text('Cancel')),
+            ]),
           if (medicineInfo.isNotEmpty) _medicineInfoSection(),
           if (medicines.isNotEmpty) _medSection(),
           if (tests.isNotEmpty) _labSection(),
@@ -1213,8 +1223,12 @@ class _InfoChip extends StatelessWidget {
   );
 }
 
-String _shortTime(String value) =>
-    value.length >= 5 ? value.substring(0, 5) : value;
+String _shortTime(String value) {
+  final parts = value.split(':');
+  final hour = int.tryParse(parts.first) ?? 0;
+  final minute = parts.length > 1 ? parts[1] : '00';
+  return '${hour % 12 == 0 ? 12 : hour % 12}:$minute ${hour >= 12 ? 'PM' : 'AM'}';
+}
 
 class _NumberBadge extends StatelessWidget {
   const _NumberBadge(this.number);
@@ -1242,7 +1256,7 @@ class _ListCard extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: const Color(0xE5EAF9F1),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: Color(0xFFE2EEE9)),
@@ -1382,40 +1396,20 @@ class _DoctorRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            _Pill(
-              icon: Icons.star_rounded,
-              iconColor: const Color(0xFFF5A524),
-              label: doctor.rating == null
-                  ? 'New'
-                  : '${doctor.rating} (${doctor.ratingCount})',
-            ),
-            const SizedBox(width: 6),
-            _Pill(
-              icon: Icons.payments_outlined,
-              iconColor: green,
-              label: '৳${doctor.consultationFee.toStringAsFixed(0)}',
-            ),
-            const Spacer(),
-            if (onTap != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: green,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'Schedules',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+            _Pill(icon: Icons.star_rounded, iconColor: const Color(0xFFF5A524),
+              label: doctor.rating == null ? 'New' : '${doctor.rating} (${doctor.ratingCount})'),
+            _Pill(icon: Icons.payments_outlined, iconColor: green,
+              label: '৳${doctor.consultationFee.toStringAsFixed(0)}'),
           ],
         ),
+        if (onTap != null) ...[
+          const SizedBox(height: 10),
+          FilledButton(onPressed: onTap, child: const Text('View schedules')),
+        ],
       ],
     ),
   );

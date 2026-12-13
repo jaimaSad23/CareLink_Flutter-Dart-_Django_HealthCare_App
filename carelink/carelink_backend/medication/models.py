@@ -218,3 +218,26 @@ class CatalogueMedicine(models.Model):
 
     def __str__(self):
         return f"{self.brand_name} {self.strength}".strip()
+
+
+class MedicalDocument(models.Model):
+    """Private original upload, independent of Render's ephemeral filesystem."""
+    class Kind(models.TextChoices):
+        PRESCRIPTION = 'prescription', 'Prescription'
+        LAB_REPORT = 'lab_report', 'Lab report'
+        UNCLASSIFIED = 'unclassified', 'Unclassified document'
+
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='medical_documents')
+    prescription = models.OneToOneField(Prescription, null=True, blank=True,
+                                        on_delete=models.CASCADE, related_name='original_document')
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.UNCLASSIFIED)
+    filename = models.CharField(max_length=255)
+    mime_type = models.CharField(max_length=32)
+    content = models.BinaryField(editable=False)
+    size_bytes = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        indexes = [models.Index(fields=['patient', 'kind', '-created_at'], name='meddoc_patient_kind_idx')]

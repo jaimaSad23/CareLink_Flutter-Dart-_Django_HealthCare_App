@@ -27,8 +27,8 @@ class _ConfirmationDialog extends StatefulWidget {
 }
 
 class _ConfirmationDialogState extends State<_ConfirmationDialog> {
-  static const green = Color(0xFF006B59);
-  static const navy = Color(0xFF10183E);
+  static const green = Color(0xFF07845E);
+  static const navy = Color(0xFF10233B);
   final note = TextEditingController();
   bool busy = false;
   String? errorMessage;

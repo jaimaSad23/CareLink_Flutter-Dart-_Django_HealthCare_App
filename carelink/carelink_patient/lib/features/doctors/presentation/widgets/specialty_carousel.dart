@@ -30,15 +30,16 @@ class SpecialtyCarousel extends StatelessWidget {
 
           return InkWell(
             onTap: () => onSelected(specialty),
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(23),
             child: Container(
               width: 116,
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFFE3FAF2) : mintSurface,
-                borderRadius: BorderRadius.circular(15),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: selected ? const [Color(0xF2E7FFF3), Color(0xCCA6E6D0)] : const [Color(0xF2FFFFFF), Color(0xCCE1F5E9)]),
+                borderRadius: BorderRadius.circular(23),
                 border: Border.all(
-                  color: selected ? const Color(0xFFB9EEDD) : Colors.white,
+                  color: selected ? green : Colors.white,
+                  width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -68,7 +69,7 @@ class SpecialtyCarousel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: navy,
-                      fontSize: 11.5,
+                      fontSize: 12.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),

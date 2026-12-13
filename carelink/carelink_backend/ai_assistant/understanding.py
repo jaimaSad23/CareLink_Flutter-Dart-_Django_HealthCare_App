@@ -164,13 +164,16 @@ def slot_by_time(text, slots):
     part = next((p for p in ('morning', 'afternoon', 'evening', 'night') if p in t), None)
     if not (day or hm or part):
         return None
+    mode = 'video' if re.search(r'\b(?:video|online)\b', t) else 'physical' if re.search(r'\b(?:physical|in person|clinic)\b', t) else None
     hits = []
     for i, s in enumerate(slots):
+        if mode and s.get('consultation_type') and s['consultation_type'] != mode:
+            continue
         sday = str(s.get('day_of_week', '')).casefold()
         sh, sm = (int(x) for x in str(s.get('start_time', '00:00'))[:5].split(':'))
         if day and sday != day:
             continue
-        if hm and (sh, sm) != hm and not (hm[1] == 0 and sh == hm[0]):
+        if hm and (sh, sm) != hm:
             continue
         if part == 'morning' and not sh < 12:
             continue

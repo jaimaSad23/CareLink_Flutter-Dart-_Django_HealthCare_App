@@ -35,7 +35,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete chat?'),
         content: const Text(
-          'This conversation and its messages will be permanently removed.',
+          'This conversation and its messages will be removed. Uploaded medical documents remain in your health records or prescriptions until you delete them there.',
         ),
         actions: [
           TextButton(
@@ -154,7 +154,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                       return Card(
                         elevation: 0,
                         margin: EdgeInsets.zero,
-                        color: Colors.white,
+                        color: const Color(0xE5EAF9F1),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: const BorderSide(color: cardBorder),

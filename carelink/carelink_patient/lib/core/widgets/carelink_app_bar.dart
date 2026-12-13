@@ -68,7 +68,7 @@ class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(
               color: const Color(0xFF0A5C49).withValues(alpha: .10),
@@ -78,13 +78,13 @@ class CareLinkAppBar extends StatelessWidget implements PreferredSizeWidget {
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(28),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Material(
-              color: Colors.white.withValues(alpha: .84),
+              color: const Color(0xE5EAF9F1),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(28),
                 side: const BorderSide(color: Color(0xEFFFFFFF)),
               ),
               clipBehavior: Clip.antiAlias,

@@ -28,8 +28,8 @@ class WeeklySlotPicker extends StatelessWidget {
   final bool enabled;
   final Map<int, String> slotLabels;
 
-  static const green = Color(0xFF006B59);
-  static const navy = Color(0xFF10183E);
+  static const green = Color(0xFF07845E);
+  static const navy = Color(0xFF10233B);
 
   String timeLabel(String value) {
     final parts = value.split(':');
@@ -68,25 +68,22 @@ class WeeklySlotPicker extends StatelessWidget {
         if (days.isEmpty)
           const Text('No weekly slots are currently available.')
         else
-          SizedBox(
-            height: 49,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: days.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, index) {
-                final day = days[index];
-                return ChoiceChip(
+          Wrap(
+            spacing: 8,
+            runSpacing: 7,
+            children: [
+              for (final day in days)
+                ChoiceChip(
                   label: Text(day),
                   selected: day == selectedDay,
                   selectedColor: green,
+                  checkmarkColor: Colors.white,
                   labelStyle: TextStyle(
                     color: day == selectedDay ? Colors.white : navy,
                   ),
                   onSelected: enabled ? (_) => onDayChanged(day) : null,
-                );
-              },
-            ),
+                ),
+            ],
           ),
         const SizedBox(height: 16),
         if (times.isEmpty && days.isNotEmpty)
@@ -98,9 +95,10 @@ class WeeklySlotPicker extends StatelessWidget {
             children: [
               for (final slot in times)
                 ChoiceChip(
-                  label: Text(slotLabels[slot.id] ?? '${slots.indexOf(slot) + 1}. ${timeLabel(slot.startTime)}'),
+                  label: Text(slotLabels[slot.id] ?? timeLabel(slot.startTime)),
                   selected: slot.id == selectedSlotId,
                   selectedColor: green,
+                  checkmarkColor: Colors.white,
                   labelStyle: TextStyle(
                     color: slot.id == selectedSlotId ? Colors.white : navy,
                   ),
@@ -120,14 +118,14 @@ class WeeklySlotPicker extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     backgroundColor: selectedMode == mode
                         ? const Color(0xFFE4F9F0)
-                        : Colors.white,
+                        : const Color(0xE5EAF9F1),
                     foregroundColor: green,
                     side: BorderSide(
                       color: selectedMode == mode
                           ? green
                           : const Color(0xFFE3EAEA),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                   ),
                   icon: Icon(
                     mode == 'video'

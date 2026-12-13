@@ -206,7 +206,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 900;
       return Scaffold(
-        backgroundColor: pageBackground,
+        backgroundColor: Colors.transparent,
         appBar: _appBar(wide),
         body: PostLoginBackground(
           child: wide
@@ -215,7 +215,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     Container(
                       margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .72),
+                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: elevatedShadow(.6),
                       ),

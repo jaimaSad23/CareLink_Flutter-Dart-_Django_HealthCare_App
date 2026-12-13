@@ -6,7 +6,7 @@ from django.urls import include, path
 from doctors.api.booking_views import AppointmentConfirmView
 from .patient_views import PatientAccountView
 from .notification_views import PatientNotificationsView
-from patients import auth_views, profile_views
+from patients import auth_views, profile_views, document_views
 from portal.views import AdminPortalView
 from . import admin_api
 from medicines.image_views import medicine_image
@@ -53,6 +53,8 @@ urlpatterns = [
     path('api/patient/profile/family/return/', profile_views.FamilyReturnView.as_view()),
     path('api/patient/profile/appointments/', profile_views.AppointmentHistoryView.as_view()),
     path('api/patient/profile/prescriptions/', profile_views.PrescriptionHistoryView.as_view()),
+    path('api/patient/profile/documents/', document_views.MedicalDocumentListView.as_view()),
+    path('api/patient/profile/documents/<int:document_id>/', document_views.MedicalDocumentDetailView.as_view()),
     path('api/patient/profile/password/', profile_views.PasswordChangeView.as_view()),
     path('api/patient/notifications/', PatientNotificationsView.as_view(), name='patient-notifications'),
     path('api/patient/me/', PatientAccountView.as_view(), name='patient-account'),

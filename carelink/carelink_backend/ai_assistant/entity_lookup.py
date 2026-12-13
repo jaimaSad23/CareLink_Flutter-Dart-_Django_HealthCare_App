@@ -29,7 +29,7 @@ PRESCRIPTION_NOTICE = ('You can’t order medicine from the assistant without a 
 EMERGENCY_RE = re.compile(
     r'\b(chest pain|can\'?t breathe|cannot breathe|difficulty breathing|short(ness)? of breath|unconscious|'
     r'fainted|seizure|stroke|heart attack|severe bleeding|bleeding heavily|suicid\w*|kill myself|overdose|'
-    r'poison\w*|emergency|choking|paralys\w*|severe pain)\b')
+    r'poison\w*|emergency|choking|paralys\w*|severe pain|collapsed|not waking up|not breathing|stopped breathing|passed out)\b')
 SYMPTOM_RE = re.compile(
     r'\b(i have|i\'?ve|i am having|im having|i feel|i\'?m feeling|feeling|suffering|pain|ache|aching|hurts?|'
     r'since|for \d+ days?|burning|fever|vomit\w*|cough\w*|dizzy|swelling|rash)\b')
@@ -63,10 +63,10 @@ TITLE_WORDS = {'dr', 'doctor', 'prof', 'professor', 'assoc', 'asst', 'associate'
 
 # Common names and abbreviations for the seeded lab tests (keyed by LabTest.code).
 TEST_ALIASES = {
-    'cbc': ['cbc', 'complete blood count', 'full blood count', 'blood count', 'hemogram', 'haemogram'],
-    'glucose': ['blood glucose', 'glucose', 'blood sugar', 'sugar test', 'fbs', 'rbs', 'fasting sugar',
-                'fasting blood sugar', 'random blood sugar', 'diabetes test'],
-    'lipid': ['lipid profile', 'lipid', 'cholesterol', 'cholesterol test', 'triglyceride', 'triglycerides'],
+    'cbc': ['cbc', 'complete blood count', 'full blood count', 'blood count', 'hemogram', 'haemogram', 'platelet', 'platelets', 'platelet count', 'thrombocyte', 'thrombocytes', 'hemoglobin', 'haemoglobin', 'hb', 'hgb', 'wbc', 'white blood cell', 'white blood cells', 'white blood cell count', 'rbc', 'red blood cell', 'red blood cells', 'red blood cell count', 'hematocrit', 'haematocrit', 'mcv', 'mch', 'mchc', 'rdw', 'neutrophil', 'lymphocyte', 'mpv'],
+    'glucose': ['blood glucose', 'glucose', 'blood sugar', 'sugar test', 'fbs', 'fasting sugar',
+                'fasting blood sugar', 'fasting blood glucose'],
+    'lipid': ['lipid profile', 'lipid', 'cholesterol', 'cholesterol test', 'triglyceride', 'triglycerides', 'hdl', 'ldl', 'hdl cholesterol', 'ldl cholesterol', 'total cholesterol'],
     'hba1c': ['hba1c', 'hb a1c', 'a1c', 'glycated hemoglobin', 'glycosylated hemoglobin'],
     'thyroid': ['thyroid profile', 'thyroid', 'thyroid test', 'tsh', 't3', 't4', 'ft4', 'ft3'],
     'urine': ['urine re', 'urine r e', 'urine routine', 'urine test', 'urine examination', 'urinalysis'],
@@ -78,6 +78,12 @@ TEST_ALIASES = {
 def words_of(text):
     """Lowercase words with punctuation removed ("Dr. Jaima!" -> ['dr', 'jaima'])."""
     text = str(text or '').casefold().replace('’', "'")
+    for bn, en in {'প্লেটলেট': 'platelet', 'প্লাটিলেট': 'platelet', 'সিবিসি': 'cbc',
+                   'হিমোগ্লোবিন': 'hemoglobin', 'রক্তের সুগার': 'blood sugar',
+                   'থাইরয়েড': 'thyroid', 'থাইরয়েড': 'thyroid', 'কোলেস্টেরল': 'cholesterol',
+                   'ইসিজি': 'ecg', 'এক্সরে': 'xray', 'এক্স-রে': 'xray'}.items():
+        text = text.replace(bn, ' ' + en + ' ')
+
     text = re.sub(r"(?<=\w)'s\b", '', text)
     return re.findall(r'[a-z0-9]+', text)
 
@@ -201,7 +207,7 @@ def find_doctors_by_name(name_words):
         return partial, []
     scored = sorted(((round(_name_score(name_words, d), 3), d) for d in doctors),
                     key=lambda pair: (-pair[0], -(pair[1].rating or 0), pair[1].pk))
-    return [], [d for score, d in scored if score >= 0.45][:5]
+    return [], [d for score, d in scored if score >= 0.72][:5]
 
 
 def doctor_summary(doctor):
@@ -220,7 +226,7 @@ def doctor_detail_reply(doctor, available_slots, plain, intro=None):
     text = (intro + '\n\n' if intro else '') + doctor_summary(doctor)
     if slots:
         text += ('\n\nTap “Book appointment” to open the full booking page, or choose a schedule below '
-                 'and type “slot 1” (or another list number).')
+                 'or say its weekday, time and consultation mode.')
         return plain(text, {'doctor_profile': doctor.pk, 'show_slots': doctor.pk,
                             'slot_ids': [s['id'] for s in slots], 'specialty': doctor.specialty})
     text += f'\n\n{doctor.full_name} has no free consultation slots right now.'
@@ -244,18 +250,24 @@ def _test_aliases(test):
         for part in re.split(r'[,/]', inside):
             aliases.add(' '.join(words_of(part)))
     aliases.update(TEST_ALIASES.get(test.code, []))
-    return {a for a in aliases if a and (len(a) >= 3 or a in ('t3', 't4'))}
+    return {a for a in aliases if a and (len(a) >= 3 or a in ('t3', 't4', 'hb'))}
 
 
 def tests_in(text):
     query = spaced(text)
-    hits = []
+    candidates = []
     for test in LabTest.objects.filter(active=True).order_by('id'):
-        best = max((len(a) for a in _test_aliases(test) if f' {a} ' in query), default=0)
-        if best:
-            hits.append((best, test))
-    hits.sort(key=lambda pair: -pair[0])
-    return [t for _, t in hits][:3]
+        for alias in _test_aliases(test):
+            for match in re.finditer(r'(?<!\w)' + re.escape(alias) + r'(?!\w)', query):
+                candidates.append((match.start(), match.end(), test))
+    # Prefer a complete test name over a component inside it (e.g. HbA1c / glycated hemoglobin).
+    scores = {}
+    for start, end, test in candidates:
+        if any(other.pk != test.pk and a <= start and b >= end and b-a > end-start for a,b,other in candidates):
+            continue
+        prior = scores.get(test.pk, (0, test))
+        scores[test.pk] = (max(prior[0], end-start), test)
+    return [t for _, t in sorted(scores.values(), key=lambda x: (-x[0], x[1].pk))][:3]
 
 
 def closest_tests(text, limit=5):
@@ -269,7 +281,7 @@ def closest_tests(text, limit=5):
         score = max(difflib.SequenceMatcher(None, joined, alias).ratio() for alias in _test_aliases(test))
         scored.append((score, test))
     scored.sort(key=lambda pair: -pair[0])
-    return [t for score, t in scored if score >= 0.45][:limit]
+    return [t for score, t in scored if score >= 0.72][:limit]
 
 
 def test_payload(test):
@@ -306,7 +318,7 @@ def lab_tests_reply(tests, plain, intro=None):
     bookable = any(p['min_fee'] is not None for p in payloads)
     text = (intro + '\n\n' if intro else '') + '\n\n'.join(test_text(p) for p in payloads)
     if bookable:
-        text += '\n\nTap “Add to lab cart” to choose a diagnostic center, schedule and collection method.'
+        text += '\n\nSay or type “add”, or use “Add to lab cart” to choose a diagnostic center and schedule.'
     return plain(text, {'lab_tests': payloads})
 
 
@@ -470,8 +482,12 @@ def lookup_reply(query, plain, available_slots, doctor_list):
     # 2) Lab tests: "cbc", "I want to do a lipid profile", "price of thyroid test".
     tests = tests_in(text)
     has_test_word = bool(re.search(r'\b(test|tests|lab|labs)\b', text))
-    if tests and not interpretive and (TEST_INTENT_RE.search(text) or (not symptomish and word_count <= 5)):
-        return lab_tests_reply(tests, plain)
+    routine_measurement = bool(re.search(r'\b(?:test|check|measure|screen)\b', text)) and not re.search(r'\b(?:low|high|result|report|abnormal|positive|negative|mean|interpret)\b', text)
+    if tests and (not interpretive or routine_measurement) and not symptomish and (TEST_INTENT_RE.search(text) or routine_measurement or word_count <= 5):
+        intro = None
+        if any(t.code == 'cbc' for t in tests) and re.search(r'\b(?:platelets?|platelet count|wbc|rbc|hemoglobin|haemoglobin|hb|hgb|hematocrit|mcv|mch|mchc|rdw|mpv)\b', text):
+            intro = 'A Complete Blood Count (CBC) includes measurements of blood cells such as platelets, white and red blood cells, and hemoglobin. Here is the CBC option available in CareLink.'
+        return lab_tests_reply(tests, plain, intro=intro)
     if not tests and has_test_word and not symptomish and not interpretive:
         close = closest_tests(text)
         if close:

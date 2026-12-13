@@ -39,7 +39,7 @@ class _CareLinkSkeletonState extends State<CareLinkSkeleton>
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .78),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: Colors.white),
     ),

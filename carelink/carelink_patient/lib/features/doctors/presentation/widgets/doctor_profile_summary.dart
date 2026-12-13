@@ -7,14 +7,14 @@ import '../../domain/doctor.dart';
 class DoctorProfileSummary extends StatelessWidget {
   const DoctorProfileSummary({super.key, required this.doctor});
   final Doctor doctor;
-  static const navy = Color(0xFF10183E);
-  static const green = Color(0xFF006B59);
+  static const navy = Color(0xFF10233B);
+  static const green = Color(0xFF07845E);
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [BoxShadow(color: Color(0x12006B59), blurRadius: 12)],
     ),

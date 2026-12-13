@@ -47,13 +47,15 @@ class HomeGreeting extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: FontWeight.w800,
                 height: 1.15,
                 letterSpacing: -.3,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
+            Container(width: 48, height: 3, decoration: BoxDecoration(color: const Color(0xFF9FE8CE), borderRadius: BorderRadius.circular(4))),
+            const SizedBox(height: 9),
             Text(
               'Your health matters. We’re here to support you every step of the way.',
               style: TextStyle(
@@ -64,56 +66,36 @@ class HomeGreeting extends StatelessWidget {
             ),
           ],
         );
-        final illustration = Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: .5),
-              width: 2,
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Image.asset(
-              'assets/images/home_health_hero.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => ColoredBox(
-                color: Colors.white.withValues(alpha: .12),
-                child: const Center(
-                  child: Icon(
-                    Icons.favorite_rounded,
-                    size: 46,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
         final body = compact
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  message,
-                  const SizedBox(height: 12),
-                  SizedBox(height: 110, child: illustration),
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(flex: 6, child: message),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 4,
-                    child: AspectRatio(aspectRatio: 1.1, child: illustration),
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                message, const SizedBox(height: 12),
+                ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset(
+                  'assets/images/home_health_hero.jpg', height: 120, fit: BoxFit.cover)),
+              ])
+            : Stack(children: [
+                Positioned.fill(child: Align(alignment: Alignment.centerRight,
+                  child: FractionallySizedBox(widthFactor: .55, heightFactor: 1,
+                    child: ShaderMask(
+                      shaderCallback: (rect) => const LinearGradient(
+                        colors: [Colors.transparent, Colors.white, Colors.white],
+                        stops: [0, .42, 1],
+                      ).createShader(rect),
+                      blendMode: BlendMode.dstIn,
+                      child: Image.asset('assets/images/home_health_hero.jpg', fit: BoxFit.cover),
+                    ),
                   ),
-                ],
-              );
+                )),
+                Row(children: [Expanded(flex: 57, child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 6, 0, 6), child: message)),
+                  const Spacer(flex: 43)]),
+              ]);
         return Container(
           padding: const EdgeInsets.all(18),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             gradient: heroGradient,
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0x96FFFFFF), width: 1.5),
             boxShadow: elevatedShadow(1.3),
           ),
           child: Stack(

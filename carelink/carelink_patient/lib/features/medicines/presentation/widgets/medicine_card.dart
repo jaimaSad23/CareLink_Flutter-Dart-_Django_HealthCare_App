@@ -32,7 +32,7 @@ class MedicineCard extends StatelessWidget {
     return Card(
       elevation: 3,
       shadowColor: const Color(0x330A5C49),
-      color: Colors.white,
+      color: const Color(0xE5EAF9F1),
       clipBehavior: Clip.antiAlias,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -69,10 +69,10 @@ class MedicineCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 medicine.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: navy,
                 ),
@@ -81,13 +81,13 @@ class MedicineCard extends StatelessWidget {
                 medicine.genericName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10, color: muted),
+                style: const TextStyle(fontSize: 12, color: muted),
               ),
               const SizedBox(height: 2),
               Text(
                 formatPrice(medicine.price),
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: green,
                 ),
@@ -99,7 +99,7 @@ class MedicineCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: double.infinity,
-                  height: 28,
+                  height: 42,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: medicine.inStock ? green : muted),
@@ -112,7 +112,7 @@ class MedicineCard extends StatelessWidget {
                         if (medicine.inStock)
                           const Icon(
                             Icons.shopping_cart_outlined,
-                            size: 13,
+                            size: 17,
                             color: green,
                           ),
                         const SizedBox(width: 3),
@@ -123,7 +123,7 @@ class MedicineCard extends StatelessWidget {
                               ? 'Add to Cart'
                               : 'Out of Stock',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 13,
                             color: medicine.inStock ? green : muted,
                           ),
                         ),

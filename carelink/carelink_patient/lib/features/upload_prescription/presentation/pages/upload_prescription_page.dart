@@ -14,6 +14,7 @@
 
 import 'dart:io';
 
+import '../../../../core/widgets/medical_document_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -101,7 +102,7 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
       if (picked == null) return; // patient cancelled
       final file = File(picked.path);
       final size = await file.length();
-      await _discardServerAnalysis(); // a new photo replaces any previous analysis
+      // Prior uploads remain in My Prescriptions until explicitly deleted.
       if (!mounted) return;
       setState(() {
         _image = file;
@@ -143,6 +144,7 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
             .map(ReviewedMedicine.fromExtracted)
             .toList();
       });
+      _showMessage('Original saved in My Prescriptions.');
     } on ApiException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);
     } finally {
@@ -254,6 +256,7 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
   /// Bin icon: removes the photo (and its analysis on the server, if any).
   /// CALLS: DELETE /api/medication/prescriptions/{id}/
   Future<void> _deletePrescription() async {
+    if (!await confirmMedicalDocumentDelete(context, 'prescription', prescription: true) || !mounted) return;
     try {
       if (_analysis != null)
         await _prescriptionApi.deletePrescription(_analysis!.prescriptionId);
@@ -266,16 +269,6 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
       });
     } on ApiException catch (error) {
       _showMessage(error.message);
-    }
-  }
-
-  /// Quietly deletes an analysis that was never saved (when a new photo is chosen).
-  Future<void> _discardServerAnalysis() async {
-    if (_analysis == null) return;
-    try {
-      await _prescriptionApi.deletePrescription(_analysis!.prescriptionId);
-    } on ApiException {
-      // Not important: the patient can still continue with the new photo.
     }
   }
 

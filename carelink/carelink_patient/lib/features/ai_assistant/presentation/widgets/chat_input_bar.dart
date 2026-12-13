@@ -217,7 +217,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
-                  'Do not share private images on a shared installation. Images are processed by Gemini.',
+                  'Images you send are processed by Gemini and saved privately in your active profile. Delete them in My Prescriptions or Health Records.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: muted, fontSize: 12),
                 ),
@@ -292,6 +292,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: const EdgeInsets.fromLTRB(8, 4, 8, 6),
       padding: EdgeInsets.only(
         left: 12,
         right: 12,
@@ -299,8 +300,9 @@ class _ChatInputBarState extends State<ChatInputBar> {
         bottom: MediaQuery.of(context).padding.bottom + 10,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .88),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: const Color(0xEEFFFFFF), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0A5C49).withValues(alpha: .10),

@@ -22,8 +22,8 @@ class PrescriptionMedicineCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3FAF7),
-        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: cardBorder),
       ),
       child: Row(

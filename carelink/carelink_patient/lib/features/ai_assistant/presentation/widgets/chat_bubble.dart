@@ -22,12 +22,12 @@ class ChatBubble extends StatelessWidget {
 
     final bubble = Container(
       constraints: BoxConstraints(
-        maxWidth: maxWidth.clamp(220, 640).toDouble(),
+        maxWidth: maxWidth.clamp(160, 640).toDouble(),
       ),
       padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
       decoration: BoxDecoration(
         gradient: isUser ? brandGradient : null,
-        color: isUser ? null : Colors.white.withValues(alpha: .92),
+        color: isUser ? null : const Color(0xE8EAF9F2),
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(20),
           topRight: const Radius.circular(20),
@@ -65,7 +65,7 @@ class ChatBubble extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Image submitted (not retained)',
+                    'Image submitted',
                     style: TextStyle(
                       color: isUser ? Colors.white70 : muted,
                       fontSize: 12,
@@ -199,7 +199,7 @@ class _UserAvatar extends StatelessWidget {
     width: 32,
     height: 32,
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .9),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
       shape: BoxShape.circle,
       border: Border.all(color: cardBorder),
     ),
@@ -346,7 +346,7 @@ class _ThinkingBubbleState extends State<_ThinkingBubble>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .92),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(20),
               topRight: Radius.circular(20),

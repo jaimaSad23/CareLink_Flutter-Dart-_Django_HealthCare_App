@@ -488,7 +488,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                 ),
                 _menuTile(
                   Icons.receipt_long_outlined,
-                  'Prescriptions',
+                  'My Prescriptions',
                   'View and manage your prescriptions',
                   () => _open(const ProfileHistoryPage(prescriptions: true)),
                 ),

@@ -27,8 +27,8 @@ class DoctorProfilePage extends StatefulWidget {
 }
 
 class _DoctorProfilePageState extends State<DoctorProfilePage> {
-  static const green = Color(0xFF006B59);
-  static const navy = Color(0xFF10183E);
+  static const green = Color(0xFF07845E);
+  static const navy = Color(0xFF10233B);
   List<DoctorSlot> slots = const [];
   String? selectedDay;
   String selectedMode = 'video';
@@ -211,7 +211,7 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
               borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
             ),
             child: Row(

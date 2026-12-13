@@ -105,6 +105,30 @@ td{padding:9px 8px;border-bottom:1px solid #EAF5F0;vertical-align:middle}
 .badge{display:inline-block;background:#FDECEC;color:var(--danger);font-size:11px;font-weight:800;border-radius:8px;padding:2px 7px}
 .badge.ok{background:#E0F6EE;color:var(--green)}
 @media(max-width:900px){#app.on{grid-template-columns:1fr}aside{position:static;height:auto}nav{flex-direction:row;flex-wrap:wrap}.grid2{grid-template-columns:1fr}.week{grid-template-columns:repeat(2,1fr)}}
+
+/* CareLink reference theme — appearance only; all portal actions are unchanged. */
+:root{--navy:#10233b;--green:#07845e;--emerald:#1bb47d;--deep:#005748;--mint:#ddf5e9;--muted:#405e57;--line:#c8e9db;--glass:rgba(234,249,241,.83);--shadow:0 12px 30px rgba(10,92,73,.13),0 2px 6px rgba(10,92,73,.05),inset 0 1px 2px rgba(255,255,255,.85)}
+body{background:#cbeddf url("{% static 'portal/carelink_botanical_bg.png' %}") center / cover fixed no-repeat;}
+.glass{background:linear-gradient(140deg,rgba(255,255,255,.87),rgba(221,246,233,.79));border:1.5px solid rgba(255,255,255,.94);border-radius:26px;box-shadow:var(--shadow)}
+.btn.primary,nav button.on{background:linear-gradient(140deg,#1bb47d 0%,#07845e 47%,#005748 100%);border:1px solid #c6f4db77;box-shadow:0 8px 18px #087b5a38,inset 0 1px 3px #d6ffec88}
+.btn.soft,.chip{background:linear-gradient(145deg,#f8fffb,#d6f3e6);border:1px solid #fff;box-shadow:0 3px 9px #146b5314}
+.chip.on{background:var(--deep);border-color:var(--deep)}
+input,select,textarea{background:rgba(247,255,250,.83);border:1.5px solid #fff;border-radius:20px;box-shadow:inset 0 2px 5px #1471530c}
+input:focus,select:focus,textarea:focus{outline:2px solid #07845e;outline-offset:1px}
+#login .card{max-width:460px;padding:38px 34px;border-radius:34px}
+#login h1{font-size:38px;color:#004c3c;line-height:1.12}
+#login input{min-height:50px;border-radius:28px}
+#login .btn.primary{min-height:48px;justify-content:center}
+.top{border-radius:32px;padding:15px 22px}
+nav button{border-radius:20px;min-height:44px}
+.kpi .v{font-size:29px;color:var(--deep)}
+.kpi .l,.panel h3,.req-title{color:var(--navy)}
+.day,.slot,.history div{background:rgba(247,255,250,.79);border-color:var(--line)}
+.slot.booked{background:#fffbf2;border-color:#f3d9a4}
+.avatar{background:linear-gradient(145deg,#20b47c,#00694e);border:1px solid #b2eacb;box-shadow:0 4px 10px #087b5a30}
+@media(max-width:560px){#app{padding:9px;gap:10px}.top{padding:10px 13px;flex-wrap:wrap}.top h2{font-size:19px}.panel,.req{padding:12px}.kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#login .card{padding:28px 22px}.row>div{min-width:0;flex-basis:100%}.panel{overflow-x:auto}.toolbar input{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>

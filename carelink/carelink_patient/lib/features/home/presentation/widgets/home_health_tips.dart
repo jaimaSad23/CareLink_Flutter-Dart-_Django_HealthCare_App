@@ -30,19 +30,19 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
     (
       'Eat Well',
       'Enjoy a variety of vegetables, fruits and balanced meals.',
-      '',
+      'assets/images/home_tip_food.png',
       Icons.restaurant_outlined,
     ),
     (
       'Keep Moving',
       'Choose gentle daily activity that suits your health and ability.',
-      '',
+      'assets/images/home_tip_activity.png',
       Icons.directions_walk_rounded,
     ),
     (
       'Rest Well',
       'Make time for regular, restful sleep.',
-      '',
+      'assets/images/home_tip_sleep.png',
       Icons.nights_stay_outlined,
     ),
   ];
@@ -64,7 +64,10 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
               for (final tip in _tips)
                 Card(
                   child: ListTile(
-                    leading: Icon(tip.$4, color: green),
+                    leading: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(
+                      tip.$3, width: 64, height: 58, fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(tip.$4, color: green),
+                    )),
                     title: Text(tip.$1),
                     subtitle: Text(tip.$2),
                     trailing: const Icon(Icons.chevron_right_rounded),
@@ -107,7 +110,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(130),
+          height: MediaQuery.textScalerOf(context).scale(148),
           child: PageView.builder(
             controller: _controller,
             itemCount: _tips.length,
@@ -161,7 +164,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: navy,
-                                    fontSize: 14,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -173,8 +176,8 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: muted,
-                                      fontSize: 11,
-                                      height: 1.3,
+                                      fontSize: 12,
+                                      height: 1.35,
                                     ),
                                   ),
                                 ),

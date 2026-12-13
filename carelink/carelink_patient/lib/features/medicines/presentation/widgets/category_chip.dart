@@ -25,14 +25,14 @@ class CategoryChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 58,
+        width: 72,
         margin: const EdgeInsets.only(right: 6),
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? mint : mintSurface,
-          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: isSelected ? const [Color(0xE9E9FFF4), Color(0xD0BCEBD9)] : const [Color(0xF2FFFFFF), Color(0xCCCDEDE1)]),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? green : cardBorder,
+            color: isSelected ? green : Colors.white,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -47,7 +47,7 @@ class CategoryChip extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: navy),
+              style: const TextStyle(fontSize: 11, color: navy, fontWeight: FontWeight.w700),
             ),
           ],
         ),

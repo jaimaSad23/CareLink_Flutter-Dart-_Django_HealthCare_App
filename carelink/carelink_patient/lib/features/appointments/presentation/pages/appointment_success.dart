@@ -7,9 +7,32 @@ import '../../../../core/widgets/carelink_app_bar.dart';
 class AppointmentSuccessPage extends StatelessWidget {
   const AppointmentSuccessPage({super.key, required this.receipt});
   final AppointmentReceipt receipt;
-  static const green = Color(0xFF006B59);
-  static const navy = Color(0xFF10183E);
+  static const green = Color(0xFF07845E);
+  static const navy = Color(0xFF10233B);
 
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(backgroundColor: Colors.transparent, title: const Text('Appointment Request')),
+    body: SafeArea(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(children: [
+        AppointmentSuccessCard(receipt: receipt),
+        const SizedBox(height: 24),
+        SizedBox(width: double.infinity, child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: green, minimumSize: const Size.fromHeight(52)),
+          onPressed: () => Navigator.pop(context), child: const Text('Back to Doctor Profile'))),
+      ]),
+    )),
+  );
+}
+
+/// Shared by the main doctor page and the assistant, including all receipt details.
+class AppointmentSuccessCard extends StatelessWidget {
+  const AppointmentSuccessCard({super.key, required this.receipt});
+  final AppointmentReceipt receipt;
+  static const green = Color(0xFF07845E);
+  static const navy = Color(0xFF10233B);
   String get displayTime {
     final parts = receipt.time.split(':');
     final h = int.tryParse(parts.first) ?? 0;
@@ -50,16 +73,7 @@ class AppointmentSuccessPage extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFAAD7C6),
-    appBar: CareLinkAppBar(
-      backgroundColor: Colors.transparent,
-      title: const Text('Appointment Request'),
-    ),
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+  Widget build(BuildContext context) => Column(
           children: [
             const Icon(Icons.check_circle_rounded, color: green, size: 72),
             const SizedBox(height: 12),
@@ -80,7 +94,7 @@ class AppointmentSuccessPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
@@ -126,21 +140,6 @@ class AppointmentSuccessPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: green,
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Back to Doctor Profile'),
-              ),
-            ),
           ],
-        ),
-      ),
-    ),
-  );
+        );
 }

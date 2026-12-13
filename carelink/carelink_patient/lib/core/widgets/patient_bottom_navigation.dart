@@ -55,7 +55,7 @@ class PatientBottomNavigation extends StatelessWidget {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Material(
-              color: Colors.white.withValues(alpha: .84),
+              color: const Color(0xE5EAF9F1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(28),
                 side: const BorderSide(color: Color(0xEFFFFFFF)),
@@ -126,13 +126,13 @@ class _NavItem extends StatelessWidget {
               duration: const Duration(milliseconds: 240),
               curve: Curves.easeOutCubic,
               padding: EdgeInsets.symmetric(
-                horizontal: selected ? 16 : 10,
-                vertical: 6,
+                horizontal: selected ? 14 : 8,
+                vertical: 7,
               ),
               decoration: BoxDecoration(
                 gradient: selected
                     ? const LinearGradient(
-                        colors: [Color(0xFF0FA37F), Color(0xFF0A8B6D)],
+                        colors: [Color(0xFF0D9367), Color(0xFF006D50)],
                       )
                     : null,
                 borderRadius: BorderRadius.circular(16),
@@ -156,12 +156,12 @@ class _NavItem extends StatelessWidget {
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: 11,
                 color: selected ? deepMint : navy.withValues(alpha: .7),
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
               child: SizedBox(
-                height: 27,
+                height: 25,
                 child: Center(
                   child: Text(
                     label,
@@ -171,6 +171,12 @@ class _NavItem extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: selected ? 30 : 0,
+              height: 3,
+              decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(4)),
             ),
           ],
         ),

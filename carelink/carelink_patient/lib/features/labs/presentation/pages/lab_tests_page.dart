@@ -31,6 +31,7 @@ class _LabTestsPageState extends State<LabTestsPage> {
   String _selectedCategory = 'All Tests';
   String _searchQuery = '';
   final _searchController = TextEditingController();
+  final _testListKey = GlobalKey();
 
   @override
   void initState() {
@@ -82,19 +83,24 @@ class _LabTestsPageState extends State<LabTestsPage> {
                     delegate: SliverChildListDelegate([
                       const PatientHeader(),
                       const SizedBox(height: 14),
-                      LabHero(onViewResults: _openResults),
+                      LabHero(onViewResults: _openResults, onBookTest: () {
+                        final target = _testListKey.currentContext;
+                        if (target != null) {
+                          Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 300), alignment: .05);
+                        }
+                      }),
                       const SizedBox(height: 14),
                       const Text(
                         'Fees and appointment availability are subject to confirmation by the diagnostic center.',
                         style: TextStyle(color: muted, fontSize: 12),
                       ),
                       const SizedBox(height: 12),
-                      LabSearchBar(
+                      KeyedSubtree(key: _testListKey, child: LabSearchBar(
                         controller: _searchController,
                         onChanged: (value) => setState(
                           () => _searchQuery = value.trim().toLowerCase(),
                         ),
-                      ),
+                      )),
                       const SizedBox(height: 12),
                       FutureBuilder<LabCatalogue>(
                         future: _catalogueFuture,

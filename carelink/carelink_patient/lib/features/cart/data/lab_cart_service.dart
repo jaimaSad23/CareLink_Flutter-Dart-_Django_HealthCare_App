@@ -30,25 +30,29 @@ class LabCartService {
       'Content-Type': 'application/json',
     });
     if (body != null) request.body = jsonEncode(body);
-    final client = SessionHttp.shared;
-    final response = await client
-        .send(request)
-        .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 30));
-    dynamic decoded;
+    final client = SessionHttp();
     try {
-      decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (_) {
-      throw Exception('Unable to read the cart response. Check Django.');
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 30));
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      } catch (_) {
+        throw Exception('Unable to read the cart response. Check Django.');
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception(
+          decoded is Map
+              ? (decoded['detail'] ?? decoded).toString()
+              : decoded.toString(),
+        );
+      }
+      return decoded;
+    } finally {
+      client.close();
     }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        decoded is Map
-            ? (decoded['detail'] ?? decoded).toString()
-            : decoded.toString(),
-      );
-    }
-    return decoded;
   }
 
   static List<LabCartItem> _items(dynamic data) {

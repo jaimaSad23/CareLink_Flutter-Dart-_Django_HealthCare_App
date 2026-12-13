@@ -21,7 +21,8 @@ class DoctorCard extends StatelessWidget {
 
         return Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: Colors.white, width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF0A5C49).withValues(alpha: 0.09),
@@ -31,8 +32,8 @@ class DoctorCard extends StatelessWidget {
             ],
           ),
           child: Material(
-            color: Colors.white.withValues(alpha: .9),
-            borderRadius: BorderRadius.circular(22),
+            color: const Color(0xE5EAF9F1),
+            borderRadius: BorderRadius.circular(26),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => onBook(doctor),
@@ -83,7 +84,7 @@ class DoctorCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DoctorAvatar(doctor: doctor, size: 94),
+            DoctorAvatar(doctor: doctor, size: 102),
             const SizedBox(width: 12),
             Expanded(child: DoctorDetails(doctor: doctor)),
             const Icon(Icons.favorite_border_rounded, color: muted, size: 21),
@@ -92,14 +93,13 @@ class DoctorCard extends StatelessWidget {
         const SizedBox(height: 13),
         const Divider(color: Color(0xFFF0F2F4), height: 1),
         const SizedBox(height: 11),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: DoctorConsultationInfo(doctor: doctor)),
-            const SizedBox(width: 6),
-            DoctorBookingButton(doctor: doctor, onPressed: onBook),
-          ],
-        ),
+        LayoutBuilder(builder: (context, constraints) {
+          final details = DoctorConsultationInfo(doctor: doctor);
+          final action = DoctorBookingButton(doctor: doctor, onPressed: onBook);
+          return constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(14) > 18
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [details, const SizedBox(height: 10), action])
+              : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: details), const SizedBox(width: 6), action]);
+        }),
       ],
     );
   }

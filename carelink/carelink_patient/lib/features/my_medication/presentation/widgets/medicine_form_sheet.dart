@@ -43,7 +43,7 @@ class MedicineFormSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true, // keeps the sheet below the status bar
-      backgroundColor: pageBackground,
+      backgroundColor: const Color(0xFFF0FBF5),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

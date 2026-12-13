@@ -13,7 +13,7 @@ class LabPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .86),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: Colors.white),
       boxShadow: [

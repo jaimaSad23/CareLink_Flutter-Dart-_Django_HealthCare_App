@@ -18,9 +18,10 @@ class PrescriptionBanner extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         // light green fade from the left to the right, like the design
-        gradient: const LinearGradient(colors: [Colors.white, mint]),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cardBorder),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF0FFFFFF), Color(0xD0CDEFE2)]),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: Colors.white, width: 1.5),
+        boxShadow: const [BoxShadow(color: Color(0x1F0A5C49), blurRadius: 18, offset: Offset(0, 7))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +35,7 @@ class PrescriptionBanner extends StatelessWidget {
                     const Text(
                       'Order Medicines Easily',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: navy,
                       ),
@@ -42,7 +43,7 @@ class PrescriptionBanner extends StatelessWidget {
                     const SizedBox(height: 4),
                     const Text(
                       'Upload a prescription, review the extracted medicines and save them to Your Medication.',
-                      style: TextStyle(fontSize: 13, color: muted),
+                      style: TextStyle(fontSize: 14, color: muted),
                     ),
                   ],
                 ),
@@ -51,7 +52,7 @@ class PrescriptionBanner extends StatelessWidget {
               Flexible(
                 child: Image.asset(
                   'assets/images/medicine_banner_bg.png',
-                  width: 130,
+                  width: 150,
                 ),
               ),
             ],

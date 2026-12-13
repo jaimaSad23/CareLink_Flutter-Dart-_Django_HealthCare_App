@@ -14,6 +14,8 @@ import '../../data/ai_chat_service.dart';
 import '../../data/ai_chat_store.dart';
 import '../../../../core/voice/voice_vocabulary.dart';
 import '../../../labs/data/lab_api_service.dart';
+import '../../../cart/data/lab_cart_service.dart';
+import '../../../cart/data/medicine_cart_service.dart';
 import '../../../../core/network/auth_session.dart';
 import '../../../appointments/data/appointment_booking_service.dart';
 import '../../../payments/domain/payment_details.dart';
@@ -48,6 +50,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   bool get _busy => AIChatStore.busy;
   set _busy(bool value) => AIChatStore.busy = value;
   bool _actionBusy = false;
+  int? _pickedChatSlot;
+  String? _pickedChatMessage;
   String? _error;
   String? _failedText;
   String? _failedLabel;
@@ -287,6 +291,17 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     }
     if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null))
       return;
+    // If the patient tapped a specific time and then speaks confirmation,
+    // resolve that exact displayed slot rather than guessing from the list.
+    final latest = _messages.lastIndexWhere((m) => m.sender == MessageSender.assistant && !m.id.startsWith('local-'));
+    if (attachment == null && displayText == null && latest >= 0 &&
+        _messages[latest].id == _pickedChatMessage && _pickedChatSlot != null &&
+        RegExp(r'^(?:yes|yes please|okay|ok|confirm|book|book it|confirm appointment|book appointment|do it|go ahead|হ্যাঁ|ঠিক আছে|নিশ্চিত করো)[.!]?$' , caseSensitive: false).hasMatch(text.trim())) {
+      displayText = text;
+      text = 'book slot id $_pickedChatSlot';
+    }
+    _pickedChatSlot = null;
+    _pickedChatMessage = null;
     VoiceService.instance.stop();
     final message = ChatMessage.user(
       text: displayText ?? text,
@@ -314,6 +329,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       _sessionId = reply.sessionId;
       _messages.add(reply);
       AIChatStore.changed();
+      if (reply.actions['cart_changed'] == 'lab') LabCartService.refreshBadge();
+      if (reply.actions['cart_changed'] == 'medicine') MedicineCartService.refreshBadge();
       // "Book" / "confirm" is carried out even if the patient left the tab.
       if (reply.actions['book_now'] == true) {
         if (mounted) _maybeRead(reply);
@@ -523,7 +540,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                                 'AI Assistant',
                                 style: TextStyle(
                                   color: navy,
-                                  fontSize: 16,
+                                  fontSize: 19,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -541,7 +558,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                       TextSpan(
                         style: TextStyle(
                           color: navy,
-                          fontSize: started ? 20 : 25,
+                          fontSize: started ? 20 : 26,
                           fontWeight: FontWeight.w800,
                           height: 1.2,
                           letterSpacing: -.4,
@@ -565,7 +582,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              AssistantRobot(size: started ? 92 : 128),
+              AssistantRobot(size: started ? 92 : (MediaQuery.sizeOf(context).width < 355 ? 112 : 136)),
             ],
           ),
           if (!started) ...[
@@ -604,7 +621,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .72),
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: Colors.white),
               ),
@@ -783,6 +800,10 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                                     !_actionBusy &&
                                     index == latestServer &&
                                     latestEmergency < index,
+                                onSlotPicked: (slot) {
+                                  _pickedChatMessage = msg.id;
+                                  _pickedChatSlot = slot;
+                                },
                                 onSay: (text) => _send(text, null),
                                 onSelection: (command, label) =>
                                     _send(command, null, displayText: label),
@@ -882,7 +903,7 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Material(
-      color: Colors.white.withValues(alpha: .78),
+      color: const Color(0xE5EAF9F1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: Colors.white),
@@ -895,8 +916,8 @@ class _QuickTile extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: mint,
                   borderRadius: BorderRadius.circular(14),
@@ -934,7 +955,7 @@ class _DayDivider extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .7),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(

@@ -30,7 +30,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
-from .models import Medicine, Prescription, VerificationStatus
+from .models import Medicine, Prescription, VerificationStatus, MedicalDocument
+from .documents import store_image
 from .serializers import (
     ConfirmMedicinesSerializer,
     MedicineSerializer,
@@ -180,12 +181,13 @@ def prescription_analyze(request):
     image.seek(0)
 
     # SECTION 2: Save prescription record (status = uploaded)
-    prescription = Prescription.objects.create(
-        patient=request.user,
-        # Image bytes are sent to Gemini but not written to public media storage.
-        original_filename="prescription." + ("png" if image.detected_mime_type == "image/png" else "jpg"),
-        file_size_bytes=image.size,
-    )
+    with transaction.atomic():
+        prescription = Prescription.objects.create(
+            patient=request.user,
+            original_filename="prescription." + ("png" if image.detected_mime_type == "image/png" else "jpg"),
+            file_size_bytes=image.size,
+        )
+        store_image(request.user, image, kind=MedicalDocument.Kind.PRESCRIPTION, prescription=prescription)
 
     # SECTION 3: Send image to Gemini
     try:
@@ -193,14 +195,14 @@ def prescription_analyze(request):
     except gemini_service.GeminiUnavailableError:
         mark_analysis_failed(prescription, "Analysis service unavailable.")
         return error_response(
-            "Analysis service is busy. Please try again in a minute.",
+            "Prescription saved in My Prescriptions. Analysis service is busy; try again later.",
             "analysis_unavailable",
             status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     except gemini_service.GeminiInvalidResponseError:
         mark_analysis_failed(prescription, "Analysis returned unusable data.")
         return error_response(
-            "We couldn't read this prescription. Please try a clearer photo.",
+            "Original saved in My Prescriptions. We couldn't read this image; try a clearer photo.",
             "analysis_invalid",
             status.HTTP_502_BAD_GATEWAY,
         )
@@ -250,7 +252,7 @@ def needs_review(extracted, verification):
 
 
 def mark_analysis_failed(prescription, message):
-    """Records the failure and deletes the image right away (it isn't needed anymore)."""
+    """Records the failure; the private original remains available in My Prescriptions."""
     if prescription.image:
         prescription.image.delete(save=False)
     prescription.status = Prescription.Status.ANALYSIS_FAILED
@@ -345,7 +347,7 @@ def find_stored_suggestion(stored_medicine, catalogue_medicine_id):
 # DELETE PRESCRIPTION
 # ENDPOINT: DELETE /api/medication/prescriptions/{id}/
 # CALLED BY: Flutter PrescriptionApiService.deletePrescription (page 2, bin icon)
-# TALKS TO: Disk (image file) + PostgreSQL. Saved medicines stay (prescription_id → NULL).
+# TALKS TO: PostgreSQL (private original cascades); legacy image file if present. Saved medicines stay (prescription_id → NULL).
 # ==================================================
 @api_view(["DELETE"])
 @authentication_classes([PatientAuthentication])

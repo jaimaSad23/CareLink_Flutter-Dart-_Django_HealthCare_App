@@ -4,9 +4,10 @@ import '../../../../core/widgets/carelink_ui.dart';
 import '../../../../core/theme/carelink_colors.dart';
 
 class LabHero extends StatelessWidget {
-  const LabHero({super.key, required this.onViewResults});
+  const LabHero({super.key, required this.onViewResults, required this.onBookTest});
 
   final VoidCallback onViewResults;
+  final VoidCallback onBookTest;
 
   @override
   Widget build(BuildContext context) {
@@ -65,17 +66,19 @@ class LabHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           OutlinedButton.icon(
-            onPressed: onViewResults,
-            style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: green,
-              side: const BorderSide(color: Color(0xFF9FDCC7), width: 1.2),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            ),
-            icon: const Icon(Icons.assignment_outlined),
-            label: const Text('See your test result'),
+            onPressed: onBookTest,
+            icon: const Icon(Icons.science_outlined),
+            label: const Text('Book a Test →'),
           ),
+          TextButton.icon(
+            onPressed: onViewResults,
+            style: TextButton.styleFrom(foregroundColor: green),
+            icon: const Icon(Icons.assignment_outlined),
+            label: const Text('Test results'),
+          ),
+          ]),
         ],
       ),
     );

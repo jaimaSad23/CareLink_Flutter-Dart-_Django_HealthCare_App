@@ -238,15 +238,17 @@ class AppointmentHistoryView(PatientProfileView):
 
 class PrescriptionHistoryView(PatientProfileView):
     def get(self, request):
-        from medication.models import Prescription, Medicine
-        from django.db.models import Prefetch
-        rows = Prescription.objects.filter(patient=request.user).prefetch_related(Prefetch('medicines',
-            queryset=Medicine.objects.filter(patient=request.user).only('prescription_id', 'name', 'strength'))).order_by('-created_at', '-pk')[:100]
+        from medication.models import Prescription, Medicine, MedicalDocument
+        from django.db.models import Prefetch, OuterRef, Subquery
+        rows = Prescription.objects.filter(patient=request.user).annotate(document_id=Subquery(
+            MedicalDocument.objects.filter(patient=request.user, prescription_id=OuterRef('pk')).values('pk')[:1])).prefetch_related(Prefetch('medicines',
+            queryset=Medicine.objects.filter(patient=request.user).only('prescription_id', 'name', 'strength'))).order_by('-created_at', '-pk')
         rows = list(rows)
         from portal.services import latest_replies
         replies = latest_replies('prescription', [row.pk for row in rows])
         return Response({'results': [{'id': row.pk, 'filename': row.original_filename,
             'status': row.get_status_display(), 'created_at': row.created_at.isoformat(),
+            'document_id': row.document_id,
             **replies[row.pk],
             'medicines': [{'name': m.name, 'strength': m.strength} for m in row.medicines.all()]} for row in rows]})
 

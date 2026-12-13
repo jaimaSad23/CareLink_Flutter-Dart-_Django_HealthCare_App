@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../appointments/domain/appointment_receipt.dart';
+import '../../../appointments/presentation/pages/appointment_success.dart';
 import '../../../cart/presentation/pages/lab_cart_page.dart';
 import '../../../cart/presentation/pages/medicine_cart_page.dart';
 import '../../../home/presentation/pages/profile_support_pages.dart';
@@ -27,6 +28,16 @@ abstract final class ChatReceipt {
 
     return {
       'type': 'appointment',
+      'appointment_data': {
+        'appointment_id': r.appointmentId, 'patient_id': r.patientId,
+        'doctor_id': r.doctorId, 'slot_id': r.slotId, 'patient_name': r.patientName,
+        'doctor_name': r.doctorName, 'specialty': r.specialty, 'hospital': r.hospital,
+        'day_of_week': r.dayOfWeek, 'appointment_date': r.appointmentDate,
+        'appointment_timestamp': r.appointmentTimestamp, 'time': r.time, 'mode': r.mode,
+        'consultation_fee': r.fee, 'patient_note': r.patientNote, 'status': r.status,
+        'created_at': r.createdAt, 'payment_id': r.paymentId, 'payment_method': r.paymentMethod,
+        'payment_status': r.paymentStatus, 'wallet_provider': r.walletProvider,
+      },
       'title': 'Appointment booked',
       'reference': 'APT-${r.appointmentId}',
       'status': r.status.isEmpty ? 'pending' : r.status,
@@ -156,6 +167,17 @@ class ChatReceiptCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appointment = data['appointment_data'];
+    if (appointment is Map) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(children: [
+          AppointmentSuccessCard(receipt: AppointmentReceipt.fromJson(Map<String, dynamic>.from(appointment))),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: () => _open(context), child: const Text('View my appointments')),
+        ]),
+      );
+    }
     final status = _status;
     final rows = (data['rows'] as List? ?? const []).whereType<Map>().toList();
     final items = (data['items'] as List? ?? const []).map((e) => '$e').toList();
@@ -167,9 +189,9 @@ class ChatReceiptCard extends StatelessWidget {
     final note = data['note'] as String?;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(44, 2, 4, 12),
+      margin: const EdgeInsets.fromLTRB(0, 2, 0, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xF2F8FFFB), Color(0xD6D7F4E6)]),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE2EEE9)),
         boxShadow: [
@@ -192,8 +214,10 @@ class ChatReceiptCard extends StatelessWidget {
                 colors: [Color(0xFF0FA37F), Color(0xFF087D62)],
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(children: [
                 Container(
                   width: 34,
                   height: 34,
@@ -228,6 +252,8 @@ class ChatReceiptCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                ]),
+                const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(

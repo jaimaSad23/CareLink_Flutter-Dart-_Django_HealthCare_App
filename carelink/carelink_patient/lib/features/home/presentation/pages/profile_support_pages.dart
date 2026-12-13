@@ -13,6 +13,7 @@ import '../../../../core/voice/emergency_contacts.dart';
 import '../../../../core/voice/phone_caller.dart';
 import '../../../../core/widgets/profile_switcher_sheet.dart';
 import '../../../../core/widgets/carelink_skeleton.dart';
+import '../../../../core/widgets/medical_document_viewer.dart';
 
 const _profilePath = '/api/patient/profile/';
 final _api = ApiClient();
@@ -37,6 +38,7 @@ class ProfileHistoryPage extends StatefulWidget {
 
 class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
   late Future<List<Map<String, dynamic>>> _future;
+  bool _deleting = false;
   String get _endpoint =>
       widget.prescriptions ? 'prescriptions' : 'appointments';
   @override
@@ -56,17 +58,34 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
     if (mounted) _refresh();
   }
 
+  Future<void> _deletePrescription(Map<String, dynamic> row) async {
+    if (_deleting) return;
+    final epoch = AuthSession.generation;
+    if (!await confirmMedicalDocumentDelete(context, 'prescription', prescription: true) || !mounted) return;
+    if (AuthSession.generation != epoch) return;
+    setState(() => _deleting = true);
+    try {
+      await _api.delete('/api/medication/prescriptions/${row['id']}/');
+      if (mounted && AuthSession.generation == epoch) _refresh();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not delete prescription. Please retry.')));
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+
   Widget _row(Map<String, dynamic> row) {
     final created = DateTime.tryParse('${row['created_at']}')?.toLocal();
     final date = created == null
         ? ''
-        : MaterialLocalizations.of(context).formatMediumDate(created);
+        : '${MaterialLocalizations.of(context).formatMediumDate(created)} · ${TimeOfDay.fromDateTime(created).format(context)}';
     final card = row['patient_card'] is Map
         ? row['patient_card'] as Map
         : const {};
     final meds = row['medicines'] is List ? row['medicines'] as List : const [];
     return Card(
-      color: Colors.white,
+      color: const Color(0xE5EAF9F1),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -87,6 +106,23 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
             ),
             if (widget.prescriptions) ...[
               Text('Uploaded: $date'),
+              const SizedBox(height: 8),
+              if (row['document_id'] == null)
+                const Text('Original image unavailable (older record).', style: TextStyle(color: muted)),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                if (row['document_id'] != null)
+                  OutlinedButton.icon(
+                    onPressed: _deleting ? null : () => openMedicalDocument(context,
+                        row['document_id'] as int, 'Prescription'),
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('View original'),
+                  ),
+                TextButton.icon(
+                  onPressed: _deleting ? null : () => _deletePrescription(row),
+                  icon: const Icon(Icons.delete_outline, color: danger),
+                  label: const Text('Delete', style: TextStyle(color: danger)),
+                ),
+              ]),
               if (meds.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 const Text(
@@ -123,7 +159,7 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.transparent,
     appBar: CareLinkAppBar(
-      title: Text(widget.prescriptions ? 'Prescriptions' : 'Appointments'),
+      title: Text(widget.prescriptions ? 'My Prescriptions' : 'Appointments'),
       foregroundColor: navy,
       backgroundColor: Colors.transparent,
       actions: [
@@ -165,9 +201,9 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
-              const Text(
-                'Most recent records (up to 100)',
-                style: TextStyle(color: muted),
+              Text(
+                widget.prescriptions ? 'Your uploaded prescriptions' : 'Most recent records (up to 100)',
+                style: const TextStyle(color: muted),
               ),
               const SizedBox(height: 8),
               ...items.map(_row),
@@ -316,7 +352,7 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
               if (members.isEmpty) const Text('No family members added yet.'),
               for (final member in members)
                 Card(
-                  color: Colors.white,
+                  color: const Color(0xE5EAF9F1),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

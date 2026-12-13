@@ -56,7 +56,9 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
       fit: StackFit.expand,
       children: [
         const Positioned.fill(
-          child: IgnorePointer(child: CustomPaint(painter: _LoginBackdrop())),
+          child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
+            image: DecorationImage(image: AssetImage('assets/images/carelink_botanical_bg.png'), fit: BoxFit.cover),
+          ))),
         ),
         SafeArea(
           child: Center(
@@ -71,8 +73,8 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                     Center(
                       child: Image.asset(
                         'assets/images/carelink_logo.png',
-                        width: 220,
-                        height: 56,
+                        width: 244,
+                        height: 64,
                         fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => const Text(
                           'CareLink',
@@ -97,7 +99,7 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                     ),
                     const SizedBox(height: 28),
                     GlassCard(
-                      radius: 28,
+                      radius: 32,
                       padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
                       child: AutofillGroup(
                         child: Form(
@@ -237,10 +239,11 @@ class _CareLinkLoginPageState extends State<CareLinkLoginPage> {
                           color: muted,
                         ),
                         SizedBox(width: 6),
-                        Text(
+                        Flexible(child: Text(
                           'Encrypted session • Your data stays private',
+                          textAlign: TextAlign.center,
                           style: TextStyle(color: muted, fontSize: 12),
-                        ),
+                        )),
                       ],
                     ),
                   ],
@@ -287,153 +290,3 @@ class _ErrorBanner extends StatelessWidget {
   );
 }
 
-/// Decorative artwork only. Controls and text remain native Flutter widgets.
-class _LoginBackdrop extends CustomPainter {
-  const _LoginBackdrop();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final bounds = Offset.zero & size;
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFDBF4EC),
-            Color(0xFFF1FCF8),
-            Color(0xFFD6F3E9),
-            Color(0xFFB6E5D9),
-          ],
-          stops: [0, .40, .72, 1],
-        ).createShader(bounds),
-    );
-    void glow(Offset center, double radius, Color color) {
-      final rect = Rect.fromCircle(center: center, radius: radius);
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
-              .createShader(rect),
-      );
-    }
-
-    glow(Offset(w * .42, h * .17), w * .65, const Color(0xDDFFFFFF));
-    glow(Offset(w * .05, h * .9), w * .40, const Color(0xDDFFF2C7));
-    glow(Offset(w * .9, h * .76), w * .45, const Color(0xAAC4EDE1));
-    final wave = Path()
-      ..moveTo(0, h * .79)
-      ..cubicTo(w * .15, h * .92, w * .53, h * .83, w * .65, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      wave,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFFE2F7EF), Color(0xFF84CDBB)],
-        ).createShader(bounds),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, h * .79)
-        ..cubicTo(w * .15, h * .92, w * .53, h * .83, w * .65, h),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = const Color(0xCFFFFFFF),
-    );
-    final gold = Paint()
-      ..color = const Color(0xAAAE9870)
-      ..strokeWidth = .9
-      ..style = PaintingStyle.stroke;
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * .65, 0)
-        ..cubicTo(w * .74, h * .09, w * .94, h * .04, w, h * .20),
-      gold,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, h * .78)
-        ..cubicTo(w * .16, h * .82, w * .17, h * .93, w * .57, h),
-      gold,
-    );
-    void branch(
-      Offset origin,
-      double rotation,
-      double scale,
-      double opacity,
-      double blur,
-    ) {
-      canvas.save();
-      canvas.translate(origin.dx, origin.dy);
-      canvas.rotate(rotation);
-      canvas.scale(scale);
-      final stem = Paint()
-        ..color = const Color(0xFF507A65).withValues(alpha: opacity * .7)
-        ..strokeWidth = 1.3
-        ..style = PaintingStyle.stroke;
-      if (blur > 0) stem.maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
-      canvas.drawPath(
-        Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(-11, -84, 8, -164),
-        stem,
-      );
-      for (var i = 0; i < 6; i++) {
-        final y = -14.0 - i * 24,
-            side = i.isEven ? 1.0 : -1.0,
-            length = 51.0 - i * 3;
-        final tip = Offset(side * length, y - 38);
-        final leaf = Path()
-          ..moveTo(0, y)
-          ..quadraticBezierTo(side * (length * .8), y + 1, tip.dx, tip.dy)
-          ..quadraticBezierTo(side * 6, y - 42, 0, y)
-          ..close();
-        final paint = Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.bottomLeft,
-            end: Alignment.topRight,
-            colors: [
-              const Color(0xFF125E49).withValues(alpha: opacity),
-              const Color(0xFF83B69A).withValues(alpha: opacity * .8),
-            ],
-          ).createShader(Rect.fromLTRB(-65, y - 50, 65, y + 8));
-        if (blur > 0) {
-          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
-        }
-        canvas.drawPath(leaf, paint);
-        if (blur == 0) {
-          canvas.drawLine(
-            Offset(0, y),
-            tip,
-            Paint()
-              ..color = const Color(0xFFB8D7B5).withValues(alpha: opacity * .6)
-              ..strokeWidth = .7,
-          );
-        }
-      }
-      canvas.restore();
-    }
-
-    branch(Offset(w * .08, h * .2), .30, 1.3, .26, 8);
-    branch(Offset(w * .97, h * .38), -.7, 1.35, .25, 7);
-    branch(Offset(w * .78, h * 1.03), -.4, 1.3, .22, 9);
-    branch(Offset(-w * .015, h * .29), -.45, 1.3, .65, 0);
-    branch(Offset(w * .93, h * 1.01), -.35, 1.35, .82, 0);
-    branch(Offset(w * .96, h * .98), .65, 1.15, .63, 0);
-    for (final p in [
-      Offset(w * .08, h * .12),
-      Offset(w * .86, h * .89),
-      Offset(w * .94, h * .92),
-    ]) {
-      glow(p, 7, const Color(0xBFFFF0BC));
-      canvas.drawCircle(p, 1.5, Paint()..color = const Color(0xFFD4BA6B));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _LoginBackdrop oldDelegate) => false;
-}

@@ -90,7 +90,7 @@ class HomeAppointmentSection extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Material(
-                      color: Colors.white,
+                      color: const Color(0xE5EAF9F1),
                       shape: const StadiumBorder(),
                       child: InkWell(
                         customBorder: const StadiumBorder(),
@@ -135,8 +135,8 @@ class HomeAppointmentSection extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: Image.asset(
                   'assets/images/home_appointment_art.png',
-                  width: 84,
-                  height: 92,
+                  width: 108,
+                  height: 116,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => const Icon(
                     Icons.event_note_rounded, color: Colors.white, size: 40,
@@ -258,7 +258,7 @@ class HomeReminderSection extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Image.asset('assets/images/home_reminder_art.png',
-                width: 64, height: 94, fit: BoxFit.cover,
+                width: 82, height: 110, fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),

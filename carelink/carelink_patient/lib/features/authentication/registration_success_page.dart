@@ -67,7 +67,7 @@ class _RegistrationSuccessPageState extends State<RegistrationSuccessPage> {
           'Welcome to CareLink! Your account has been created and you’re all set to start your health journey.',
         ),
         Card(
-          color: Colors.white,
+          color: const Color(0xE5EAF9F1),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
@@ -188,7 +188,7 @@ class _RegistrationSuccessPageState extends State<RegistrationSuccessPage> {
         ),
         const SizedBox(height: 12),
         Card(
-          color: Colors.white,
+          color: const Color(0xE5EAF9F1),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(

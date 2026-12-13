@@ -34,84 +34,6 @@ String? _measure(String? raw, double minimum, double maximum) {
 void _open(BuildContext context, Widget page) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
-class _BotanicalPainter extends CustomPainter {
-  const _BotanicalPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final wave = Path()
-      ..moveTo(0, h * .79)
-      ..cubicTo(w * .3, h * .95, w * .67, h * .87, w, h * .98)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      wave,
-      Paint()..color = const Color(0xFFB6F0E2).withValues(alpha: .5),
-    );
-    final wave2 = Path()
-      ..moveTo(0, h * .88)
-      ..cubicTo(w * .36, h, w * .7, h * .8, w, h * .9)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      wave2,
-      Paint()..color = const Color(0xFF7FDCBF).withValues(alpha: .2),
-    );
-    final line = Path()
-      ..moveTo(w * .68, 0)
-      ..quadraticBezierTo(w * .79, h * .08, w * .91, h * .105)
-      ..quadraticBezierTo(w * .99, h * .14, w, h * .2);
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = const Color(0xFFB7A47B).withValues(alpha: .5)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    void branch(Offset start, double angle, double scale) {
-      canvas.save();
-      canvas.translate(start.dx, start.dy);
-      canvas.rotate(angle);
-      canvas.scale(scale);
-      canvas.drawLine(
-        Offset.zero,
-        const Offset(0, -135),
-        Paint()
-          ..color = const Color(0xFF619C86).withValues(alpha: .30)
-          ..strokeWidth = 1.6,
-      );
-      for (var i = 0; i < 5; i++) {
-        final y = -12.0 - i * 24;
-        final side = i.isEven ? 1.0 : -1.0;
-        final leaf = Path()
-          ..moveTo(0, y)
-          ..quadraticBezierTo(side * 45, y - 35, side * 51, y - 49)
-          ..quadraticBezierTo(side * 12, y - 52, 0, y)
-          ..close();
-        canvas.drawPath(
-          leaf,
-          Paint()
-            ..shader = LinearGradient(
-              colors: [
-                const Color(0xFF087D62).withValues(alpha: .22),
-                const Color(0xFFB8E5D1).withValues(alpha: .1),
-              ],
-            ).createShader(Rect.fromLTRB(-55, y - 55, 55, y)),
-        );
-      }
-      canvas.restore();
-    }
-
-    branch(Offset(0, h * .27), -.25, 1.1);
-    branch(Offset(w, h * .97), .7, 1.3);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 class _AuthFrame extends StatelessWidget {
   const _AuthFrame({required this.children, this.back = false});
   final List<Widget> children;
@@ -130,7 +52,9 @@ class _AuthFrame extends StatelessWidget {
         children: [
           const Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _BotanicalPainter()),
+              child: DecoratedBox(decoration: BoxDecoration(
+                image: DecorationImage(image: AssetImage('assets/images/carelink_botanical_bg.png'), fit: BoxFit.cover),
+              )),
             ),
           ),
           SafeArea(

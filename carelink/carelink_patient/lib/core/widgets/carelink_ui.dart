@@ -30,10 +30,10 @@ class GlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: Colors.white.withValues(alpha: .75)),
+      side: BorderSide(color: Colors.white.withValues(alpha: .9), width: 1.5),
     );
     Widget body = Material(
-      color: color ?? Colors.white.withValues(alpha: .78),
+      color: color ?? const Color(0xBDEDFBF3),
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -56,7 +56,11 @@ class GlassCard extends StatelessWidget {
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: elevatedShadow(.9),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xD9FFFFFF), Color(0x70BCEBDA)],
+        ),
+        boxShadow: elevatedShadow(1.15),
       ),
       child: body,
     );
@@ -144,6 +148,7 @@ class GradientButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: brandGradient,
           borderRadius: BorderRadius.circular(height),
+          border: Border.all(color: const Color(0x65D7FFF0), width: 1.2),
           boxShadow: enabled
               ? [
                   BoxShadow(

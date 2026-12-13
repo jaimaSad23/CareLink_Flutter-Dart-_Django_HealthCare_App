@@ -44,12 +44,12 @@ class SearchBox extends StatelessWidget {
         fillColor: glassMint,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: cardBorder),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: const BorderSide(color: Colors.white, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: cardBorder),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: const BorderSide(color: Colors.white, width: 1.5),
         ),
       ),
     );

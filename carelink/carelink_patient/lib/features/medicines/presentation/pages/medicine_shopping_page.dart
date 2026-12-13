@@ -55,7 +55,6 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
   int _requestId = 0;
   int? _addingMedicineId;
   bool isLoading = true; // true -> show the loading circle
-  String categoryError = '';
   String errorMessage = ''; // not empty -> show the error text
 
   // initState runs ONE time, when the page opens.
@@ -81,12 +80,12 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
       if (!mounted) return; // the page was closed while waiting, so do nothing
       setState(() {
         categories = result;
-        categoryError = '';
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        categoryError = e is ApiException ? e.message : 'Could not load categories.';
+        errorMessage = 'Could not connect to the server.';
+        isLoading = false;
       });
     }
   }
@@ -110,7 +109,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
     } catch (e) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
-        errorMessage = e is ApiException ? e.message : 'Could not load medicines.';
+        errorMessage = 'Could not connect to the server.';
         isLoading = false;
       });
     }
@@ -270,8 +269,8 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
                       sliver: DecoratedSliver(
                         decoration: BoxDecoration(
                           color: mintSurface,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: cardBorder),
+                          borderRadius: BorderRadius.circular(26),
+                          border: Border.all(color: Colors.white, width: 1.5),
                         ),
                         sliver: SliverPadding(
                           padding: const EdgeInsets.all(10),
@@ -301,14 +300,8 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
 
   // The horizontal list of category chips
   Widget buildCategoryList() {
-    if (categoryError.isNotEmpty && categories.isEmpty) {
-      return Row(children: [
-        Expanded(child: Text(categoryError, style: const TextStyle(color: danger))),
-        TextButton(onPressed: loadCategories, child: const Text('Retry')),
-      ]);
-    }
     return SizedBox(
-      height: 82,
+      height: 92,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -342,8 +335,8 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
           child: Text(
             'Available Medicines',
             style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
               color: navy,
             ),
           ),
@@ -393,9 +386,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
         child: Column(
           children: [
             const SizedBox(height: 24),
-            Text(errorMessage,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: danger)),
+            Text(errorMessage, style: const TextStyle(color: danger)),
             const SizedBox(height: 8),
             ElevatedButton(onPressed: retry, child: const Text('Try Again')),
           ],
@@ -418,7 +409,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
         mainAxisExtent:
-            230.0 +
+            266.0 +
             (MediaQuery.textScalerOf(context).scale(14) - 14)
                     .clamp(0.0, 100.0)
                     .toDouble() *

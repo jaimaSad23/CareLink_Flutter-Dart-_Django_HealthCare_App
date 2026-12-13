@@ -43,7 +43,7 @@ class LabSlotPicker extends StatelessWidget {
     onSelected: onTap == null ? null : (_) => onTap(),
     showCheckmark: false,
     selectedColor: deepMint,
-    backgroundColor: const Color(0xFFF1FAF6),
+    backgroundColor: const Color(0xE5EAF9F1),
     disabledColor: const Color(0xFFE8EFEB),
     labelStyle: TextStyle(
       color: onTap == null
@@ -54,7 +54,7 @@ class LabSlotPicker extends StatelessWidget {
       fontSize: compact ? 12 : 13,
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
     ),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     side: BorderSide(color: selected ? deepMint : cardBorder),
     visualDensity: VisualDensity.compact,
   );
