@@ -896,7 +896,7 @@ class _Avatar extends StatelessWidget {
             ? Icon(icon, color: green.withValues(alpha: .7), size: 28)
             : Image.network(
                 link,
-                fit: BoxFit.cover,
+                fit: BoxFit.contain,
                 errorBuilder: (_, _, _) =>
                     Icon(icon, color: green.withValues(alpha: .7), size: 28),
               ),

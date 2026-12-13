@@ -1479,7 +1479,7 @@ class _MedicineInfoTile extends StatelessWidget {
                   ? const Icon(Icons.medication_rounded, color: green, size: 30)
                   : Image(
                 image: CachedNetworkImage(MedicineImage.sized(url)),
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => const Icon(
                         Icons.medication_rounded,
                         color: green,

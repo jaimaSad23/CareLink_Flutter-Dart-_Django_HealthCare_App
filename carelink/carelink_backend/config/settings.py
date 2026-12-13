@@ -122,6 +122,7 @@ DATABASES = {
 # Keep PostgreSQL connections alive between requests; health-check on reuse.
 if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
     DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+    DATABASES['default'].setdefault('OPTIONS', {}).setdefault('connect_timeout', int(os.getenv('CARELINK_DB_CONNECT_TIMEOUT', '8')))
     # Compatible with direct and pooled PostgreSQL connections.
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
     # Connection pool kept inside the server process. Opening a TLS connection
@@ -134,13 +135,13 @@ if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
             pass  # pip install psycopg-pool to enable pooling
         else:
             DATABASES['default']['CONN_MAX_AGE'] = 0  # the pool replaces persistent connections
-            DATABASES['default']['CONN_HEALTH_CHECKS'] = False
+            DATABASES['default']['CONN_HEALTH_CHECKS'] = True
             # Small per process: total connections = processes x max_size,
             # which must stay under the Supabase pooler limit (~15 on small plans).
             DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {
                 'min_size': int(os.getenv('CARELINK_DB_POOL_MIN', '1')),
                 'max_size': int(os.getenv('CARELINK_DB_POOL_MAX', '4')),
-                'timeout': int(os.getenv('CARELINK_DB_POOL_TIMEOUT', '10')),
+                'timeout': int(os.getenv('CARELINK_DB_POOL_TIMEOUT', '15')),
                 'max_idle': 300,
             }
     # Supabase's transaction pooler (port 6543) cannot keep prepared

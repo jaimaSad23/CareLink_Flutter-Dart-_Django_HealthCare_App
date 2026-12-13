@@ -47,7 +47,7 @@ class LabHero extends StatelessWidget {
                   'assets/images/lab_hero_bg.png',
                   width: 148,
                   height: 100,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => Container(
                     width: 148,
                     height: 100,

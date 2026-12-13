@@ -526,7 +526,7 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
                         _image!,
                         width: 44,
                         height: 44,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(width: 12),

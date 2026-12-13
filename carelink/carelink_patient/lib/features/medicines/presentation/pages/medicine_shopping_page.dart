@@ -239,7 +239,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
                                     const SizedBox(width: 10),
                                     Flexible(child: ClipRRect(
                                       borderRadius: BorderRadius.circular(20),
-                                      child: Image.asset('assets/images/medicine_header_bg.png', fit: BoxFit.cover,
+                                      child: Image.asset('assets/images/medicine_header_bg.png', fit: BoxFit.contain,
                                         errorBuilder: (_, _, _) => const Icon(Icons.medication_outlined, color: green, size: 60)),
                                     )),
                                   ],

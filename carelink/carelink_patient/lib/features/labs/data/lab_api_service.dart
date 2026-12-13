@@ -32,7 +32,7 @@ class LabApiService {
                     headers: headers,
                     body: jsonEncode(body),
                   ))
-            .timeout(const Duration(seconds: 25));
+            .timeout(body == null ? SessionHttp.readTimeout : const Duration(seconds: 25));
 
     dynamic decoded;
     try {

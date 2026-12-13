@@ -53,6 +53,8 @@ class PrescriptionBanner extends StatelessWidget {
                 child: Image.asset(
                   'assets/images/medicine_banner_bg.png',
                   width: 150,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(Icons.receipt_long_outlined, color: green, size: 54),
                 ),
               ),
             ],

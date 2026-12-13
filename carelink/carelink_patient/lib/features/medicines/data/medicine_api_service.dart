@@ -20,7 +20,7 @@ class MedicineApiService {
   Future<List<CategoryModel>> getCategories() async {
     final response = await SessionHttp.shared
         .get(Uri.parse('${ApiConfig.baseUrl}/api/categories/'))
-        .timeout(const Duration(seconds: 20));
+        .timeout(SessionHttp.readTimeout);
 
     if (response.statusCode != 200) {
       throw Exception('Could not load categories');
@@ -58,9 +58,15 @@ class MedicineApiService {
       url = '$url&max_price=${filter.priceRange.end.round()}';
     }
 
+    final uri = Uri.parse(url);
+    final params = Map<String, String>.of(uri.queryParameters);
+    if (search.isEmpty) params.remove('search');
+    final canonical = params.isEmpty
+        ? Uri.parse('${ApiConfig.baseUrl}/api/medicines/')
+        : uri.replace(queryParameters: params);
     final response = await SessionHttp.shared
-        .get(Uri.parse(url))
-        .timeout(const Duration(seconds: 20));
+        .get(canonical)
+        .timeout(SessionHttp.readTimeout);
 
     if (response.statusCode != 200) {
       throw Exception('Could not load medicines');
@@ -74,7 +80,7 @@ class MedicineApiService {
   Future<MedicineModel> getMedicineById(int id) async {
     final response = await SessionHttp.shared
         .get(Uri.parse('${ApiConfig.baseUrl}/api/medicines/$id/'))
-        .timeout(const Duration(seconds: 20));
+        .timeout(SessionHttp.readTimeout);
 
     if (response.statusCode != 200) {
       throw Exception('Could not load medicine details');

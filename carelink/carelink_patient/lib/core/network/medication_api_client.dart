@@ -43,7 +43,8 @@ class ApiClient {
   // SECTION 1: Request helpers (GET, POST, PATCH, DELETE, multipart upload)
 
   Future<dynamic> get(String path, {Map<String, String>? query}) {
-    return _send(() => _httpClient.get(_url(path, query), headers: _headers()));
+    return _send(() => _httpClient.get(_url(path, query), headers: _headers()),
+        timeout: SessionHttp.readTimeout);
   }
 
   Future<dynamic> postJson(

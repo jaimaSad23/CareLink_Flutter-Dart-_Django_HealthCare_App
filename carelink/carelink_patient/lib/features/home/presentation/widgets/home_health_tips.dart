@@ -17,7 +17,7 @@ class HomeHealthTips extends StatefulWidget {
 }
 
 class _HomeHealthTipsState extends State<HomeHealthTips> {
-  final _controller = PageController(viewportFraction: 0.94);
+  final _controller = PageController();
   int _current = 0;
 
   static const _tips = [
@@ -65,7 +65,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
                 Card(
                   child: ListTile(
                     leading: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(
-                      tip.$3, width: 64, height: 58, fit: BoxFit.cover,
+                      tip.$3, width: 64, height: 58, fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => Icon(tip.$4, color: green),
                     )),
                     title: Text(tip.$1),
@@ -110,16 +110,16 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(148),
+          height: MediaQuery.textScalerOf(context).scale(180),
           child: PageView.builder(
             controller: _controller,
             itemCount: _tips.length,
-            padEnds: false,
+            clipBehavior: Clip.hardEdge,
             onPageChanged: (value) => setState(() => _current = value),
             itemBuilder: (context, index) {
               final tip = _tips[index];
               return Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: EdgeInsets.zero,
                 child: Material(
                   color: mint,
                   borderRadius: BorderRadius.circular(12),
@@ -131,15 +131,16 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
                     child: Row(
                       children: [
                         Expanded(
-                          flex: 3,
-                          child: SizedBox.expand(
+                          flex: 4,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
                             child: tip.$3.isEmpty
                                 ? Center(
                                     child: Icon(tip.$4, color: green, size: 38),
                                   )
                                 : Image.asset(
                                     tip.$3,
-                                    fit: BoxFit.cover,
+                                    fit: BoxFit.contain,
                                     errorBuilder: (_, _, _) => Center(
                                       child: Icon(
                                         tip.$4,
@@ -172,7 +173,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
                                 Flexible(
                                   child: Text(
                                     tip.$2,
-                                    maxLines: 4,
+                                    maxLines: 6,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: muted,

@@ -137,7 +137,7 @@ class HomeAppointmentSection extends StatelessWidget {
                   'assets/images/home_appointment_art.png',
                   width: 108,
                   height: 116,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const Icon(
                     Icons.event_note_rounded, color: Colors.white, size: 40,
                   ),
@@ -258,7 +258,7 @@ class HomeReminderSection extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Image.asset('assets/images/home_reminder_art.png',
-                width: 82, height: 110, fit: BoxFit.cover,
+                width: 82, height: 110, fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),

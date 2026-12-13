@@ -14,10 +14,10 @@ class AssistantRobot extends StatelessWidget {
     width: size,
     height: size,
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(size / 2),
+      borderRadius: BorderRadius.circular(size / 8),
       child: Image.asset(
         'assets/images/ai_robot.png',
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorBuilder: (_, _, _) => const CustomPaint(painter: _RobotPainter()),
       ),
     ),

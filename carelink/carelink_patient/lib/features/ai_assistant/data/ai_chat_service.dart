@@ -53,7 +53,7 @@ abstract final class AIChatService {
   static Future<List<ChatSessionSummary>> fetchSessions() async {
     final response = await SessionHttp.shared
         .get(_uri('sessions/'))
-        .timeout(const Duration(seconds: 20));
+        .timeout(SessionHttp.readTimeout);
     final data = _decode(response);
     return (data['sessions'] as List)
         .map(
@@ -72,7 +72,7 @@ abstract final class AIChatService {
   static Future<List<ChatMessage>> fetchHistory(String sessionId) async {
     final response = await SessionHttp.shared
         .get(_uri('history/', {'session_id': sessionId}))
-        .timeout(const Duration(seconds: 20));
+        .timeout(SessionHttp.readTimeout);
     final data = _decode(response);
     return (data['messages'] as List).map((raw) {
       final m = Map<String, dynamic>.from(raw as Map);

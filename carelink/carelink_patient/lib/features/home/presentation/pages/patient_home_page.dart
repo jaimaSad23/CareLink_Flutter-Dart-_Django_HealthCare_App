@@ -1,7 +1,6 @@
-import '../../../medicines/presentation/widgets/medicine_image.dart';
+import '../../../../core/network/auth_session.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../../../core/widgets/patient_header.dart';
 import '../../../../core/widgets/post_login_background.dart';
@@ -26,36 +25,42 @@ class PatientHomePage extends StatefulWidget {
 
 class _PatientHomePageState extends State<PatientHomePage> {
   late Future<PatientAccount> _accountFuture;
+  static int? _prefetchedEpoch;
 
   @override
   void initState() {
     super.initState();
     _accountFuture = PatientAccountService.fetchAccount();
-    // Warm the shared cache after the first frame so Doctors, Medicines and
-    // Labs open instantly. Failures are ignored; each page retries itself.
+    // Wait for the account request before prefetching public catalogues.
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefetchTabs());
   }
 
-  void _prefetchTabs() {
+  Future<void> _prefetchTabs() async {
+    final epoch = AuthSession.generation;
+    if (_prefetchedEpoch == epoch) return;
+    try {
+      await _accountFuture;
+    } catch (_) {
+      return;
+    }
+    if (!mounted || epoch != AuthSession.generation || _prefetchedEpoch == epoch) return;
+    _prefetchedEpoch = epoch;
     for (final request in <Future<Object?> Function()>[
       DoctorApiService.getDoctors,
       () => MedicineApiService().getCategories(),
       LabApiService.catalogue,
+      () => MedicineApiService().getMedicines(),
     ]) {
-      request().then<void>((_) {}, onError: (Object _) {});
+      if (!mounted || epoch != AuthSession.generation) return;
+      try { await request(); } catch (_) { /* Foreground pages can retry. */ }
     }
-    // Medicine list + photos: photos are saved on the phone so the
-    // medicine tab shows them instantly.
-    MedicineApiService().getMedicines().then<void>(
-      (items) => MedicineImage.warm(items.map((m) => m.imageUrl)),
-      onError: (Object _) {},
-    );
   }
 
   void _reloadAccount() {
     setState(() {
       _accountFuture = PatientAccountService.fetchAccount();
     });
+    _prefetchTabs();
   }
 
   void _openAI() {

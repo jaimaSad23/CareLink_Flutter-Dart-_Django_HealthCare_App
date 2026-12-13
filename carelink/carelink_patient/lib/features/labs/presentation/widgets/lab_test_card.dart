@@ -34,7 +34,7 @@ class LabTestCard extends StatelessWidget {
               decoration: BoxDecoration(color: mint, borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white)),
               child: ClipRRect(borderRadius: BorderRadius.circular(14), child: _art == null
                 ? Icon(labIcon(test.category), color: green, size: 26)
-                : Image.asset('assets/images/lab_art_${_art}.png', fit: BoxFit.cover,
+                : Image.asset('assets/images/lab_art_${_art}.png', fit: BoxFit.contain,
                     errorBuilder: (_, _, _) => Icon(labIcon(test.category), color: green, size: 26))),
             ),
             const SizedBox(width: 10),

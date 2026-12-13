@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -20,10 +21,17 @@ class SessionHttp extends http.BaseClient {
 
   /// How long a GET response is reused without asking the server again.
   static const freshFor = Duration(seconds: 30);
+  // Render may need roughly one minute to wake up. Reads are safe to retry;
+  // mutations are never replayed automatically.
+  static const readTimeout = Duration(seconds: 85);
+  static const _attemptTimeout = Duration(seconds: 24);
+  static const _maxDiskAge = Duration(hours: 24);
+  static int _revision = 0;
 
   /// Data that must always be live (or must never be stored).
   static const _neverCache = [
     '/api/auth/',
+    '/api/health/',
     '/api/patient/notifications/',
     '/api/ai-chat',
     '/api/chat',
@@ -53,6 +61,7 @@ class SessionHttp extends http.BaseClient {
 
   /// Forget every stored response (pull-to-refresh, logout, profile switch).
   static void invalidate() {
+    _revision++;
     _cache.clear();
     _inFlight.clear();
   }
@@ -73,6 +82,8 @@ class SessionHttp extends http.BaseClient {
       invalidate();
       _cacheGeneration = epoch;
     }
+    AuthSession.check(epoch);
+    final revision = _revision;
     request.headers.addAll(AuthSession.headers);
     request.followRedirects = false;
 
@@ -88,25 +99,38 @@ class SessionHttp extends http.BaseClient {
     if (hit != null && DateTime.now().difference(hit.at) < freshFor) {
       return hit.toStreamed(request);
     }
-    final persist = _persistable(request.url);
+    final persist = _persistable(request.url) &&
+        (request.url.path != '/api/labs/catalogue/' || AuthSession.token != null);
     if (persist && hit == null && _diskServed.add(key)) {
       final saved = await _CatalogueDisk.read(key);
-      if (saved != null) {
+      AuthSession.check(epoch);
+      if (saved != null && revision == _revision) {
         // Show the saved copy now; refresh memory and disk in the background.
-        unawaited(_refreshInBackground(request, key, epoch));
+        unawaited(_refreshInBackground(request, key, epoch, revision));
         return saved.toStreamed(request);
       }
     }
-    final shared = _inFlight[key] ??= _fetch(request, epoch).whenComplete(
-      () => _inFlight.remove(key),
-    );
-    final result = await shared;
-    AuthSession.check(epoch);
-    if (result.status == 200 && epoch == AuthSession.generation) {
-      _cache[key] = result;
-      if (persist) unawaited(_CatalogueDisk.write(key, result.body));
+    try {
+      final result = await _sharedFetch(request, key, epoch);
+      AuthSession.check(epoch);
+      if (result.status == 200 && revision == _revision) {
+        _cache[key] = result;
+        if (persist && _isJson(result)) {
+          unawaited(_CatalogueDisk.write(key, result.body));
+        }
+      }
+      return result.toStreamed(request);
+    } catch (_) {
+      AuthSession.check(epoch);
+      // No stale private records or schedules. Public catalogues can still be
+      // browsed offline; checkout always checks the live server.
+      if (persist && revision == _revision) {
+        final saved = await _CatalogueDisk.read(key);
+        AuthSession.check(epoch);
+        if (saved != null && revision == _revision) return saved.toStreamed(request);
+      }
+      rethrow;
     }
-    return result.toStreamed(request);
   }
 
   static bool _persistable(Uri url) =>
@@ -116,14 +140,15 @@ class SessionHttp extends http.BaseClient {
     http.BaseRequest original,
     String key,
     int epoch,
+    int revision,
   ) async {
     try {
       final copy = http.Request('GET', original.url)
         ..headers.addAll(original.headers)
         ..followRedirects = false;
-      final result = await (_inFlight[key] ??= _fetch(copy, epoch)
-          .whenComplete(() => _inFlight.remove(key)));
-      if (result.status == 200 && epoch == AuthSession.generation) {
+      final result = await _sharedFetch(copy, key, epoch);
+      if (result.status == 200 && _isJson(result) &&
+          epoch == AuthSession.generation && revision == _revision) {
         _cache[key] = result;
         await _CatalogueDisk.write(key, result.body);
       }
@@ -132,7 +157,27 @@ class SessionHttp extends http.BaseClient {
     }
   }
 
-  Future<_Cached> _fetch(http.BaseRequest request, int epoch) async {
+  Future<_Cached> _sharedFetch(http.BaseRequest request, String key, int epoch) {
+    final existing = _inFlight[key];
+    if (existing != null) return existing;
+    late final Future<_Cached> pending;
+    pending = _fetch(request, epoch).whenComplete(() {
+      if (identical(_inFlight[key], pending)) _inFlight.remove(key);
+    });
+    _inFlight[key] = pending;
+    return pending;
+  }
+
+  static bool _isJson(_Cached response) {
+    try {
+      final value = jsonDecode(utf8.decode(response.body));
+      return value is Map || value is List;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<_Cached> _once(http.BaseRequest request, int epoch) async {
     final streamed = await _inner.send(request);
     final response = await http.Response.fromStream(streamed);
     AuthSession.check(epoch);
@@ -144,6 +189,50 @@ class SessionHttp extends http.BaseClient {
       reason: response.reasonPhrase,
       at: DateTime.now(),
     );
+  }
+
+  Future<_Cached> _fetch(http.BaseRequest request, int epoch) async {
+    if (request.method != 'GET') {
+      // Do not automatically replay a booking, upload or payment.
+      return _once(request, epoch).timeout(const Duration(seconds: 125));
+    }
+    final elapsed = Stopwatch()..start();
+    const budget = Duration(seconds: 80);
+    var pause = 2;
+    Object? lastError;
+    while (elapsed.elapsed < budget) {
+      AuthSession.check(epoch);
+      final remaining = budget - elapsed.elapsed;
+      final limit = remaining < _attemptTimeout ? remaining : _attemptTimeout;
+      final abort = Completer<void>();
+      final copy = http.AbortableRequest('GET', request.url, abortTrigger: abort.future)
+        ..headers.addAll(request.headers)
+        ..followRedirects = false;
+      try {
+        final result = await _once(copy, epoch).timeout(limit);
+        AuthSession.check(epoch);
+        final retryable = const {408, 429, 500, 502, 503, 504}.contains(result.status) ||
+            (result.status == 200 &&
+             (result.headers['content-type'] ?? '').contains('text/html'));
+        if (!retryable) return result;
+        lastError = SocketException('CareLink server is temporarily unavailable (HTTP ${result.status}).');
+      } on TimeoutException catch (error) {
+        lastError = error;
+      } on SocketException catch (error) {
+        lastError = error;
+      } on http.ClientException catch (error) {
+        lastError = error;
+      } finally {
+        if (!abort.isCompleted) abort.complete();
+      }
+      final left = budget - elapsed.elapsed;
+      if (left <= Duration.zero) break;
+      final delay = Duration(seconds: pause);
+      await Future<void>.delayed(left < delay ? left : delay);
+      pause = pause < 8 ? pause * 2 : 12;
+    }
+    AuthSession.check(epoch);
+    throw lastError ?? TimeoutException('CareLink server did not respond.');
   }
 
   @override
@@ -195,8 +284,12 @@ abstract final class _CatalogueDisk {
     try {
       final file = await _file(key);
       if (!await file.exists()) return null;
+      final modified = await file.lastModified();
+      if (DateTime.now().difference(modified) > SessionHttp._maxDiskAge) return null;
       final body = await file.readAsBytes();
       if (body.isEmpty) return null;
+      final decoded = jsonDecode(utf8.decode(body));
+      if (decoded is! Map && decoded is! List) return null;
       return _Cached(
         status: 200,
         body: body,
@@ -213,7 +306,7 @@ abstract final class _CatalogueDisk {
   static Future<void> write(String key, List<int> body) async {
     try {
       final file = await _file(key);
-      final tmp = File('${file.path}.part');
+      final tmp = File('${file.path}.${DateTime.now().microsecondsSinceEpoch}.part');
       await tmp.writeAsBytes(body, flush: true);
       await tmp.rename(file.path);
     } catch (_) {

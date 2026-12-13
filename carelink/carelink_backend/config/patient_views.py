@@ -33,7 +33,7 @@ class PatientAccountView(APIView):
         })
 
     def get(self, request):
-        profile = PatientHealthProfile.objects.filter(patient=request.user).first()
+        profile = PatientHealthProfile.objects.defer('profile_photo').filter(patient=request.user).first()
         return self._response(request.user, profile or PatientHealthProfile(patient=request.user))
 
     @transaction.atomic

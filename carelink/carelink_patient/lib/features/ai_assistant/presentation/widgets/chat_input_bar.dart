@@ -331,7 +331,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
                       _selectedImage!,
                       width: 44,
                       height: 44,
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(width: 10),

@@ -24,7 +24,7 @@ class DoctorSlotService {
     try {
       response = await SessionHttp.shared
           .get(uri)
-          .timeout(const Duration(seconds: 20));
+          .timeout(SessionHttp.readTimeout);
     } catch (error) {
       throw Exception('Cannot connect to the doctor schedule: $error');
     }

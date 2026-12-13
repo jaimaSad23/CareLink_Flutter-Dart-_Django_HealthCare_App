@@ -1,3 +1,4 @@
+import '../../../../core/utils/local_greeting.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -412,12 +413,7 @@ class _OverviewBody extends StatelessWidget {
   ];
 
   Widget _hero(BuildContext context) {
-    final hour = DateTime.now().hour;
-    final greeting = hour < 12
-        ? 'Good morning'
-        : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
+    final greeting = localGreeting();
     final updated = DateTime.tryParse(data['generated_at']?.toString() ?? '')
         ?.toLocal();
     return Container(

@@ -24,7 +24,7 @@ class DoctorDirectoryHero extends StatelessWidget {
         Flexible(child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: Image.asset('assets/images/hero_stethoscope.jpg',
-            width: 142, height: 102, fit: BoxFit.cover,
+            width: 142, height: 102, fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const Icon(Icons.medical_services_outlined,
               size: 54, color: green)),
         )),

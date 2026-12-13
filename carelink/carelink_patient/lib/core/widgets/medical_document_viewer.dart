@@ -66,7 +66,7 @@ class _MedicalDocumentViewerState extends State<_MedicalDocumentViewer> {
     final response = await SessionHttp.shared.get(
       Uri.parse('${ApiConfig.baseUrl}$medicalDocumentPath${widget.id}/'),
       headers: const {'Accept': 'application/json'},
-    ).timeout(const Duration(seconds: 45));
+    ).timeout(SessionHttp.readTimeout);
     AuthSession.check(_epoch);
     if (!mounted) throw StateError('Viewer closed.');
     if (response.statusCode != 200 ||

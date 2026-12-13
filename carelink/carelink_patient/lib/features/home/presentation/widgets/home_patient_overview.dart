@@ -26,7 +26,12 @@ class HomePatientOverview extends StatelessWidget {
             children: [
               HomeGreeting(displayName: 'Welcome'),
               SizedBox(height: 12),
-              HomeCard(child: LinearProgressIndicator(color: green)),
+              HomeCard(child: Column(children: [
+                LinearProgressIndicator(color: green),
+                SizedBox(height: 10),
+                Text('Connecting to CareLink… The server may be waking up.',
+                  textAlign: TextAlign.center, style: TextStyle(color: muted)),
+              ])),
             ],
           );
         }
@@ -40,7 +45,7 @@ class HomePatientOverview extends StatelessWidget {
                 child: Column(
                   children: [
                     const Text(
-                      'Could not load patient information.',
+                      'CareLink could not connect. Check your internet or try again.',
                       style: TextStyle(color: navy),
                     ),
                     TextButton(onPressed: onRetry, child: const Text('Retry')),

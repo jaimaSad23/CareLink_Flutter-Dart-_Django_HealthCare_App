@@ -1,23 +1,44 @@
+import 'dart:async';
+import '../../../../core/utils/local_greeting.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-class HomeGreeting extends StatelessWidget {
+class HomeGreeting extends StatefulWidget {
   const HomeGreeting({super.key, required this.displayName});
 
   final String displayName;
 
   @override
+  State<HomeGreeting> createState() => _HomeGreetingState();
+}
+
+class _HomeGreetingState extends State<HomeGreeting> with WidgetsBindingObserver {
+  Timer? _timer;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+  @override
   Widget build(BuildContext context) {
-    final hour = DateTime.now().hour;
-    final greeting = hour < 12
-        ? 'Good morning'
-        : hour < 17
-        ? 'Good afternoon'
-        : 'Good evening';
-    final icon = hour < 12
+    final greeting = localGreeting();
+    final icon = greeting == 'Good morning'
         ? Icons.wb_sunny_rounded
-        : hour < 17
+        : greeting == 'Good afternoon'
         ? Icons.wb_cloudy_rounded
         : Icons.nightlight_round;
     return LayoutBuilder(
@@ -42,7 +63,7 @@ class HomeGreeting extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              displayName,
+              widget.displayName,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -70,7 +91,7 @@ class HomeGreeting extends StatelessWidget {
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 message, const SizedBox(height: 12),
                 ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset(
-                  'assets/images/home_health_hero.jpg', height: 120, fit: BoxFit.cover)),
+                  'assets/images/home_health_hero.jpg', height: 120, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.favorite_outline, color: Colors.white))),
               ])
             : Stack(children: [
                 Positioned.fill(child: Align(alignment: Alignment.centerRight,
@@ -81,7 +102,7 @@ class HomeGreeting extends StatelessWidget {
                         stops: [0, .42, 1],
                       ).createShader(rect),
                       blendMode: BlendMode.dstIn,
-                      child: Image.asset('assets/images/home_health_hero.jpg', fit: BoxFit.cover),
+                      child: Image.asset('assets/images/home_health_hero.jpg', fit: BoxFit.contain, alignment: Alignment.centerRight, errorBuilder: (_, _, _) => const Icon(Icons.favorite_outline, color: Colors.white)),
                     ),
                   ),
                 )),

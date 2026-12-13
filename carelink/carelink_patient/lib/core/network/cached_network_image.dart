@@ -17,7 +17,7 @@ class DiskImageCache {
   static final Map<String, Future<Uint8List?>> _inFlight = {};
   static final HttpClient _client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
-    ..maxConnectionsPerHost = 6;
+    ..maxConnectionsPerHost = 3;
 
   static Future<Directory> _folder() async {
     final existing = _dir;
@@ -42,16 +42,31 @@ class DiskImageCache {
     return _inFlight.putIfAbsent(url, () async {
       try {
         final file = File('${(await _folder()).path}/${_name(url)}');
-        if (await file.exists()) return await file.readAsBytes();
-        final request = await _client.getUrl(Uri.parse(url));
-        final response = await request.close().timeout(
-          const Duration(seconds: 20),
-        );
-        if (response.statusCode != HttpStatus.ok) {
-          await response.drain<void>();
-          return null;
+        if (await file.exists()) {
+          if (DateTime.now().difference(await file.lastModified()) < const Duration(days: 7)) {
+            final cached = await file.readAsBytes();
+            if (cached.isNotEmpty) return cached;
+          }
+          await file.delete();
         }
-        final data = await consolidateHttpClientResponseBytes(response);
+        HttpClientRequest? request;
+        var timedOut = false;
+        final data = await (() async {
+          request = await _client.getUrl(Uri.parse(url));
+          if (timedOut) { request!.abort(); return null; }
+          final response = await request!.close();
+          if (response.statusCode != HttpStatus.ok ||
+              response.headers.contentType?.primaryType != 'image') {
+            request!.abort();
+            return null;
+          }
+          return consolidateHttpClientResponseBytes(response);
+        })().timeout(const Duration(seconds: 25), onTimeout: () {
+          timedOut = true;
+          request?.abort();
+          return null;
+        });
+        if (data == null || data.isEmpty) return null;
         final tmp = File('${file.path}.part');
         await tmp.writeAsBytes(data, flush: true);
         await tmp.rename(file.path);
@@ -63,6 +78,13 @@ class DiskImageCache {
         unawaited(Future<void>.delayed(Duration.zero, () => _inFlight.remove(url)));
       }
     });
+  }
+
+  static Future<void> evict(String url) async {
+    try {
+      final file = File('${(await _folder()).path}/${_name(url)}');
+      if (await file.exists()) await file.delete();
+    } catch (_) { /* Cache eviction is best effort. */ }
   }
 
   /// Downloads photos in the background so they are ready before the
@@ -101,7 +123,13 @@ class CachedNetworkImage extends ImageProvider<CachedNetworkImage> {
       PaintingBinding.instance.imageCache.evict(this);
       throw StateError('Image unavailable: $url');
     }
-    return decode(await ui.ImmutableBuffer.fromUint8List(data));
+    try {
+      return await decode(await ui.ImmutableBuffer.fromUint8List(data));
+    } catch (_) {
+      await DiskImageCache.evict(url);
+      PaintingBinding.instance.imageCache.evict(this);
+      rethrow;
+    }
   }
 
   @override

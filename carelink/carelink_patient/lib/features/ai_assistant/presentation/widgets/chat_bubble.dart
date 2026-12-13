@@ -289,7 +289,7 @@ class _AttachmentPreview extends StatelessWidget {
         constraints: const BoxConstraints(maxHeight: 190, maxWidth: 240),
         color: Colors.white.withValues(alpha: .25),
         child: exists
-            ? Image.file(file, fit: BoxFit.cover)
+            ? Image.file(file, fit: BoxFit.contain)
             : const Padding(
                 padding: EdgeInsets.all(12),
                 child: Row(
