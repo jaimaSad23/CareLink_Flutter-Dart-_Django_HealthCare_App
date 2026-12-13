@@ -7,6 +7,7 @@ We have 3 views (= 3 APIs):
     3. MedicineDetailView  -> ONE medicine with full details
 """
 
+from config.fast_cache import CachedCatalogueMixin
 from django.db.models import Q
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
@@ -20,7 +21,7 @@ from .serializers import (
 
 
 # 1) GET /api/categories/
-class CategoryListView(generics.ListAPIView):
+class CategoryListView(CachedCatalogueMixin, generics.ListAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     queryset = Category.objects.all()
@@ -32,7 +33,7 @@ class CategoryListView(generics.ListAPIView):
 #    GET /api/medicines/?category=2         -> only medicines of category number 2
 #    GET /api/medicines/?search=para&category=2  -> both together
 #    GET /api/medicines/?in_stock=true&min_price=10&max_price=200&sort=price_asc  -> filters
-class MedicineListView(generics.ListAPIView):
+class MedicineListView(CachedCatalogueMixin, generics.ListAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = MedicineListSerializer
@@ -82,7 +83,7 @@ class MedicineListView(generics.ListAPIView):
 
 
 # 3) GET /api/medicines/5/
-class MedicineDetailView(generics.RetrieveAPIView):
+class MedicineDetailView(CachedCatalogueMixin, generics.RetrieveAPIView):
     authentication_classes = []
     permission_classes = [AllowAny]
     queryset = Medicine.objects.select_related("category")

@@ -9,3 +9,6 @@ __pycache__/
 *.pyc
 *.sqlite3
 staticfiles/
+
+# Resized medicine photos are regenerated on demand
+media/medicine/.thumbs/

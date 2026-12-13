@@ -1,3 +1,4 @@
+import '../../../medicines/presentation/widgets/medicine_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
@@ -39,11 +40,16 @@ class _PatientHomePageState extends State<PatientHomePage> {
     for (final request in <Future<Object?> Function()>[
       DoctorApiService.getDoctors,
       () => MedicineApiService().getCategories(),
-      () => MedicineApiService().getMedicines(),
       LabApiService.catalogue,
     ]) {
       request().then<void>((_) {}, onError: (Object _) {});
     }
+    // Medicine list + photos: photos are saved on the phone so the
+    // medicine tab shows them instantly.
+    MedicineApiService().getMedicines().then<void>(
+      (items) => MedicineImage.warm(items.map((m) => m.imageUrl)),
+      onError: (Object _) {},
+    );
   }
 
   void _reloadAccount() {

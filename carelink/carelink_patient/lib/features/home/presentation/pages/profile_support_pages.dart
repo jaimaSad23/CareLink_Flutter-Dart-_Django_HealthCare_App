@@ -322,9 +322,12 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
                     children: [
                     ListTile(
                     contentPadding: const EdgeInsets.all(12),
-                    leading: const CircleAvatar(
-                      backgroundColor: mint,
-                      child: Icon(Icons.person_outline, color: green),
+                    leading: CircleAvatar(
+                      backgroundColor: member['active'] == true ? green : mint,
+                      child: Icon(
+                        member['active'] == true ? Icons.how_to_reg_rounded : Icons.person_outline,
+                        color: member['active'] == true ? Colors.white : green,
+                      ),
                     ),
                     title: Text(
                       _display(member['full_name']),
@@ -347,7 +350,7 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
                         if (choice == 'remove') { _remove(member); }
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'switch', child: Text('Switch to profile')),
+                        if (member['active'] != true) const PopupMenuItem(value: 'switch', child: Text('Switch to profile')),
                         const PopupMenuItem(value: 'edit', child: Text('Edit profile')),
                         if (member['linked'] != true) const PopupMenuItem(value: 'remove', child: Text('Remove profile')),
                       ],
@@ -358,11 +361,17 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: FilledButton.icon(
-                              onPressed: _switching ? null : () => _switch(member),
-                              icon: const Icon(Icons.switch_account_outlined),
-                              label: const Text('Switch to profile'),
-                            ),
+                            child: member['active'] == true
+                                ? OutlinedButton.icon(
+                                    onPressed: null,
+                                    icon: const Icon(Icons.check_circle_rounded),
+                                    label: const Text('Active profile'),
+                                  )
+                                : FilledButton.icon(
+                                    onPressed: _switching ? null : () => _switch(member),
+                                    icon: const Icon(Icons.switch_account_outlined),
+                                    label: const Text('Switch to profile'),
+                                  ),
                           ),
                           if ('${member['phone_number'] ?? ''}'.isNotEmpty) ...[
                             const SizedBox(width: 8),

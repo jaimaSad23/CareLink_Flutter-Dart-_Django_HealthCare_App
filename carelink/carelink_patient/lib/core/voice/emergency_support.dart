@@ -93,9 +93,13 @@ abstract final class EmergencySupport {
   /// a direct-call request for 999 is either turned into the dialer or
   /// silently dropped on some phones. So CareLink opens the phone's dialer
   /// with 999 already entered: one tap on the green button connects.
+  /// Asks Android to place the call directly first (same path as family
+  /// calls). Android only lets the built-in phone app place emergency calls,
+  /// so on most phones the system answers by showing its dialer with 999
+  /// filled in; if the request fails outright we open the dialer ourselves.
   static Future<bool> callNow() async {
-    if (await openDialer()) return true;
-    return PhoneCaller.call(emergencyNumber);
+    if (await PhoneCaller.call(emergencyNumber)) return true;
+    return openDialer();
   }
 
   /// Opens the system dialer with the number filled in.

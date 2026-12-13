@@ -1,3 +1,4 @@
+import '../../../../core/network/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/medication_api_client.dart';
@@ -81,8 +82,8 @@ class _HomeUpcomingAppointmentState extends State<HomeUpcomingAppointment> {
                       color: mint,
                       child: photo == null || photo.isEmpty
                           ? const Icon(Icons.person_rounded, color: green, size: 34)
-                          : Image.network(
-                              photo,
+                          : Image(
+                image: CachedNetworkImage(photo),
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.person_rounded,

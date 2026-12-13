@@ -15,6 +15,7 @@ from payments.models import Payment
 from payments.services import parse_selection, create_payment
 from .models import DiagnosticCenter, LabTest, LabOffering, LabSlot, LabWeeklySlot, LabBooking, LabReport
 from .serializers import ACTIVE, center_data, test_data, offering_data, slot_data, booking_data
+from config.fast_cache import cached_catalogue
 from .scheduling import next_occurrence, weekly_for_occurrence, effective_capacity
 
 
@@ -38,14 +39,18 @@ def bookings(patient):
 
 class CatalogueView(PatientView):
     def get(self, request):
+        return Response(cached_catalogue(request, self.build))
+
+    def build(self):
         tests = LabTest.objects.filter(active=True).annotate(min_fee=Min('offerings__fee',filter=Q(offerings__active=True,offerings__center__active=True))).filter(min_fee__isnull=False).order_by('id')
-        return Response({'tests':[test_data(t) for t in tests],
-                         'centers':[center_data(c) for c in DiagnosticCenter.objects.filter(active=True).order_by('name')]})
+        return {'tests':[test_data(t) for t in tests],
+                'centers':[center_data(c) for c in DiagnosticCenter.objects.filter(active=True).order_by('name')]}
 
 
 class OfferingsView(PatientView):
     def get(self, request, test_id):
-        return Response([offering_data(o) for o in offerings().filter(test_id=test_id).order_by('fee','center__name')])
+        return Response(cached_catalogue(request, lambda: [offering_data(o) for o in offerings().filter(
+            test_id=test_id).order_by('fee', 'center__name')]))
 
 
 class SlotsView(PatientView):

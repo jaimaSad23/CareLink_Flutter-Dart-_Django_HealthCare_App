@@ -67,7 +67,8 @@ class PatientNotificationsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        events = patient_events(request.user)
+        from config.fast_cache import cached_events
+        events = [dict(event) for event in cached_events(request.user.pk, lambda: patient_events(request.user))]
         read_keys = set(PatientNotificationRead.objects.filter(
             patient=request.user, event_key__in=[event['id'] for event in events]
         ).values_list('event_key', flat=True))

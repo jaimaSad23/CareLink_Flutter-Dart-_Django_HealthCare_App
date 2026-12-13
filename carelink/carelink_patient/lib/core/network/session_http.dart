@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -32,6 +33,17 @@ class SessionHttp extends http.BaseClient {
     '/api/patient/emergency-contacts/',
     '/api/admin/',
   ];
+
+  /// Public catalogues saved on the phone. On a cold start the saved copy is
+  /// shown at once (one time per app run) while the server is asked for the
+  /// latest version in the background. Never user-specific data.
+  static const _persistPaths = {
+    '/api/doctors/',
+    '/api/categories/',
+    '/api/medicines/',
+    '/api/labs/catalogue/',
+  };
+  static final Set<String> _diskServed = {};
 
   static final Map<String, _Cached> _cache = {};
   static final Map<String, Future<_Cached>> _inFlight = {};
@@ -74,6 +86,15 @@ class SessionHttp extends http.BaseClient {
     if (hit != null && DateTime.now().difference(hit.at) < freshFor) {
       return hit.toStreamed(request);
     }
+    final persist = _persistable(request.url);
+    if (persist && hit == null && _diskServed.add(key)) {
+      final saved = await _CatalogueDisk.read(key);
+      if (saved != null) {
+        // Show the saved copy now; refresh memory and disk in the background.
+        unawaited(_refreshInBackground(request, key, epoch));
+        return saved.toStreamed(request);
+      }
+    }
     final shared = _inFlight[key] ??= _fetch(request, epoch).whenComplete(
       () => _inFlight.remove(key),
     );
@@ -81,8 +102,32 @@ class SessionHttp extends http.BaseClient {
     AuthSession.check(epoch);
     if (result.status == 200 && epoch == AuthSession.generation) {
       _cache[key] = result;
+      if (persist) unawaited(_CatalogueDisk.write(key, result.body));
     }
     return result.toStreamed(request);
+  }
+
+  static bool _persistable(Uri url) =>
+      url.query.isEmpty && _persistPaths.contains(url.path);
+
+  Future<void> _refreshInBackground(
+    http.BaseRequest original,
+    String key,
+    int epoch,
+  ) async {
+    try {
+      final copy = http.Request('GET', original.url)
+        ..headers.addAll(original.headers)
+        ..followRedirects = false;
+      final result = await (_inFlight[key] ??= _fetch(copy, epoch)
+          .whenComplete(() => _inFlight.remove(key)));
+      if (result.status == 200 && epoch == AuthSession.generation) {
+        _cache[key] = result;
+        await _CatalogueDisk.write(key, result.body);
+      }
+    } catch (_) {
+      // Offline: the saved copy stays in use.
+    }
   }
 
   Future<_Cached> _fetch(http.BaseRequest request, int epoch) async {
@@ -127,4 +172,50 @@ class _Cached {
         request: request,
         reasonPhrase: reason,
       );
+}
+
+/// Files for [SessionHttp]'s saved catalogues (app cache folder).
+abstract final class _CatalogueDisk {
+  static Directory? _dir;
+
+  static Future<File> _file(String key) async {
+    final dir = _dir ??= Directory('${Directory.systemTemp.path}/carelink_api');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    var hash = 0xcbf29ce484222325;
+    for (final unit in key.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
+    }
+    return File('${dir.path}/${hash.toUnsigned(64).toRadixString(16)}.json');
+  }
+
+  static Future<_Cached?> read(String key) async {
+    try {
+      final file = await _file(key);
+      if (!await file.exists()) return null;
+      final body = await file.readAsBytes();
+      if (body.isEmpty) return null;
+      return _Cached(
+        status: 200,
+        body: body,
+        headers: const {'content-type': 'application/json'},
+        reason: 'OK',
+        // Old on purpose: the next request asks the server again.
+        at: DateTime.fromMillisecondsSinceEpoch(0),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> write(String key, List<int> body) async {
+    try {
+      final file = await _file(key);
+      final tmp = File('${file.path}.part');
+      await tmp.writeAsBytes(body, flush: true);
+      await tmp.rename(file.path);
+    } catch (_) {
+      // Saving is best effort.
+    }
+  }
 }

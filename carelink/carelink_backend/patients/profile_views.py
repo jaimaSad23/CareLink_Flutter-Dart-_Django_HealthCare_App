@@ -172,27 +172,34 @@ class FamilyReturnView(PatientProfileView):
 
 
 class FamilyView(PatientProfileView):
+    """Family Care Hub list. Works from the main profile and from any family
+    profile (profile mode): it always lists the account holder's family."""
+
     def get(self, request):
-        require_owner(request)
-        return Response({'results': FamilySerializer(FamilyMember.objects.filter(owner=request.user), many=True).data})
+        owner = owner_session(request).user
+        members = list(FamilyMember.objects.filter(owner=owner))
+        rows = FamilySerializer(members, many=True).data
+        for row, member in zip(rows, members):
+            row['active'] = member.patient_id is not None and member.patient_id == request.user.pk
+        return Response({'results': rows, 'viewing_as_family': bool(request.auth.parent_session_id)})
 
     @transaction.atomic
     def post(self, request):
-        require_owner(request)
-        get_user_model().objects.select_for_update().get(pk=request.user.pk)
-        if FamilyMember.objects.filter(owner=request.user).count() >= 20:
+        owner = owner_session(request).user
+        get_user_model().objects.select_for_update().get(pk=owner.pk)
+        if FamilyMember.objects.filter(owner=owner).count() >= 20:
             raise ValidationError({'detail': 'You can store up to 20 family profiles.'})
         serializer = FamilySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(owner=request.user)
+        serializer.save(owner=owner)
         return Response(serializer.data, status=201)
 
 
 class FamilyDetailView(PatientProfileView):
     @transaction.atomic
     def patch(self, request, member_id):
-        require_owner(request)
-        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=request.user)
+        owner = owner_session(request).user
+        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=owner)
         serializer = FamilySerializer(member, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -202,8 +209,8 @@ class FamilyDetailView(PatientProfileView):
 
     @transaction.atomic
     def delete(self, request, member_id):
-        require_owner(request)
-        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=request.user)
+        owner = owner_session(request).user
+        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=owner)
         if member.patient_id:
             raise ValidationError({"detail": "This profile has a patient identity. Contact support to remove it without losing medical records."})
         member.delete()

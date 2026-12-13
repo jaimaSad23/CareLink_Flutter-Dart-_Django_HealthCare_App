@@ -66,6 +66,14 @@ class AccountAuthentication(BaseAuthentication):
             token = parts[1].decode('ascii')
         except UnicodeError:
             raise AuthenticationFailed('Invalid session credentials.') from None
+        token_digest = digest(token)
+        from config.fast_cache import cached_session, remember_session
+        session = cached_session(token_digest)
+        if session is not None:
+            # Validated within the last few seconds; logout, password change
+            # and profile switches remove it from the cache immediately.
+            if session.expires_at > timezone.now() and session.user.is_active:
+                return session.user, session
         # One database round-trip per request: the family checks run as subqueries.
         session = (AccountSession.objects.select_related('user', 'parent_session__user')
                    .annotate(_managed=Exists(FamilyMember.objects.filter(patient=OuterRef('user'))),
@@ -73,10 +81,11 @@ class AccountAuthentication(BaseAuthentication):
                                                                         patient=OuterRef('user'))),
                              _parent_managed=Exists(FamilyMember.objects.filter(
                                  patient=OuterRef('parent_session__user'))))
-                   .filter(token_digest=digest(token), expires_at__gt=timezone.now(), user__is_active=True).first())
+                   .filter(token_digest=token_digest, expires_at__gt=timezone.now(), user__is_active=True).first())
         if session is None or not valid_session(session, managed=session._managed, linked=session._linked,
                                                 parent_managed=session._parent_managed):
             raise AuthenticationFailed('Your session has expired. Log in again.')
+        remember_session(session)
         return session.user, session
 
 

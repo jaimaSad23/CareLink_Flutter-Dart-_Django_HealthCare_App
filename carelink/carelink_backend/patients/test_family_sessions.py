@@ -34,7 +34,12 @@ class FamilySessionsTests(TestCase):
         self.assertFalse(self.member.patient.has_usable_password())
         self.assertEqual(child.get('/api/patient/me/').data['id'], self.member.patient_id)
         self.assertEqual(self.client.get('/api/patient/me/').data['id'], self.owner.pk)
-        self.assertEqual(child.get('/api/patient/profile/family/').status_code, 403)
+        # The Family Care Hub loads in profile mode too, listing the owner's family.
+        listing = child.get('/api/patient/profile/family/')
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual([r['id'] for r in listing.data['results']], [self.member.pk])
+        self.assertTrue(listing.data['results'][0]['active'])
+        self.assertFalse(self.client.get('/api/patient/profile/family/').data['results'][0]['active'])
         self.assertEqual(child.post('/api/patient/profile/password/', {}, format='json').status_code, 403)
         # Profile mode: a family profile may switch straight to another family profile.
         self.assertEqual(child.post(self.path, {}, format='json').status_code, 200)

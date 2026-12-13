@@ -1,3 +1,4 @@
+import '../../../../core/network/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/doctor.dart';
@@ -17,8 +18,8 @@ class DoctorAvatar extends StatelessWidget {
         height: size,
         color: const Color(0xFFE8F6F1),
         child: photo != null && photo.isNotEmpty
-            ? Image.network(
-                photo,
+            ? Image(
+                image: CachedNetworkImage(photo),
                 fit: BoxFit.cover,
                 errorBuilder: (_, error, _) {
                   assert(() {

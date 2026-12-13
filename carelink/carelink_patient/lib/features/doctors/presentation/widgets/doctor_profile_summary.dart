@@ -1,3 +1,4 @@
+import '../../../../core/network/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/doctor.dart';
@@ -31,8 +32,8 @@ class DoctorProfileSummary extends StatelessWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: doctor.photoUrl?.trim().isNotEmpty == true
-                  ? Image.network(
-                      doctor.photoUrl!,
+                  ? Image(
+                image: CachedNetworkImage(doctor.photoUrl!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, error, _) => const Icon(
                         Icons.person_rounded,

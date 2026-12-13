@@ -1,3 +1,5 @@
+import '../../../../core/network/cached_network_image.dart';
+import '../../../medicines/presentation/widgets/medicine_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_config.dart';
@@ -17,6 +19,7 @@ import '../../../doctors/domain/doctor.dart';
 import '../../../doctors/data/doctor_slot_service.dart';
 import '../../../doctors/domain/doctor_slot.dart';
 import 'prescription_card.dart';
+import 'chat_receipt_card.dart';
 import '../../../labs/data/lab_api_service.dart';
 import '../../../medicines/data/medicine_api_service.dart';
 import '../../../../core/network/medication_api_client.dart';
@@ -38,7 +41,8 @@ class ChatActionPanel extends StatefulWidget {
   });
   final ChatMessage message;
   final bool enabled;
-  final ValueChanged<String> onSay, onResult;
+  final ValueChanged<String> onSay;
+  final ChatResultCallback onResult;
   final void Function(String command, String label) onSelection;
   final ValueChanged<bool> onBusy;
   @override
@@ -132,7 +136,8 @@ class _ChatActionPanelState extends State<ChatActionPanel>
     );
     if (!mounted || receipt == null) return;
     widget.onResult(
-      '✓ Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDay: ${receipt.dayOfWeek}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}',
+      'Appointment submitted with ${receipt.doctorName}, ${receipt.dayOfWeek} at ${receipt.time}.',
+      ChatReceipt.appointment(receipt),
     );
   }
 
@@ -219,46 +224,84 @@ class _ChatActionPanelState extends State<ChatActionPanel>
           failed.add(med.name);
         }
       }
-      final lines = <String>[
-        if (added.isNotEmpty)
-          'Added to medicine cart:\n• ${added.join('\n• ')}',
-        if (unavailable.isNotEmpty)
-          'Out of stock / unavailable:\n• ${unavailable.join('\n• ')}',
-        if (unmatched.isNotEmpty)
-          'No exact catalogue match; not added:\n• ${unmatched.join('\n• ')}',
-        if (failed.isNotEmpty)
-          'Could not confirm these additions (stock, cart limit or connection may have changed). Review the cart before retrying:\n• ${failed.join('\n• ')}',
-        'Review the cart and pharmacist instructions before checkout. Prescription-only medicines still require approval.',
-      ];
-      widget.onResult(lines.join('\n\n'));
+      widget.onResult(
+        added.isEmpty
+            ? 'No medicines were added to your cart.'
+            : 'Added ${added.length} medicine${added.length == 1 ? '' : 's'} to your cart.',
+        ChatReceipt.medicineCart(
+          added: added,
+          unavailable: unavailable,
+          unmatched: unmatched,
+          failed: failed,
+        ),
+      );
     } finally {
       _busy(false);
       if (mounted) setState(() => _medSelected.clear());
     }
   }
 
-  Widget _section(String title, List<Widget> children) => Container(
-    margin: const EdgeInsets.fromLTRB(12, 2, 2, 12),
-    padding: const EdgeInsets.all(12),
+  Widget _section(String title, List<Widget> children, {bool pick = false}) => Container(
+    margin: const EdgeInsets.fromLTRB(44, 2, 4, 12),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .9),
+      color: Colors.white,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Colors.white),
-      boxShadow: elevatedShadow(.6),
+      border: Border.all(color: const Color(0xFFE2EEE9)),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF0A5C49).withValues(alpha: .07),
+          blurRadius: 16,
+          offset: const Offset(0, 5),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: navy,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF4FAF7),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            border: Border(bottom: BorderSide(color: Color(0xFFE2EEE9))),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: green,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: navy,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .1,
+                  ),
+                ),
+              ),
+              if (pick && active)
+                const Text(
+                  'Tap or say a number',
+                  style: TextStyle(color: muted, fontSize: 11),
+                ),
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        ...children,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
       ],
     ),
   );
@@ -475,7 +518,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         );
       },
     ),
-  ]);
+  ], pick: true);
   Widget _scheduleSection() => _section('Available consultation schedules', [
     FutureBuilder<List<DoctorSlot>>(
       future: _slotFuture,
@@ -557,7 +600,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         ]);
       }
       return Container(
-        margin: const EdgeInsets.fromLTRB(12, 2, 2, 12),
+        margin: const EdgeInsets.fromLTRB(44, 2, 4, 12),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .94),
           borderRadius: BorderRadius.circular(22),
@@ -698,7 +741,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         );
       },
     ),
-  ]);
+  ], pick: true);
 
   Widget _specialtySection() => _section('Choose a specialty', [
     Wrap(
@@ -713,6 +756,17 @@ class _ChatActionPanelState extends State<ChatActionPanel>
               color: green,
             ),
             label: Text(name),
+            labelStyle: const TextStyle(
+              color: navy,
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+            ),
+            backgroundColor: const Color(0xFFF4FAF7),
+            side: const BorderSide(color: Color(0xFFD3EDE2)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             onPressed: active ? () => widget.onSay('show $name doctors') : null,
           ),
       ],
@@ -968,7 +1022,7 @@ class _LabScheduleCard extends StatefulWidget {
   final String name;
   final bool enabled;
   final ValueChanged<bool> onBusy;
-  final ValueChanged<String> onResult;
+  final ChatResultCallback onResult;
   @override
   State<_LabScheduleCard> createState() => _LabScheduleCardState();
 }
@@ -1011,8 +1065,17 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
       );
       if (!mounted) return;
       setState(() => _added = true);
+      final fee = (offering.fee + (method == 'home' ? offering.homeFee : 0))
+          .toStringAsFixed(2);
       widget.onResult(
-        '✓ Added to lab cart: ${widget.name}\nCenter: ${offering.center.name}\nSchedule: ${labWhen(context, slot.startsAt)}\nCollection: ${method == 'home' ? 'Home sample collection' : 'Visit diagnostic center'}\nFee: ৳${(offering.fee + (method == 'home' ? offering.homeFee : 0)).toStringAsFixed(2)}\nReview the lab cart to complete booking.',
+        'Added ${widget.name} to your lab cart for ${labWhen(context, slot.startsAt)}.',
+        ChatReceipt.labCart(
+          test: widget.name,
+          center: offering.center.name,
+          schedule: labWhen(context, slot.startsAt),
+          home: method == 'home',
+          fee: fee,
+        ),
       );
     } catch (_) {
       widget.onResult(
@@ -1153,6 +1216,46 @@ class _InfoChip extends StatelessWidget {
 String _shortTime(String value) =>
     value.length >= 5 ? value.substring(0, 5) : value;
 
+class _NumberBadge extends StatelessWidget {
+  const _NumberBadge(this.number);
+  final int number;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 22,
+    height: 22,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(color: green, shape: BoxShape.circle),
+    child: Text(
+      '$number',
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}
+
+class _ListCard extends StatelessWidget {
+  const _ListCard({required this.child, this.onTap});
+  final Widget child;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: Color(0xFFE2EEE9)),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      splashColor: mint,
+      child: Padding(padding: const EdgeInsets.all(12), child: child),
+    ),
+  );
+}
+
 class _ChoiceTile extends StatelessWidget {
   const _ChoiceTile({
     required this.icon,
@@ -1165,58 +1268,52 @@ class _ChoiceTile extends StatelessWidget {
   final String title, detail, caption;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xFFF3FAF7),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: cardBorder),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: mint,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: green, size: 19),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: navy,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    detail,
-                    style: const TextStyle(color: navy, fontSize: 13),
-                  ),
-                  Text(
-                    caption,
-                    style: const TextStyle(color: muted, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            if (onTap != null)
-              const Icon(Icons.chevron_right_rounded, color: green, size: 20),
-          ],
+  Widget build(BuildContext context) => _ListCard(
+    onTap: onTap,
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: mint,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: green, size: 20),
         ),
-      ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: navy,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+              if (detail.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(detail, style: const TextStyle(color: navy, fontSize: 12.5)),
+              ],
+              if (caption.isNotEmpty)
+                Text(caption, style: const TextStyle(color: muted, fontSize: 11.5)),
+            ],
+          ),
+        ),
+        if (onTap != null)
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: mint,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(Icons.chevron_right_rounded, color: green, size: 20),
+          ),
+      ],
     ),
   );
 }
@@ -1227,98 +1324,130 @@ class _DoctorRow extends StatelessWidget {
   final Doctor doctor;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xFFF3FAF7),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: cardBorder),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
+  Widget build(BuildContext context) => _ListCard(
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DoctorAvatar(doctor: doctor, size: 42),
-            const SizedBox(width: 10),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                DoctorAvatar(doctor: doctor, size: 50),
+                Positioned(left: -6, top: -6, child: _NumberBadge(number)),
+              ],
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$number. ${doctor.fullName}',
+                    doctor.fullName,
                     style: const TextStyle(
                       color: navy,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     doctor.specialty,
                     style: const TextStyle(
                       color: green,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Text(
-                    doctor.hospital,
-                    style: const TextStyle(
-                      color: muted,
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
+                  const SizedBox(height: 2),
+                  Row(
                     children: [
-                      Text(
-                        doctor.rating == null
-                            ? 'Not rated'
-                            : '★ ${doctor.rating} (${doctor.ratingCount})',
-                        style: const TextStyle(color: navy, fontSize: 12),
-                      ),
-                      Text(
-                        '৳${doctor.consultationFee.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          color: green,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                      const Icon(Icons.location_on_outlined, size: 13, color: muted),
+                      const SizedBox(width: 3),
+                      Expanded(
+                        child: Text(
+                          doctor.hospital,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: muted, fontSize: 12),
                         ),
                       ),
                     ],
                   ),
-                  if (onTap != null) ...[
-                    const SizedBox(height: 7),
-                    const Text(
-                      'View schedules',
-                      style: TextStyle(
-                        color: deepMint,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            _Pill(
+              icon: Icons.star_rounded,
+              iconColor: const Color(0xFFF5A524),
+              label: doctor.rating == null
+                  ? 'New'
+                  : '${doctor.rating} (${doctor.ratingCount})',
+            ),
+            const SizedBox(width: 6),
+            _Pill(
+              icon: Icons.payments_outlined,
+              iconColor: green,
+              label: '৳${doctor.consultationFee.toStringAsFixed(0)}',
+            ),
+            const Spacer(),
             if (onTap != null)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Icon(
-                  Icons.chevron_right_rounded,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
                   color: green,
-                  size: 20,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Schedules',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
           ],
         ),
-      ),
+      ],
+    ),
+  );
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.iconColor, required this.label});
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF4FAF7),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xFFE2EEE9)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: iconColor),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: navy,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -1354,8 +1483,8 @@ class _MedicineInfoTile extends StatelessWidget {
               color: mint,
               child: url == null
                   ? const Icon(Icons.medication_rounded, color: green, size: 30)
-                  : Image.network(
-                      url,
+                  : Image(
+                image: CachedNetworkImage(MedicineImage.sized(url)),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const Icon(
                         Icons.medication_rounded,

@@ -24,6 +24,7 @@ import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_action_panel.dart';
 import '../widgets/emergency_call_panel.dart';
 import 'chat_history_page.dart';
+import '../widgets/chat_receipt_card.dart';
 import '../../../doctors/data/doctor_api_service.dart';
 import '../../../doctors/data/doctor_slot_service.dart';
 import '../../../appointments/presentation/dialogs/appointment_confirmation.dart';
@@ -381,7 +382,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         ),
       );
       _appendLocal(
-        'Booked ✓\n\nAppointment #${receipt.appointmentId} with ${receipt.doctorName}\n${receipt.dayOfWeek} at ${receipt.time}\nFee ৳${receipt.fee} · pay later at the clinic\nStatus: ${receipt.status}. You will get a notification when the clinic confirms.',
+        'Booked. ${receipt.doctorName}, every ${receipt.dayOfWeek} at ${receipt.time}. You will be notified when the clinic confirms.',
+        actions: {'receipt': ChatReceipt.appointment(receipt)},
       );
     } on BookingException catch (e) {
       _appendLocal('Could not book: ${e.message}. Say “change time” to pick another slot.');
@@ -421,7 +423,13 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         return;
       }
       _appendLocal(
-        'Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDay: ${receipt.dayOfWeek}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}\n\nCareLink records payment choices; it does not collect money.',
+        'Appointment submitted with ${receipt.doctorName}, ${receipt.dayOfWeek} at ${receipt.time}.',
+        actions: {
+          'receipt': ChatReceipt.appointment(
+            receipt,
+            note: 'CareLink records your payment choice; it does not collect money.',
+          ),
+        },
       );
     } catch (_) {
       _appendLocal(
@@ -731,6 +739,12 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                           children: [
                             if (index == 0) const _DayDivider(label: 'Today'),
                             ChatBubble(message: msg),
+                            if (msg.actions['receipt'] is Map)
+                              ChatReceiptCard(
+                                data: Map<String, dynamic>.from(
+                                  msg.actions['receipt'] as Map,
+                                ),
+                              ),
                             if (msg.sender == MessageSender.assistant &&
                                 msg.actions['emergency_call'] == true &&
                                 (!_emergencyPending ||
@@ -776,10 +790,15 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                                   if (mounted)
                                     setState(() => _actionBusy = value);
                                 },
-                                onResult: (text) {
+                                onResult: (text, [receipt]) {
                                   if (!mounted || _sessionId != msg.sessionId)
                                     return;
-                                  _appendLocal(text);
+                                  _appendLocal(
+                                    text,
+                                    actions: receipt == null
+                                        ? const {}
+                                        : {'receipt': receipt},
+                                  );
                                 },
                               ),
                           ],

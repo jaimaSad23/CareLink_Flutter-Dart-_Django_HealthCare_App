@@ -27,6 +27,8 @@ class _NotificationIconState extends State<NotificationIcon>
   static final _count = ValueNotifier<int>(0);
   static int _revision = 0;
   static bool _reading = false;
+  static DateTime? _lastFetch;
+  static int _lastGeneration = -1;
   Timer? _timer;
 
   static Future<Map<String, dynamic>> _fetch() async {
@@ -38,8 +40,18 @@ class _NotificationIconState extends State<NotificationIcon>
     return data;
   }
 
-  Future<void> _refresh() async {
+  /// Every screen has a bell; only ask the server when the count may be old.
+  Future<void> _refresh({bool force = false}) async {
     if (_reading) return;
+    final last = _lastFetch;
+    if (!force &&
+        _lastGeneration == AuthSession.generation &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 20)) {
+      return;
+    }
+    _lastFetch = DateTime.now();
+    _lastGeneration = AuthSession.generation;
     try {
       await _fetch();
     } catch (_) {
@@ -63,7 +75,7 @@ class _NotificationIconState extends State<NotificationIcon>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state == AppLifecycleState.resumed) _refresh(force: true);
   }
 
   @override
