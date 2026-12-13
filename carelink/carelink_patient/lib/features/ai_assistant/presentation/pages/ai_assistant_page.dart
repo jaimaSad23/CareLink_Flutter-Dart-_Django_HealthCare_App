@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/voice/voice_service.dart';
+import '../../../../core/voice/emergency_contacts.dart';
 import '../../../../core/voice/emergency_support.dart';
+import '../../../../core/voice/phone_caller.dart';
 import '../../../../core/widgets/patient_bottom_navigation.dart';
 import '../../../../core/widgets/post_login_background.dart';
 import '../../data/ai_chat_service.dart';
@@ -14,6 +16,7 @@ import '../widgets/chat_bubble.dart';
 import '../widgets/assistant_robot.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_action_panel.dart';
+import '../widgets/emergency_call_panel.dart';
 import 'chat_history_page.dart';
 import '../../../doctors/data/doctor_api_service.dart';
 import '../../../doctors/data/doctor_slot_service.dart';
@@ -41,6 +44,8 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   File? _failedAttachment;
   int _composerVersion = 0;
   bool _emergencyPending = false;
+  bool _emergencyAutoCall = false;
+  int _emergencyVersion = 0;
   bool _dialerOpening = false;
 
   @override
@@ -94,6 +99,84 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     });
   }
 
+  /// Shows 999 and the family numbers. [autoCall] starts a short countdown
+  /// after which 999 is called automatically (life-threatening messages).
+  void _showEmergency({bool autoCall = false}) {
+    if (!mounted) return;
+    setState(() {
+      _emergencyPending = true;
+      _emergencyAutoCall = autoCall;
+      _emergencyVersion++;
+    });
+  }
+
+  static final _stopWords = RegExp(
+    r'^(?:please )?(?:stop|stop it|stop talking|stop speaking|stop reading|be quiet|quiet|shut up|silence|enough|চুপ|চুপ করো|থামো|থামুন)[.!]?$',
+    caseSensitive: false,
+  );
+  static final _muteWords = RegExp(
+    r'^(?:please )?(?:mute|replies off|turn off (?:voice|replies|reading)|don.?t read|stop reading replies)[.!]?$',
+    caseSensitive: false,
+  );
+  static final _unmuteWords = RegExp(
+    r'^(?:please )?(?:unmute|replies on|read (?:replies|aloud|it|that)(?: out)?|turn on (?:voice|replies|reading)|speak (?:replies|out loud))[.!]?$',
+    caseSensitive: false,
+  );
+
+  /// Voice controls handled on the phone: stop / mute / unmute reading.
+  bool _voiceControl(String text) {
+    final t = text.trim();
+    final voice = VoiceService.instance;
+    if (_stopWords.hasMatch(t)) {
+      voice.stop();
+      return true;
+    }
+    if (_muteWords.hasMatch(t)) {
+      voice.stop();
+      voice.autoRead.value = false;
+      _appendLocal('Okay, I will not read replies aloud.');
+      return true;
+    }
+    if (_unmuteWords.hasMatch(t)) {
+      voice.autoRead.value = true;
+      final last = _messages.lastWhere(
+        (m) => m.sender == MessageSender.assistant,
+        orElse: () => ChatMessage.thinking(),
+      );
+      if (last.text.trim().isNotEmpty && last.sender == MessageSender.assistant) {
+        voice.speak(last.id, last.text);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /// "Call my mother" / "আম্মুকে কল করো": rings the saved family number.
+  Future<void> _callFamily(String target, String said) async {
+    setState(() {
+      _messages.add(ChatMessage.user(text: said, sessionId: _sessionId));
+    });
+    _scrollToBottom();
+    final contacts = await EmergencyContacts.load(refresh: true);
+    final contact = EmergencyContacts.match(target, contacts);
+    if (!mounted) return;
+    if (contact == null) {
+      _appendLocal(
+        contacts.isEmpty
+            ? 'No family phone numbers are saved yet. Add them in Profile › Family Care Hub, then say “call my mother”.'
+            : 'I could not find “$target” in your family contacts. Saved numbers: ${contacts.map((c) => '${c.name} (${c.relationship})').join(', ')}.',
+      );
+      return;
+    }
+    VoiceService.instance.stop();
+    VoiceService.instance.cancelListening();
+    _appendLocal('Calling ${contact.name} (${contact.relationship}) at ${contact.phone}…');
+    final ok = await PhoneCaller.call(contact.phone);
+    if (!ok && mounted) {
+      _appendLocal('Could not start the call. Please dial ${contact.phone} from your phone app.');
+    }
+  }
+
   Future<void> _dialEmergency() async {
     if (_dialerOpening) return;
     _dialerOpening = true;
@@ -118,14 +201,25 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     String? displayText,
     bool possibleEmergency = false,
   }) async {
+    if (attachment == null && displayText == null && _voiceControl(text)) {
+      return;
+    }
     final call = !possibleEmergency && EmergencySupport.wantsCall(text);
+    final familyTarget = call || possibleEmergency
+        ? null
+        : EmergencyContacts.callTarget(text);
+    if (familyTarget != null && attachment == null) {
+      await _callFamily(familyTarget, displayText ?? text);
+      return;
+    }
     final nearNumber =
-        possibleEmergency || EmergencySupport.resemblesEmergencyNumber(text);
-    final emergency = nearNumber || EmergencySupport.mayBeEmergency(text);
-    if (call || emergency) {
+        !call &&
+        (possibleEmergency || EmergencySupport.resemblesEmergencyNumber(text));
+    final critical = !call && EmergencySupport.isCritical(text);
+    if (call || nearNumber || critical) {
+      // Handled on the phone at once; never waits for the network or the AI.
       if (!mounted) return;
       setState(() {
-        _emergencyPending = true;
         _messages.add(
           ChatMessage.user(text: displayText ?? text, sessionId: _sessionId),
         );
@@ -136,14 +230,21 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         );
       _appendLocal(
         call
-            ? 'Opening your emergency dialer with 999. Press Call to connect immediately.'
+            ? 'Calling 999 now. Tell them your location and what happened. If your phone shows the emergency dialer, press the green Call button. Your family numbers are below.'
             : nearNumber
-            ? 'Did you mean to call 999? If you need emergency help, use the red Call 999 button below, then press Call in the phone app.'
-            : 'Your symptoms could be urgent. If you are seriously ill, have trouble breathing, chest pain, or feel unsafe, seek emergency help now. Call 999 in Bangladesh. Do not wait for an AI response.',
+            ? 'Did you mean to call 999? Tap the red Call 999 button, or call a family member below.'
+            : 'This sounds life-threatening. I will call 999 in 5 seconds unless you cancel. Stay where help can reach you and keep someone with you.',
         actions: const {'emergency_call': true},
       );
+      _showEmergency(autoCall: critical);
       if (call) await _dialEmergency();
       return;
+    }
+    if (EmergencySupport.mayBeEmergency(text)) {
+      // Possibly urgent: show 999 and family numbers, and still ask the AI.
+      _showEmergency();
+    } else if (_emergencyPending && !_emergencyAutoCall && !_busy && !_actionBusy) {
+      setState(() => _emergencyPending = false);
     }
     if (_busy || _actionBusy || (text.trim().isEmpty && attachment == null))
       return;
@@ -156,7 +257,6 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     );
     setState(() {
       _busy = true;
-      _emergencyPending = false;
       _error = null;
       _failedText = null;
       _failedAttachment = null;
@@ -173,8 +273,10 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       setState(() {
         _sessionId = reply.sessionId;
         _messages.add(reply);
-        if (reply.actions['emergency_call'] == true) _emergencyPending = true;
       });
+      if (reply.actions['emergency_call'] == true) {
+        _showEmergency(autoCall: reply.actions['emergency_level'] == 'critical');
+      }
       _maybeRead(reply);
       if (reply.actions['open_booking'] == true) await _confirmBooking(reply);
     } catch (e) {
@@ -635,33 +737,14 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                       ),
                     ),
                   if (_emergencyPending)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFFB42318),
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(0, 48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              onPressed: _dialEmergency,
-                              icon: const Icon(Icons.phone_in_talk_rounded),
-                              label: const Text('Call 999 • Emergency'),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Dismiss emergency option',
-                            onPressed: () =>
-                                setState(() => _emergencyPending = false),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                        ],
-                      ),
+                    EmergencyCallPanel(
+                      key: ValueKey('emergency-$_emergencyVersion'),
+                      autoCall: _emergencyAutoCall,
+                      onCall999: _dialEmergency,
+                      onDismiss: () => setState(() {
+                        _emergencyPending = false;
+                        _emergencyAutoCall = false;
+                      }),
                     ),
                   ChatInputBar(
                     key: ValueKey(_composerVersion),

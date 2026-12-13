@@ -5,6 +5,7 @@ from doctors.api.booking_views import DoctorWeeklySlotsView
 from medicines.models import Medicine
 from labs.models import LabTest
 from .entity_lookup import attach_cards, doctor_detail_reply, lookup_reply
+from . import understanding as nl
 
 
 def normalized(value):
@@ -55,6 +56,13 @@ def direct_reply(query, image, previous):
         return plain('I am sorry you are feeling unwell. Can you describe your symptoms, how long they have been present, and how severe they are?')
     actions = (previous.actions or {}) if previous else {}
     specialty = actions.get('offer_doctors') or actions.get('show_doctors') or actions.get('specialty')
+    # Natural or spoken replies to the options on screen ("the second one",
+    # "Saturday 5 pm", "yes show me", "book it") become the exact commands below.
+    canonical = canonical_command(query, actions)
+    if isinstance(canonical, dict):
+        return canonical
+    if canonical:
+        text = canonical
     list_requests = {'yes','yes please','sure','show doctors','show me the doctors','show list','yes show doctors','show specialists','where','where is the list','i want to see here','show me here','show here','show me the list','show the list','list','show doctor list','see doctors','other doctors','show doctors again','back to doctors'}
     if specialty and text in list_requests:
         return doctor_list(specialty)
@@ -164,6 +172,8 @@ def prepare_actions(result, image, query=''):
     actions = {}
     if result.get('intent') == 'emergency':
         actions['emergency_call'] = True
+        # critical: the app calls 999 straight away; urgent: it shows 999 and family numbers.
+        actions['emergency_level'] = 'critical' if result.get('emergency_level') == 'critical' else 'urgent'
     specialty = result.get('doctor_recommendation')
     if specialty and result.get('intent') in {'symptoms','general','report','prescription'}:
         names = list(Doctor.objects.filter(is_active=True).values_list('specialty',flat=True).distinct())
@@ -212,6 +222,91 @@ def prepare_actions(result, image, query=''):
     if not image and query and result.get('intent') not in {'emergency', 'greeting', 'unrelated', 'vague'}:
         # e.g. "what does a high value in my CBC mean?" keeps the AI explanation and adds the CBC card.
         attach_cards(result, query)
-    result.pop('tests',None)
-    result.pop('intent',None)
+    for key in ('tests', 'intent', 'emergency_level', 'choice', 'model_used'):
+        result.pop(key, None)
     return result
+
+
+def _slot_rows(actions):
+    ids = [i for i in actions.get('slot_ids') or [] if isinstance(i, int)]
+    try:
+        live = {s['id']: s for s in available_slots(actions['show_slots'])}
+    except Exception:
+        live = {}
+    return [live[i] for i in ids if i in live], ids
+
+
+def canonical_command(query, actions):
+    """Map a natural reply to "doctor N" / "slot N" / "show doctors" / "book appointment".
+
+    Returns a command string, a finished reply dict (for specialty choices) or None.
+    """
+    if not actions or re.search(r'\bid\b', nl.clean(query)):
+        return None  # "doctor id 7" refers to a database ID, handled below
+    doctor_ids = actions.get('doctor_ids') if actions.get('show_doctors') else actions.get('doctor_matches')
+    doctor_ids = [i for i in doctor_ids or [] if isinstance(i, int)]
+    if doctor_ids:
+        n = nl.ordinal(query, len(doctor_ids))
+        if n is None:
+            names = dict(Doctor.objects.filter(pk__in=doctor_ids).values_list('pk', 'full_name'))
+            idx = nl.by_name(query, [names.get(i, '') for i in doctor_ids])
+            n = idx + 1 if idx is not None else None
+        if n is not None:
+            return f'doctor {n}'
+    if actions.get('show_slots'):
+        rows, ids = _slot_rows(actions)
+        n = nl.ordinal(query, len(ids))
+        if n is None and rows:
+            idx = nl.slot_by_time(query, rows)
+            n = ids.index(rows[idx]['id']) + 1 if idx is not None else None
+        if n is not None:
+            return f'slot {n}'
+    if actions.get('selected_doctor') and actions.get('selected_slot'):
+        if nl.wants_change(query):
+            return 'change schedule'
+        if nl.wants_booking(query):
+            return 'book appointment'
+    if actions.get('specialties'):
+        names = [str(x) for x in actions['specialties']]
+        n = nl.ordinal(query, len(names))
+        idx = n - 1 if n else nl.by_name(query, names)
+        if idx is not None:
+            return doctor_list(names[idx])
+    specialty = actions.get('offer_doctors') or actions.get('show_doctors')
+    if specialty:
+        if nl.is_no(query) and actions.get('offer_doctors'):
+            return 'no'
+        if nl.wants_list(query):
+            return 'show doctors'
+    return None
+
+
+def options_on_screen(actions):
+    """Numbered options the patient is looking at, for the AI to resolve free-form choices."""
+    actions = actions or {}
+    lines, kind = [], None
+    doctor_ids = actions.get('doctor_ids') if actions.get('show_doctors') else actions.get('doctor_matches')
+    if doctor_ids:
+        names = {d.pk: d for d in Doctor.objects.filter(pk__in=doctor_ids)}
+        kind = 'doctor'
+        for i, pk in enumerate(doctor_ids, 1):
+            d = names.get(pk)
+            if d:
+                lines.append(f'{i}. {d.full_name} ({d.specialty}, {d.hospital}, fee {d.consultation_fee})')
+    elif actions.get('show_slots'):
+        rows, ids = _slot_rows(actions)
+        kind = 'slot'
+        for i, sid in enumerate(ids, 1):
+            row = next((r for r in rows if r['id'] == sid), None)
+            if row:
+                lines.append(f"{i}. every {row['day_of_week']} at {row['start_time'][:5]} ({row['consultation_type']})")
+    elif actions.get('specialties'):
+        kind = 'specialty'
+        lines = [f'{i}. {name}' for i, name in enumerate(actions['specialties'], 1)]
+    if not lines:
+        return None, []
+    return kind, lines
+
+
+def command_for_choice(kind, number):
+    return {'doctor': f'doctor {number}', 'slot': f'slot {number}', 'specialty': f'specialty {number}'}.get(kind)

@@ -7,9 +7,15 @@ from rest_framework.permissions import IsAuthenticated
 from patients.authentication import PatientAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .conversation_actions import direct_reply, prepare_actions
+import re
+
+from .conversation_actions import direct_reply, options_on_screen, plain, prepare_actions
 from .display_text import friendly_text
-from .gemini_service import AIServiceError, generate_ai_response
+from .gemini_service import AIServiceError, generate_ai_response, patient_context
+
+CALL_999_RE = re.compile(
+    r'\b(?:call|dial|ring|phone)\s+(?:an?\s+|the\s+)?(?:999|ambulance|emergency)\b|\b999\s+(?:call|now)\b|'
+    r'৯৯৯|অ্যাম্বুলেন্স ডাক', re.I)
 from .models import ChatMessage, ChatSession
 from .serializers import ChatRequestSerializer, ChatMessageSerializer, ChatSessionSerializer
 
@@ -50,14 +56,27 @@ class AIChatView(PatientChatView):
         history = []
         latest = None
         if session:
-            previous = session.messages.filter(user=self.patient).order_by('-created_at', '-id')[:8]
+            previous = session.messages.filter(user=self.patient).order_by('-created_at', '-id')[:12]
             latest = session.messages.filter(user=self.patient, role='model').order_by('-created_at', '-id').first()
             history = list(reversed([{'role': m.role, 'text': m.text[:2000]} for m in previous]))
-        action_result = direct_reply(query, image, latest)
+        action_result = None
+        if not image and CALL_999_RE.search(query or ''):
+            action_result = plain('Calling 999 now. Stay on the line, tell them your location and what happened. '
+                                  'If you can, unlock the door and keep someone with you.',
+                                  {'emergency_call': True, 'emergency_level': 'critical'})
+        action_result = action_result or direct_reply(query, image, latest)
         try:
-            result = action_result or generate_ai_response(query, image_file=image, history=history)
-            if not action_result:
-                result = prepare_actions(result, image, query)
+            if action_result:
+                result = action_result
+            else:
+                kind, options = options_on_screen(latest.actions if latest else None)
+                result = generate_ai_response(query, image_file=image, history=history,
+                                              profile=patient_context(self.patient), options=options)
+                chosen = None
+                if result.get('choice') and kind and result.get('emergency_level', 'none') == 'none':
+                    # The patient picked an on-screen option in their own words.
+                    chosen = direct_reply(f"number {result['choice']}", None, latest)
+                result = chosen or prepare_actions(result, image, query)
         except AIServiceError as exc:
             raise ServiceUnavailable(str(exc)) from exc
         # No chat rows are written if the AI request fails. No prescription image is retained.

@@ -1,5 +1,6 @@
 """Authenticated profile hub: private photo, family notes, histories and password change."""
 import base64
+import re
 import uuid
 from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -60,7 +61,8 @@ class ProfilePhotoView(PatientProfileView):
 class FamilySerializer(serializers.ModelSerializer):
     class Meta:
         model = FamilyMember
-        fields = ('id', 'full_name', 'relationship', 'date_of_birth', 'height_cm', 'weight_kg', 'linked')
+        fields = ('id', 'full_name', 'relationship', 'date_of_birth', 'height_cm', 'weight_kg',
+                  'phone_number', 'emergency_contact', 'linked')
         read_only_fields = ('id', 'linked')
 
     linked = serializers.SerializerMethodField()
@@ -68,10 +70,24 @@ class FamilySerializer(serializers.ModelSerializer):
     def get_linked(self, obj):
         return obj.patient_id is not None
 
+    def validate_phone_number(self, value):
+        return clean_phone(value)
+
     def validate_date_of_birth(self, value):
         if value and value > timezone.localdate():
             raise ValidationError('Date of birth cannot be in the future.')
         return value
+
+
+def clean_phone(value):
+    """Accept local or international numbers: digits with an optional leading +."""
+    value = (value or '').strip()
+    if not value:
+        return ''
+    compacted = re.sub(r'[\s().-]', '', value)
+    if not re.fullmatch(r'\+?\d{5,15}', compacted):
+        raise ValidationError('Enter a valid phone number, for example 01712345678 or +8801712345678.')
+    return compacted
 
 
 def require_owner(request):
@@ -215,3 +231,27 @@ class PasswordChangeView(PatientProfileView):
         user.save(update_fields=['password'])
         AccountSession.objects.filter(user=user).delete()
         return Response(status=204)
+
+
+class EmergencyContactsView(PatientProfileView):
+    """GET /api/patient/emergency-contacts/ — 999 plus family numbers for the emergency screen.
+
+    Works on the main profile and on a family profile (then the account holder
+    and the other family members are listed).
+    """
+
+    def get(self, request):
+        user = request.user
+        managed = FamilyMember.objects.filter(patient=user).select_related('owner').first()
+        owner = managed.owner if managed is not None else user
+        contacts = []
+        if managed is not None:
+            phone = PatientHealthProfile.objects.filter(patient=owner).values_list('phone_number', flat=True).first()
+            if phone:
+                contacts.append({'id': f'owner-{owner.pk}', 'name': owner.get_full_name().strip() or owner.get_username(),
+                                 'relationship': 'Account holder', 'phone': phone})
+        rows = (FamilyMember.objects.filter(owner=owner, emergency_contact=True).exclude(phone_number='')
+                .exclude(patient=user).order_by('id'))
+        contacts += [{'id': f'family-{m.pk}', 'name': m.full_name, 'relationship': m.relationship,
+                      'phone': m.phone_number} for m in rows]
+        return Response({'emergency_number': '999', 'contacts': contacts})

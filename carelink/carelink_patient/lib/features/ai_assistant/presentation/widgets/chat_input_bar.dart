@@ -101,7 +101,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'I didn’t catch that. Tap Speak, wait for “Listening…”, then talk clearly near the phone.',
+                'I didn’t hear anything. Tap Speak and talk near the phone. You can pause; I keep listening until you stop for a few seconds.',
               ),
             ),
           );
@@ -360,8 +360,8 @@ class _ChatInputBarState extends State<ChatInputBar> {
                           Expanded(
                             child: Text(
                               _bangla
-                                  ? 'শুনছি… কথা বলুন'
-                                  : 'Listening… speak now',
+                                  ? 'শুনছি… থেমে ভাবতে পারেন, আমি শুনতে থাকব'
+                                  : 'Listening… you can pause, I keep listening',
                               style: const TextStyle(
                                 color: green,
                                 fontWeight: FontWeight.w700,

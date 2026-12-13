@@ -9,6 +9,8 @@ import '../../../upload_prescription/presentation/pages/upload_prescription_page
 import '../../../../core/widgets/carelink_app_bar.dart';
 import '../../../../core/widgets/admin_reply_card.dart';
 import '../../../../core/utils/schedule_format.dart';
+import '../../../../core/voice/emergency_contacts.dart';
+import '../../../../core/voice/phone_caller.dart';
 
 const _profilePath = '/api/patient/profile/';
 final _api = ApiClient();
@@ -319,7 +321,8 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
                       ),
                     ),
                     subtitle: Text(
-                      '${_display(member['relationship'])}\nDate of birth: ${_display(member['date_of_birth'])}\nHeight: ${_display(member['height_cm'])} cm · Weight: ${_display(member['weight_kg'])} kg',
+                      '${_display(member['relationship'])}\nDate of birth: ${_display(member['date_of_birth'])}\nHeight: ${_display(member['height_cm'])} cm · Weight: ${_display(member['weight_kg'])} kg'
+                      '${'${member['phone_number'] ?? ''}'.isEmpty ? '' : '\nPhone: ${member['phone_number']}${member['emergency_contact'] == false ? '' : ' · emergency contact'}'}',
                     ),
                     isThreeLine: true,
                     onTap: _switching ? null : () => _edit(member),
@@ -339,10 +342,24 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: FilledButton.icon(
-                        onPressed: _switching ? null : () => _switch(member),
-                        icon: const Icon(Icons.switch_account_outlined),
-                        label: const Text('Switch to profile'),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: _switching ? null : () => _switch(member),
+                              icon: const Icon(Icons.switch_account_outlined),
+                              label: const Text('Switch to profile'),
+                            ),
+                          ),
+                          if ('${member['phone_number'] ?? ''}'.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => PhoneCaller.call('${member['phone_number']}'),
+                              icon: const Icon(Icons.call_rounded),
+                              label: const Text('Call'),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     ],
@@ -365,7 +382,8 @@ class _FamilyEditor extends StatefulWidget {
 
 class _FamilyEditorState extends State<_FamilyEditor> {
   final _form = GlobalKey<FormState>();
-  late final TextEditingController _name, _relation, _height, _weight;
+  late final TextEditingController _name, _relation, _height, _weight, _phone;
+  bool _emergency = true;
   DateTime? _dob;
   bool _busy = false;
   String? _error;
@@ -379,12 +397,14 @@ class _FamilyEditorState extends State<_FamilyEditor> {
     );
     _height = TextEditingController(text: m['height_cm']?.toString() ?? '');
     _weight = TextEditingController(text: m['weight_kg']?.toString() ?? '');
+    _phone = TextEditingController(text: m['phone_number']?.toString() ?? '');
+    _emergency = m['emergency_contact'] != false;
     _dob = DateTime.tryParse('${m['date_of_birth']}');
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _relation, _height, _weight]) {
+    for (final c in [_name, _relation, _height, _weight, _phone]) {
       c.dispose();
     }
     super.dispose();
@@ -413,6 +433,8 @@ class _FamilyEditorState extends State<_FamilyEditor> {
       'date_of_birth': _dob?.toIso8601String().split('T').first,
       'height_cm': _height.text.trim().isEmpty ? null : _height.text.trim(),
       'weight_kg': _weight.text.trim().isEmpty ? null : _weight.text.trim(),
+      'phone_number': _phone.text.trim(),
+      'emergency_contact': _emergency,
     };
     try {
       if (widget.member == null) {
@@ -423,6 +445,7 @@ class _FamilyEditorState extends State<_FamilyEditor> {
           data,
         );
       }
+      EmergencyContacts.invalidate();
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -493,6 +516,39 @@ class _FamilyEditorState extends State<_FamilyEditor> {
             const SizedBox(height: 10),
             _field(_height, 'Height (cm, optional)', number: true),
             _field(_weight, 'Weight (kg, optional)', number: true),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: TextFormField(
+                controller: _phone,
+                enabled: !_busy,
+                maxLength: 20,
+                keyboardType: TextInputType.phone,
+                validator: (v) {
+                  final value = (v ?? '').replaceAll(RegExp(r'[\s().-]'), '');
+                  if (value.isEmpty) return null;
+                  return RegExp(r'^\+?\d{5,15}$').hasMatch(value)
+                      ? null
+                      : 'Enter a valid phone number, e.g. 01712345678';
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Phone number (for emergencies, optional)',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                  border: OutlineInputBorder(),
+                  filled: true,
+                  fillColor: Colors.white,
+                ),
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _emergency,
+              onChanged: _busy ? null : (v) => setState(() => _emergency = v),
+              title: const Text('Emergency contact'),
+              subtitle: const Text(
+                'Show this number with 999 in emergencies so you can call in one tap.',
+              ),
+            ),
+            const SizedBox(height: 8),
             if (_error != null)
               Text(_error!, style: const TextStyle(color: danger)),
             FilledButton(

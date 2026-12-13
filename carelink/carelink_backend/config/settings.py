@@ -184,6 +184,10 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # AI assistant (server-side key only)
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+# Tried in order when the main model fails (comma separated), e.g. "gemini-3.5-flash".
+GEMINI_FALLBACK_MODELS = os.getenv('GEMINI_FALLBACK_MODELS', 'gemini-3.5-flash')
+# minimal | low | medium | high, or none for models without thinking levels.
+GEMINI_THINKING_LEVEL = os.getenv('GEMINI_THINKING_LEVEL', 'low')
 
 # Prescription analysis shares the existing Gemini key/model.
 PRESCRIPTION_MAX_UPLOAD_BYTES = 5 * 1024 * 1024

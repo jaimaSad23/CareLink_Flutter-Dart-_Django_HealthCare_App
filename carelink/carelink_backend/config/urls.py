@@ -44,6 +44,7 @@ urlpatterns = [
     # Patient profile hub (used by the Flutter profile pages).
     path('api/patient/profile/photo/', profile_views.ProfilePhotoView.as_view()),
     path('api/patient/profile/family/', profile_views.FamilyView.as_view()),
+    path('api/patient/emergency-contacts/', profile_views.EmergencyContactsView.as_view()),
     path('api/patient/profile/family/<int:member_id>/', profile_views.FamilyDetailView.as_view()),
     path('api/patient/profile/family/<int:member_id>/switch/', profile_views.FamilySwitchView.as_view()),
     path('api/patient/profile/family/return/', profile_views.FamilyReturnView.as_view()),

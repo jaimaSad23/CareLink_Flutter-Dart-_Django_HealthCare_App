@@ -67,6 +67,9 @@ class FamilyMember(models.Model):
         validators=[MinValueValidator(Decimal('20')), MaxValueValidator(Decimal('300'))])
     weight_kg = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal('0.5')), MaxValueValidator(Decimal('700'))])
+    # Shown with 999 on the emergency screen; the patient can call it in one tap.
+    phone_number = models.CharField(max_length=20, blank=True)
+    emergency_contact = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

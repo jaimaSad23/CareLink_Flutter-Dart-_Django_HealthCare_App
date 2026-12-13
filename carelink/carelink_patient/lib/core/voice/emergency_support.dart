@@ -1,5 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import 'phone_caller.dart';
+
 /// Bangladesh emergency access. No network or AI dependency.
 abstract final class EmergencySupport {
   static String normalize(String input) => input
@@ -23,6 +25,9 @@ abstract final class EmergencySupport {
       ).hasMatch(normalize(input)) ||
       RegExp(
         r'^(?:দয়া করে |দয়া করে )?(?:999(?: এ| নম্বরে)? (?:কল|ফোন) কর(?:ো|ুন)?|(?:কল|ফোন) কর(?:ো|ুন)? 999)$',
+      ).hasMatch(normalize(input)) ||
+      RegExp(
+        r'^(?:(?:please|hey|ok|okay) )?(?:(?:can you|could you) )?(?:call|dial|ring|get) (?:an |the |me an |me the )?(?:ambulance|emergency(?: services)?)(?: (?:now|please|for me|quickly|immediately)){0,2}$',
       ).hasMatch(normalize(input));
 
   /// A possible misheard emergency number is an invitation to confirm,
@@ -67,10 +72,24 @@ abstract final class EmergencySupport {
         ).hasMatch(s);
   }
 
+  /// Life-threatening wording: the app starts calling 999 after a short,
+  /// cancellable countdown. Other urgent wording only shows the call options.
+  static bool isCritical(String input) {
+    final s = normalize(input);
+    return wantsCall(s) ||
+        RegExp(
+          r"\b(?:can't breathe|cannot breathe|unable to breathe|not breathing|stopped breathing|unconscious|not waking up|won't wake up|passed out|collapsed|heart attack|crushing chest pain|severe chest pain|stroke|seizure|fitting|heavy bleeding|bleeding (?:heavily|a lot)|overdose|poisoned|swallowed poison|suicidal|kill myself|end my life|need an ambulance|call an ambulance|choking)\b",
+        ).hasMatch(s) ||
+        RegExp(
+          r'শ্বাস নিতে পারছি না|শ্বাস নিচ্ছে না|অজ্ঞান|প্রচণ্ড বুকে ব্যথা|অতিরিক্ত রক্তপাত|অ্যাম্বুলেন্স|স্ট্রোক|খিঁচুনি',
+        ).hasMatch(s);
+  }
+
   static const String emergencyNumber = '999';
 
-  /// Emergency calls are handled by the operating system.
-  static Future<bool> callNow() => openDialer();
+  /// Calls 999 straight away. Android/iOS show their emergency dialer for
+  /// emergency numbers (no app can bypass that); other numbers ring directly.
+  static Future<bool> callNow() => PhoneCaller.call(emergencyNumber);
 
   /// Opens the system dialer with the number filled in.
   static Future<bool> openDialer() async {
