@@ -135,12 +135,18 @@ if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
         else:
             DATABASES['default']['CONN_MAX_AGE'] = 0  # the pool replaces persistent connections
             DATABASES['default']['CONN_HEALTH_CHECKS'] = False
+            # Small per process: total connections = processes x max_size,
+            # which must stay under the Supabase pooler limit (~15 on small plans).
             DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {
-                'min_size': int(os.getenv('CARELINK_DB_POOL_MIN', '2')),
-                'max_size': int(os.getenv('CARELINK_DB_POOL_MAX', '10')),
-                'timeout': 15,
+                'min_size': int(os.getenv('CARELINK_DB_POOL_MIN', '1')),
+                'max_size': int(os.getenv('CARELINK_DB_POOL_MAX', '4')),
+                'timeout': int(os.getenv('CARELINK_DB_POOL_TIMEOUT', '10')),
                 'max_idle': 300,
             }
+    # Supabase's transaction pooler (port 6543) cannot keep prepared
+    # statements between requests; psycopg would prepare repeated queries
+    # automatically and then fail. Harmless on direct/session connections.
+    DATABASES['default'].setdefault('OPTIONS', {})['prepare_threshold'] = None
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
