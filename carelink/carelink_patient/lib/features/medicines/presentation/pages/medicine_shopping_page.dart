@@ -10,6 +10,8 @@
 // "StatefulWidget" is used because the screen CHANGES (loading -> list, new search ...).
 // Whenever we change a variable inside setState(() { ... }), Flutter redraws the screen.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/category_model.dart';
@@ -48,6 +50,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
   FilterOptions filter =
       const FilterOptions(); // what the user chose in the Filter sheet
   bool showAll = false; // false -> only the first 6 medicines, true -> all medicines ("View All")
+  Timer? _searchDebounce;
   int _requestId = 0;
   int? _addingMedicineId;
   bool isLoading = true; // true -> show the loading circle
@@ -64,6 +67,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
   // dispose runs when the page closes. We free the search box memory.
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     searchController.dispose();
     super.dispose();
   }
@@ -208,61 +212,53 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   slivers: [
                     SliverToBoxAdapter(
-                      child: Stack(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Positioned(
-                            top: 50,
-                            right: 0,
-                            child: IgnorePointer(
-                              child: Image.asset(
-                                'assets/images/medicine_header_bg.png',
-                                width: 210,
-                              ),
-                            ),
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: PatientHeader(),
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                                child: PatientHeader(),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    const Text(
-                                      'Medicines',
-                                      style: TextStyle(
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.bold,
-                                        color: navy,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    const Text(
-                                      'Order authentic medicines and health essentials, delivered to your doorstep.',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: muted,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    SearchBox(
-                                      controller: searchController,
-                                      onChanged: (text) => loadMedicines(),
-                                      onFilterTap: openFilter,
-                                      isFilterActive: filter.isActive,
-                                    ),
-                                    const SizedBox(height: 16),
-                                    buildCategoryList(),
-                                    const SizedBox(height: 16),
-                                    const PrescriptionBanner(),
+                                    const Expanded(child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Medicines', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: navy)),
+                                        SizedBox(height: 6),
+                                        Text('Order medicines and health essentials, delivered to your doorstep.', style: TextStyle(fontSize: 14, color: muted)),
+                                      ],
+                                    )),
+                                    const SizedBox(width: 10),
+                                    Flexible(child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Image.asset('assets/images/medicine_header_bg.png', fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const Icon(Icons.medication_outlined, color: green, size: 60)),
+                                    )),
                                   ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 16),
+                                SearchBox(
+                                  controller: searchController,
+                                  onChanged: (text) {
+                                    _searchDebounce?.cancel();
+                                    _searchDebounce = Timer(const Duration(milliseconds: 350), loadMedicines);
+                                  },
+                                  onFilterTap: openFilter,
+                                  isFilterActive: filter.isActive,
+                                ),
+                                const SizedBox(height: 16),
+                                buildCategoryList(),
+                                const SizedBox(height: 16),
+                                const PrescriptionBanner(),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -404,7 +400,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
         ),
       );
     }
-    final shownMedicines = showAll ? medicines : medicines.take(6).toList();
+    final shownMedicines = showAll ? medicines : medicines.take(12).toList();
     final columns = availableWidth < 320 ? 1 : (availableWidth < 600 ? 2 : 3);
     return SliverGrid(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

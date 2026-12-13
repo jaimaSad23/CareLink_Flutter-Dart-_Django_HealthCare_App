@@ -1,0 +1,11 @@
+
+# Private database backups and environment configuration
+private_backups/
+*.dump
+*.backup
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+staticfiles/

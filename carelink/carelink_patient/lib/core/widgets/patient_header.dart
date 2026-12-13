@@ -48,7 +48,7 @@ class PatientHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  Image.asset(
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: Image.asset(
                     'assets/images/carelink_logo.png',
                     width: 138,
                     height: 40,
@@ -62,14 +62,13 @@ class PatientHeader extends StatelessWidget {
                         fontSize: 22,
                       ),
                     ),
-                  ),
+                  ))),
                   Container(
                     width: 1,
                     height: 28,
                     margin: const EdgeInsets.symmetric(horizontal: 10),
                     color: cardBorder,
                   ),
-                  const Spacer(),
                   const CartIcon(width: 44, size: 23),
                   const NotificationIcon(width: 44, size: 23),
                   const SizedBox(width: 2),

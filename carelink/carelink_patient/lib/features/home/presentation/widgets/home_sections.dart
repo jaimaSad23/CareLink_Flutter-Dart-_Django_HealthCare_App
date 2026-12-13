@@ -131,17 +131,16 @@ class HomeAppointmentSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .15),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.event_note_rounded,
-                  color: Colors.white,
-                  size: 36,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'assets/images/home_appointment_art.png',
+                  width: 84,
+                  height: 92,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.event_note_rounded, color: Colors.white, size: 40,
+                  ),
                 ),
               ),
             ],
@@ -209,7 +208,7 @@ class HomeReminderSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const IconBadge(icon: Icons.alarm_rounded, size: 46, filled: true),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,6 +252,16 @@ class HomeReminderSection extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 6),
+          if (MediaQuery.sizeOf(context).width >= 375 &&
+              MediaQuery.textScalerOf(context).scale(14) <= 18)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset('assets/images/home_reminder_art.png',
+                width: 64, height: 94, fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
         ],
       ),
     ),

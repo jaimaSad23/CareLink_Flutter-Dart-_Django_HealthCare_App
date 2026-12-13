@@ -13,7 +13,14 @@ class AssistantRobot extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size,
-    child: const CustomPaint(painter: _RobotPainter()),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(size / 2),
+      child: Image.asset(
+        'assets/images/ai_robot.png',
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const CustomPaint(painter: _RobotPainter()),
+      ),
+    ),
   );
 }
 

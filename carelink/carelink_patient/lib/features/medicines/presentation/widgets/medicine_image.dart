@@ -16,98 +16,66 @@ class MedicineImage extends StatelessWidget {
   final String? label;
   final String? subtitle;
 
-  Widget buildFallback() {
-    final safe = (label ?? '').trim();
-    final first = safe.isNotEmpty ? safe[0].toUpperCase() : 'M';
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF8FFFC), Color(0xFFE8F7F0)],
-        ),
-        borderRadius: BorderRadius.circular(16),
+  // Exact file names only: never substitute a different brand or strength.
+  static const _bundledPhotos = <String>{
+    'ace-500-mg.webp',
+    'ambrox-syrup-100-ml.webp',
+    'anxit-0-5-mg.webp',
+    'atova-10-mg.jpeg',
+    'augmentin-625-mg-tablet.webp',
+    'becosule.jpeg',
+    'betnovate-cream-15-g.webp',
+    'brufen-400-mg.webp',
+    'burnol-cream-20-g.jpeg',
+    'calcium-vitamin-d3.webp',
+    'candid-cream-15-g.jpg',
+    'ceevit-250-mg.webp',
+    'centrum.jpg',
+    'cetirizine-10-mg.jpeg',
+    'concor-5-mg.jpg',
+    'ecosprin-75-mg-tablet.webp',
+    'fexo-120-mg.webp',
+    'gaviscon-liquid-150-ml.jpeg',
+    'losartan-50-mg.jpeg',
+    'monas-10-mg.webp',
+    'motigut-10-mg.jpg',
+    'napa-500-mg.webp',
+    'napa-extend-665-mg.webp',
+    'nexium-20-mg.jpeg',
+    'ors-saline.jpg',
+    'salbutamol-inhaler.webp',
+    'savlon-antiseptic-cream.webp',
+    'seclo-20-mg.webp',
+    'serlift-50-mg.webp',
+    'zithromax-500.jpg',
+  };
+
+  Widget buildFallback() => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        colors: [Color(0xFFF8FFFC), Color(0xFFE8F7F0)],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 10,
-            top: 12,
-            child: Container(
-              width: 26,
-              height: 26,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.favorite_border, size: 15, color: navy),
-            ),
-          ),
-          Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 88,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x140A5C49),
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    first,
-                    style: const TextStyle(
-                      color: green,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if ((label?.isNotEmpty ?? false))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
-                      label!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: navy,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                if ((subtitle?.isNotEmpty ?? false))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: muted, fontSize: 10.5),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+    child: Center(
+      child: Icon(Icons.medication_outlined, size: 36, color: green),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final uri = Uri.tryParse(imageUrl);
+    final parts = uri?.pathSegments ?? const <String>[];
+    final file = parts.isNotEmpty ? parts.last : '';
+    if (parts.length >= 2 && parts[parts.length - 2] == 'medicine' &&
+        _bundledPhotos.contains(file)) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.asset('assets/images/catalogue_$file',
+          fit: fit, width: double.infinity, height: double.infinity,
+          errorBuilder: (_, _, _) => buildFallback(),
+        ),
+      );
+    }
     if (imageUrl.isEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),

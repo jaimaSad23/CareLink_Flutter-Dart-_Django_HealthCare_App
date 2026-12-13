@@ -30,7 +30,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
     (
       'Eat Well',
       'Enjoy a variety of vegetables, fruits and balanced meals.',
-      'assets/images/home_tip_food.jpg',
+      '',
       Icons.restaurant_outlined,
     ),
     (
@@ -47,6 +47,49 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
     ),
   ];
 
+  void _showAllTips() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Health Tips for You', style: Theme.of(sheetContext).textTheme.titleLarge),
+              const SizedBox(height: 10),
+              for (final tip in _tips)
+                Card(
+                  child: ListTile(
+                    leading: Icon(tip.$4, color: green),
+                    title: Text(tip.$1),
+                    subtitle: Text(tip.$2),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      widget.onAskTip('${tip.$1}: ${tip.$2}\nHow can I follow this health tip safely?');
+                    },
+                  ),
+                ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  widget.onOpenAI();
+                },
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: const Text('Ask AI a health question'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -60,7 +103,7 @@ class _HomeHealthTipsState extends State<HomeHealthTips> {
         HomeSectionHeading(
           icon: Icons.lightbulb_outline_rounded,
           title: 'Health Tips for You',
-          onViewAll: widget.onOpenAI,
+          onViewAll: _showAllTips,
         ),
         const SizedBox(height: 6),
         SizedBox(

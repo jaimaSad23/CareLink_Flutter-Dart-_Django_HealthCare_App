@@ -22,7 +22,7 @@ class HomeGreeting extends StatelessWidget {
         : Icons.nightlight_round;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 300;
+        final compact = constraints.maxWidth < 270;
         final message = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

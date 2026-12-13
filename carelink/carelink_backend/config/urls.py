@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
@@ -9,9 +8,11 @@ from .notification_views import PatientNotificationsView
 from patients import auth_views, profile_views
 from portal.views import AdminPortalView
 from . import admin_api
+from medicines.image_views import medicine_image
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('media/medicine/<str:filename>', medicine_image, name='medicine-image'),
     path('api/auth/register/', auth_views.RegisterView.as_view()),
     # The Flutter login screen uses one endpoint; the role comes from the Django account.
     path('api/auth/login/', auth_views.LoginView.as_view()),
@@ -59,6 +60,3 @@ urlpatterns = [
          name='appointment-confirm'),
     path('api/labs/', include('labs.urls')),
 ]
-# Development only: serve medicine images from local media/.
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL + 'medicine/', document_root=settings.MEDIA_ROOT / 'medicine')

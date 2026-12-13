@@ -21,6 +21,7 @@ from .serializers import (
 
 # 1) GET /api/categories/
 class CategoryListView(generics.ListAPIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
@@ -32,6 +33,7 @@ class CategoryListView(generics.ListAPIView):
 #    GET /api/medicines/?search=para&category=2  -> both together
 #    GET /api/medicines/?in_stock=true&min_price=10&max_price=200&sort=price_asc  -> filters
 class MedicineListView(generics.ListAPIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     serializer_class = MedicineListSerializer
 
@@ -81,6 +83,7 @@ class MedicineListView(generics.ListAPIView):
 
 # 3) GET /api/medicines/5/
 class MedicineDetailView(generics.RetrieveAPIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
-    queryset = Medicine.objects.all()
+    queryset = Medicine.objects.select_related("category")
     serializer_class = MedicineDetailSerializer

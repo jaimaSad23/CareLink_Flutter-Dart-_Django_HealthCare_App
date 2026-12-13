@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,6 +24,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   border:1px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:var(--shadow)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.3px}
 .brand b{color:var(--green)}
+.carelink-wordmark{width:178px;max-width:100%;height:auto;display:block;object-fit:contain}
 .btn{white-space:nowrap;border:0;border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:transform .12s,box-shadow .12s,opacity .12s}
 .btn:active{transform:scale(.98)}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
@@ -106,13 +108,9 @@ td{padding:9px 8px;border-bottom:1px solid #EAF5F0;vertical-align:middle}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute">
-  <symbol id="logo" viewBox="0 0 48 48"><path d="M24 41s-15-9.3-15-20.2C9 15 13 11 18 11c2.7 0 4.8 1.3 6 3.2C25.2 12.3 27.3 11 30 11c5 0 9 4 9 9.8C39 31.7 24 41 24 41z" fill="none" stroke="#0FA37F" stroke-width="4" stroke-linejoin="round"/><path d="M12 25h7l3-5 4 9 3-4h7" fill="none" stroke="#101B43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-</svg>
-
 <section id="login">
   <form class="card glass" id="loginForm" autocomplete="on">
-    <div class="brand" style="justify-content:center"><svg width="40" height="40"><use href="#logo"/></svg><span>Care<b>Link</b></span></div>
+    <div class="brand" style="justify-content:center"><img class="carelink-wordmark" src="{% static 'portal/carelink_admin_wordmark.png' %}" alt="CareLink"></div>
     <div style="text-align:center;font-size:11.5px;letter-spacing:2.6px;font-weight:700;margin-top:6px">ADMIN PORTAL</div>
     <h1>Welcome back</h1>
     <p class="sub muted">Review patient requests and send results to the app.</p>
@@ -126,7 +124,7 @@ td{padding:9px 8px;border-bottom:1px solid #EAF5F0;vertical-align:middle}
 
 <section id="app">
   <aside class="glass">
-    <div class="brand" style="padding:4px 8px"><svg width="34" height="34"><use href="#logo"/></svg><span>Care<b>Link</b></span></div>
+    <div class="brand" style="padding:4px 8px"><img class="carelink-wordmark" src="{% static 'portal/carelink_admin_wordmark.png' %}" alt="CareLink"></div>
     <nav id="nav"></nav>
     <div class="who"><span id="who"></span><button class="btn ghost small" id="logout">Log out</button></div>
   </aside>

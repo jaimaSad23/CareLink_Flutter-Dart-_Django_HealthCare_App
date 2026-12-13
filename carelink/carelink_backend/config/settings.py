@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+from urllib.parse import urlsplit
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -84,7 +85,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'portal' / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -105,14 +106,22 @@ WSGI_APPLICATION = 'config.wsgi.application'
 _DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
 if not _DATABASE_URL:
     raise RuntimeError('DATABASE_URL must be set in carelink_backend/.env.')
+_DB_IS_POSTGRES = _DATABASE_URL.startswith(('postgres://', 'postgresql://'))
+_DB_IS_LOCAL = urlsplit(_DATABASE_URL).hostname in ('localhost', '127.0.0.1', '::1')
+_DB_SSL_REQUIRED = os.getenv('CARELINK_DB_SSL_REQUIRE', 'false' if _DB_IS_LOCAL else 'true').strip().lower() in ('true', '1', 'yes')
 DATABASES = {
     'default': dj_database_url.parse(
         _DATABASE_URL,
-        conn_max_age=0,
+        conn_max_age=int(os.getenv("CARELINK_DB_CONN_MAX_AGE", "60")) if _DB_IS_POSTGRES else 0,
         # SSL applies to the hosted PostgreSQL database (Supabase), not local SQLite tests.
-        ssl_require=_DATABASE_URL.startswith(('postgres://', 'postgresql://')),
+        ssl_require=_DB_IS_POSTGRES and _DB_SSL_REQUIRED,
     )
 }
+# Keep PostgreSQL connections alive between requests; health-check on reuse.
+if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
+    DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+    # Compatible with direct and pooled PostgreSQL connections.
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
