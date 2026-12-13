@@ -143,6 +143,7 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
                 LabOfferingSelector(
                   offeringFuture: offeringFuture,
                   selectedOffering: offering,
+                  enabled: !isAdding,
                   onSelect: selectOffering,
                   onRetry: reload,
                 ),
@@ -178,6 +179,7 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
                   collectionMethod: collectionMethod,
                   offering: offering,
                   addressController: addressController,
+                  enabled: !isAdding,
                   onChanged: (method) {
                     if (isAdding) return;
                     setState(() => collectionMethod = method);

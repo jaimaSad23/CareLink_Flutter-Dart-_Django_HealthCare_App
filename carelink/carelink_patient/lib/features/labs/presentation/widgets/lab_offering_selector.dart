@@ -14,12 +14,14 @@ class LabOfferingSelector extends StatelessWidget {
     required this.selectedOffering,
     required this.onSelect,
     required this.onRetry,
+    this.enabled = true,
   });
 
   final Future<List<LabOffering>> offeringFuture;
   final LabOffering? selectedOffering;
   final ValueChanged<LabOffering> onSelect;
   final VoidCallback onRetry;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class LabOfferingSelector extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return LabError(message: snapshot.error.toString(), retry: onRetry);
+          return enabled ? LabError(message: snapshot.error.toString(), retry: onRetry) : const Text('Could not load diagnostic centers.');
         }
         final options = snapshot.data!;
         if (options.isEmpty) {
@@ -48,7 +50,7 @@ class LabOfferingSelector extends StatelessWidget {
                     children: [
                       Expanded(
                         child: InkWell(
-                          onTap: () => onSelect(option),
+                          onTap: enabled ? () => onSelect(option) : null,
                           child: Row(
                             children: [
                               Icon(
@@ -93,7 +95,7 @@ class LabOfferingSelector extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        onPressed: () => openCenterMap(context, option.center),
+                        onPressed: enabled ? () => openCenterMap(context, option.center) : null,
                         tooltip: 'See Map',
                         icon: const Icon(
                           Icons.location_on_outlined,

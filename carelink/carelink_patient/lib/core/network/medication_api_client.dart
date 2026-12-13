@@ -142,9 +142,7 @@ class ApiClient {
 
   // Most "login does not work" reports are a wrong server address, so show it.
   static const _unreachable =
-      'Cannot reach the CareLink server at ${ApiConfig.baseUrl}. Check that the '
-      'Django server is running and your internet connection. On an Android '
-      'emulator run the app with --dart-define=CARELINK_API_BASE_URL=http://10.0.2.2:8000';
+      'CareLink could not connect. Check your internet connection and try again.';
 
   dynamic _decode(http.Response response) {
     if (response.body.isEmpty) return null;
@@ -183,7 +181,7 @@ class ApiClient {
     }
     if (statusCode >= 500) {
       return ApiException(
-        'The CareLink server had a problem ($statusCode). Please try again shortly.',
+        'CareLink is temporarily unavailable. Please try again shortly.',
         statusCode: statusCode,
       );
     }

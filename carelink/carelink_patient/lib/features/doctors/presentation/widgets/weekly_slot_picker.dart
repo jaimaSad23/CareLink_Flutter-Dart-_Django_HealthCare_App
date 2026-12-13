@@ -14,6 +14,8 @@ class WeeklySlotPicker extends StatelessWidget {
     required this.onDayChanged,
     required this.onModeChanged,
     required this.onSlotChanged,
+    this.enabled = true,
+    this.slotLabels = const <int, String>{},
   });
 
   final List<DoctorSlot> slots;
@@ -23,6 +25,8 @@ class WeeklySlotPicker extends StatelessWidget {
   final ValueChanged<String> onDayChanged;
   final ValueChanged<String> onModeChanged;
   final ValueChanged<int> onSlotChanged;
+  final bool enabled;
+  final Map<int, String> slotLabels;
 
   static const green = Color(0xFF006B59);
   static const navy = Color(0xFF10183E);
@@ -79,7 +83,7 @@ class WeeklySlotPicker extends StatelessWidget {
                   labelStyle: TextStyle(
                     color: day == selectedDay ? Colors.white : navy,
                   ),
-                  onSelected: (_) => onDayChanged(day),
+                  onSelected: enabled ? (_) => onDayChanged(day) : null,
                 );
               },
             ),
@@ -94,25 +98,25 @@ class WeeklySlotPicker extends StatelessWidget {
             children: [
               for (final slot in times)
                 ChoiceChip(
-                  label: Text(timeLabel(slot.startTime)),
+                  label: Text(slotLabels[slot.id] ?? '${slots.indexOf(slot) + 1}. ${timeLabel(slot.startTime)}'),
                   selected: slot.id == selectedSlotId,
                   selectedColor: green,
                   labelStyle: TextStyle(
                     color: slot.id == selectedSlotId ? Colors.white : navy,
                   ),
-                  onSelected: (_) => onSlotChanged(slot.id),
+                  onSelected: enabled ? (_) => onSlotChanged(slot.id) : null,
                 ),
             ],
           ),
         const SizedBox(height: 24),
         section('Consultation Mode'),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final mode in ['video', 'physical']) ...[
-              if (mode == 'physical') const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => onModeChanged(mode),
+              OutlinedButton.icon(
+                  onPressed: enabled ? () => onModeChanged(mode) : null,
                   style: OutlinedButton.styleFrom(
                     backgroundColor: selectedMode == mode
                         ? const Color(0xFFE4F9F0)
@@ -133,7 +137,6 @@ class WeeklySlotPicker extends StatelessWidget {
                   label: Text(
                     mode == 'video' ? 'Video Call' : 'Physical Visit',
                   ),
-                ),
               ),
             ],
           ],

@@ -1,3 +1,4 @@
+import '../../../my_medication/data/reminder_service.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -139,6 +140,22 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
       if (mounted) setState(() => _photoError = e.toString());
     } finally {
       if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
+  bool _returning = false;
+  Future<void> _returnToMain() async {
+    if (_returning) return;
+    setState(() => _returning = true);
+    final epoch = AuthSession.generation;
+    try {
+      await _api.postJson('/api/patient/profile/family/return/', {});
+      await ReminderService.clearAccountReminders();
+      if (epoch == AuthSession.generation) AuthSession.returnToOwner();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _returning = false);
     }
   }
 
@@ -345,7 +362,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '@${account?.username ?? AuthSession.username ?? ''}',
+                  AuthSession.familyMode ? 'Family profile' : '@${account?.username ?? AuthSession.username ?? ''}',
                   style: const TextStyle(color: muted, fontSize: 14.2),
                 ),
                 if (account?.email.isNotEmpty == true)
@@ -443,12 +460,10 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                   'View and update your personal details',
                   _edit,
                 ),
-                _menuTile(
-                  Icons.groups_rounded,
-                  'Family Care Hub',
-                  'Manage family members and their health profiles',
-                  () => _open(const FamilyCarePage()),
-                ),
+                if (AuthSession.familyMode)
+                  _menuTile(Icons.switch_account_outlined, 'Return to main profile', 'Currently managing ${AuthSession.familyName}', _returnToMain)
+                else
+                  _menuTile(Icons.groups_rounded, 'Family Care Hub & Switch Profile', 'Add, edit or switch to a family profile', () => _open(const FamilyCarePage())),
                 _menuTile(
                   Icons.medical_information_outlined,
                   'Health Records',
@@ -475,6 +490,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
                   'View and manage your prescriptions',
                   () => _open(const ProfileHistoryPage(prescriptions: true)),
                 ),
+                if (!AuthSession.familyMode)
                 _menuTile(
                   Icons.verified_user_outlined,
                   'Account and Security',

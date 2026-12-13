@@ -4,8 +4,9 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
-from .models import AccountSession, ReportDownloadTicket
+from .models import AccountSession, ReportDownloadTicket, FamilyMember
 from django.db import transaction
+from django.core.exceptions import ObjectDoesNotExist
 
 
 def digest(value):
@@ -16,14 +17,34 @@ def role_for(user):
     return 'admin' if user.is_staff or user.is_superuser else 'patient'
 
 
-def issue_session(user):
+def issue_session(user, parent_session=None):
     role = role_for(user)
     token = secrets.token_urlsafe(32)
     AccountSession.objects.filter(user=user, expires_at__lte=timezone.now()).delete()
     session = AccountSession.objects.create(user=user, role=role, token_digest=digest(token), password_fingerprint=digest(user.password),
-        expires_at=timezone.now() + timedelta(hours=12) if role == 'admin' else timezone.now() + timedelta(days=7))
+        parent_session=parent_session, expires_at=parent_session.expires_at if parent_session else (timezone.now() + timedelta(hours=12) if role == 'admin' else timezone.now() + timedelta(days=7)))
     return {'token': token, 'role': role, 'username': user.get_username(),
             'expires_at': session.expires_at.isoformat()}
+
+
+def valid_session(session):
+    if session is None:
+        return False
+    user = session.user
+    if (not user.is_active or session.expires_at <= timezone.now() or
+            session.role != role_for(user) or
+            not secrets.compare_digest(session.password_fingerprint, digest(user.password))):
+        return False
+    if session.parent_session_id:
+        try:
+            parent = session.parent_session
+        except ObjectDoesNotExist:
+            return False
+        return (parent.parent_session_id is None and parent.role == 'patient' and
+                session.role == 'patient' and valid_session(parent) and
+                FamilyMember.objects.filter(owner=parent.user, patient=user).exists())
+    # Managed identities must never receive independent account sessions.
+    return not FamilyMember.objects.filter(patient=user).exists()
 
 
 class AccountAuthentication(BaseAuthentication):
@@ -40,9 +61,9 @@ class AccountAuthentication(BaseAuthentication):
             token = parts[1].decode('ascii')
         except UnicodeError:
             raise AuthenticationFailed('Invalid session credentials.') from None
-        session = AccountSession.objects.select_related('user').filter(token_digest=digest(token),
+        session = AccountSession.objects.select_related('user', 'parent_session__user').filter(token_digest=digest(token),
             expires_at__gt=timezone.now(), user__is_active=True).first()
-        if session is None or session.role != role_for(session.user) or not secrets.compare_digest(session.password_fingerprint, digest(session.user.password)):
+        if not valid_session(session):
             raise AuthenticationFailed('Your session has expired. Log in again.')
         return session.user, session
 
@@ -80,8 +101,7 @@ class ReportTicketAuthentication(BaseAuthentication):
             raise AuthenticationFailed('The download link has expired. Open the report again in CareLink.')
         session = ticket.session
         user = session.user
-        if (not user.is_active or role_for(user) != 'patient' or session.role != 'patient' or
-                session.expires_at <= timezone.now() or not secrets.compare_digest(session.password_fingerprint, digest(user.password))):
+        if session.role != 'patient' or not valid_session(session):
             raise AuthenticationFailed('Your session has expired.')
         ticket.delete()
         return user, session

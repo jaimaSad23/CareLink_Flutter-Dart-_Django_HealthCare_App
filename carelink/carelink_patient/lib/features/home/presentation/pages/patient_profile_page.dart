@@ -1,3 +1,4 @@
+import '../../../../core/network/auth_session.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
@@ -203,7 +204,7 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
                             ),
                           ),
                           Text(
-                            account.username,
+                            AuthSession.familyMode ? 'Family profile' : account.username,
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: muted),
                           ),

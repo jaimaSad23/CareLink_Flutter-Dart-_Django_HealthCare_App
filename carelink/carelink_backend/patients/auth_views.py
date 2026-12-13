@@ -160,7 +160,8 @@ class SessionView(PrivateView):
 
 class LogoutView(SessionView):
     def post(self, request):
-        request.auth.delete()
+        session = request.auth
+        (session.parent_session if session.parent_session_id else session).delete()
         return Response(status=204)
 
 

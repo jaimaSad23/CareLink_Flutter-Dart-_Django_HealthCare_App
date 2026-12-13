@@ -6,6 +6,7 @@ import 'core/widgets/notification_icon.dart';
 import 'features/cart/data/lab_cart_service.dart';
 import 'features/cart/data/medicine_cart_service.dart';
 import 'features/my_medication/data/reminder_service.dart';
+import 'features/my_medication/data/medicine_api_service.dart';
 import 'features/authentication.dart';
 
 import 'features/labs/presentation/pages/lab_tests_page.dart';
@@ -37,10 +38,12 @@ class _CareLinkAppState extends State<CareLinkApp> {
   bool _checking = AuthSession.token != null;
   String? _startupError;
   int _generation = AuthSession.generation;
+  bool _wasFamily = AuthSession.familyMode;
   @override
   void initState() {
     super.initState();
     AuthSession.changes.addListener(_sessionChanged);
+    if (AuthSession.refreshRemindersOnRestore) { _refreshActiveReminders(); }
     if (_checking)
       _validateSession();
     else
@@ -53,6 +56,21 @@ class _CareLinkAppState extends State<CareLinkApp> {
     super.dispose();
   }
 
+  Future<void> _refreshActiveReminders() async {
+    final epoch = AuthSession.generation;
+    await ReminderService.clearAccountReminders();
+    bool refreshed = AuthSession.role != 'patient';
+    if (AuthSession.role == 'patient' && epoch == AuthSession.generation) {
+      try {
+        final rows = await MedicineApiService().fetchMedicines();
+        if (epoch == AuthSession.generation) refreshed = await ReminderService.syncAll(rows);
+      } catch (_) {
+        // The medication page can refresh reminders when connectivity returns.
+      }
+    }
+    if (refreshed && epoch == AuthSession.generation && !AuthSession.familyMode) await AuthSession.clearFamilyMarker();
+  }
+
   void _sessionChanged() {
     if (!mounted) return;
     if (_generation != AuthSession.generation) {
@@ -60,8 +78,12 @@ class _CareLinkAppState extends State<CareLinkApp> {
       MedicineCartService.resetBadge();
       LabCartService.resetBadge();
       NotificationIcon.resetBadge();
-      if (AuthSession.role != 'patient')
+      if (AuthSession.role != 'patient') {
         ReminderService.clearAccountReminders();
+      } else if (AuthSession.familyMode || _wasFamily) {
+        _refreshActiveReminders();
+      }
+      _wasFamily = AuthSession.familyMode;
     }
     setState(() {
       _checking = false;
@@ -207,7 +229,27 @@ class _CareLinkAppState extends State<CareLinkApp> {
           highlightColor: mintPressed.withValues(alpha: .14),
           hoverColor: mintPressed.withValues(alpha: .12),
         ),
-        child: child!,
+        child: AuthSession.familyMode
+            ? Column(
+                children: [
+                  Material(
+                    color: const Color(0xFF087D62),
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: Row(children: [
+                          const Icon(Icons.groups_outlined, color: Colors.white, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('Family profile: ${AuthSession.familyName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child!)),
+                ],
+              )
+            : child!,
       );
     },
     home: _home(),

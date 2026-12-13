@@ -12,12 +12,16 @@ class LabCollectionSelector extends StatelessWidget {
     required this.offering,
     required this.addressController,
     required this.onChanged,
+    this.enabled = true,
+    this.onAddressChanged,
   });
 
   final String collectionMethod;
   final LabOffering? offering;
   final TextEditingController addressController;
   final ValueChanged<String> onChanged;
+  final bool enabled;
+  final ValueChanged<String>? onAddressChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,8 @@ class LabCollectionSelector extends StatelessWidget {
             subtitle: const Text(
               'Go to the selected center for sample collection.',
             ),
-            onTap: () => onChanged('center'),
+            enabled: enabled,
+            onTap: enabled ? () => onChanged('center') : null,
           ),
           const Divider(height: 1),
           ListTile(
@@ -60,15 +65,17 @@ class LabCollectionSelector extends StatelessWidget {
                   ? 'Collection fee: ${labMoney(offering!.homeFee)}'
                   : 'Not available for this offering.',
             ),
-            enabled: offering?.homeCollection == true,
-            onTap: offering?.homeCollection == true
+            enabled: enabled && offering?.homeCollection == true,
+            onTap: enabled && offering?.homeCollection == true
                 ? () => onChanged('home')
                 : null,
           ),
           if (collectionMethod == 'home')
             TextField(
               controller: addressController,
-              maxLength: 300,
+              enabled: enabled,
+              onChanged: onAddressChanged,
+              maxLength: 250,
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Collection address',

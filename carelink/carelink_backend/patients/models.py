@@ -43,6 +43,7 @@ class PatientHealthProfile(models.Model):
 class AccountSession(models.Model):
     token_digest = models.CharField(max_length=64, primary_key=True, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='carelink_sessions')
+    parent_session = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="dependent_sessions")
     password_fingerprint = models.CharField(max_length=64, editable=False)
     role = models.CharField(max_length=8, choices=[('patient', 'Patient'), ('admin', 'Admin')])
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,6 +59,7 @@ class ReportDownloadTicket(models.Model):
 
 class FamilyMember(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='family_members')
+    patient = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="managed_family_profile")
     full_name = models.CharField(max_length=150)
     relationship = models.CharField(max_length=40)
     date_of_birth = models.DateField(null=True, blank=True)

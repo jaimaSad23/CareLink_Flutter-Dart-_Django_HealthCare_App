@@ -26,14 +26,14 @@ abstract final class AIChatService {
       data = jsonDecode(utf8.decode(response.bodyBytes));
     } catch (_) {
       throw AIChatException(
-        'Invalid server response (${response.statusCode}).',
+        'CareLink returned an unexpected response. Please try again.',
       );
     }
     if (response.statusCode != 200 || data is! Map<String, dynamic>) {
       final detail = data is Map ? data['detail'] ?? data['error'] : null;
       throw AIChatException(
         detail?.toString() ??
-            'Request failed (${response.statusCode}). Check the backend.',
+            'CareLink could not complete your request. Please try again.',
       );
     }
     return data;
@@ -123,7 +123,7 @@ abstract final class AIChatService {
     final data = _decode(response);
     if (data['actions_version'] != 2) {
       throw const AIChatException(
-        'Interactive chat backend is outdated. Deploy the matching AI update to Oregon.',
+        'An application update is required to use interactive chat features.',
       );
     }
     return ChatMessage(

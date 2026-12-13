@@ -1,3 +1,4 @@
+import '../../../my_medication/data/reminder_service.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/auth_session.dart';
@@ -199,6 +200,26 @@ class FamilyCarePage extends StatefulWidget {
 
 class _FamilyCarePageState extends State<FamilyCarePage> {
   late Future<List<Map<String, dynamic>>> _future;
+  bool _switching = false;
+
+  Future<void> _switch(Map<String, dynamic> member) async {
+    if (_switching) return;
+    setState(() => _switching = true);
+    final generation = AuthSession.generation;
+    try {
+      final data = await _api.postJson('${_profilePath}family/${member['id']}/switch/', {}) as Map<String, dynamic>;
+      if (!mounted || generation != AuthSession.generation) return;
+      await AuthSession.markFamilySwitch();
+      await ReminderService.clearAccountReminders();
+      if (!mounted || generation != AuthSession.generation) return;
+      AuthSession.useFamily(data);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _switching = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -254,7 +275,7 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
       foregroundColor: navy,
     ),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => _edit(),
+      onPressed: _switching ? null : () => _edit(),
       icon: const Icon(Icons.add),
       label: const Text('Add family member'),
     ),
@@ -273,7 +294,7 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
               const Text(
-                'Keep private family health profiles here. These are separate notes, not linked CareLink accounts. Only add information you have permission to manage.',
+                'Add family members you are authorized to care for. Switch to their profile to manage their separate health records, appointments and carts. Medication reminders on this device follow the active profile.',
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 16),
@@ -281,7 +302,10 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
               for (final member in members)
                 Card(
                   color: Colors.white,
-                  child: ListTile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                    ListTile(
                     contentPadding: const EdgeInsets.all(12),
                     leading: const CircleAvatar(
                       backgroundColor: mint,
@@ -298,12 +322,30 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
                       '${_display(member['relationship'])}\nDate of birth: ${_display(member['date_of_birth'])}\nHeight: ${_display(member['height_cm'])} cm · Weight: ${_display(member['weight_kg'])} kg',
                     ),
                     isThreeLine: true,
-                    onTap: () => _edit(member),
-                    trailing: IconButton(
-                      tooltip: 'Remove family member',
-                      onPressed: () => _remove(member),
-                      icon: const Icon(Icons.delete_outline, color: danger),
+                    onTap: _switching ? null : () => _edit(member),
+                    trailing: PopupMenuButton<String>(
+                      enabled: !_switching,
+                      onSelected: (choice) {
+                        if (choice == 'switch') { _switch(member); }
+                        if (choice == 'edit') { _edit(member); }
+                        if (choice == 'remove') { _remove(member); }
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'switch', child: Text('Switch to profile')),
+                        const PopupMenuItem(value: 'edit', child: Text('Edit profile')),
+                        if (member['linked'] != true) const PopupMenuItem(value: 'remove', child: Text('Remove profile')),
+                      ],
                     ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: FilledButton.icon(
+                        onPressed: _switching ? null : () => _switch(member),
+                        icon: const Icon(Icons.switch_account_outlined),
+                        label: const Text('Switch to profile'),
+                      ),
+                    ),
+                    ],
                   ),
                 ),
             ],

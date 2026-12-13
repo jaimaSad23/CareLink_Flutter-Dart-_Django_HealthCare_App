@@ -136,7 +136,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         );
       _appendLocal(
         call
-            ? 'Calling 999 now. If your phone shows the dialer instead, press the green Call button.'
+            ? 'Opening your emergency dialer with 999. Press Call to connect immediately.'
             : nearNumber
             ? 'Did you mean to call 999? If you need emergency help, use the red Call 999 button below, then press Call in the phone app.'
             : 'Your symptoms could be urgent. If you are seriously ill, have trouble breathing, chest pain, or feel unsafe, seek emergency help now. Call 999 in Bangladesh. Do not wait for an AI response.',
@@ -181,7 +181,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       if (!mounted) return;
       setState(() {
         _messages.remove(message);
-        _error = e is AIChatException ? e.message : 'Could not reach the AI assistant. Check your connection and backend.';
+        _error = e is AIChatException ? e.message : 'Could not reach the AI assistant. Check your connection and try again.';
         _failedText = text;
         _failedLabel = displayText;
         _failedAttachment = attachment;

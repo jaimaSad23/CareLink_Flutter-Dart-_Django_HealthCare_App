@@ -7,10 +7,45 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 abstract final class AuthSession {
   static const _storage = FlutterSecureStorage();
   static const _key = 'carelink.account.session.v1';
+  static const _familyMarker = 'carelink.family.reminder-refresh';
+  static bool refreshRemindersOnRestore = false;
+
+  static Future<void> markFamilySwitch() => _storage.write(key: _familyMarker, value: '1');
+  static Future<void> clearFamilyMarker() async {
+    try { await _storage.delete(key: _familyMarker); } catch (_) {}
+  }
   static final changes = ValueNotifier<int>(0);
   static String? token, role, username;
   static Map<String, dynamic>? registration;
   static int generation = 0;
+  static String? _ownerToken, _ownerUsername, familyName;
+  static bool get familyMode => _ownerToken != null;
+
+  static void useFamily(Map<String, dynamic> data) {
+    final value = data['token'];
+    if (familyMode || token == null || role != 'patient' || value is! String || value.isEmpty || data['role'] != 'patient') {
+      throw StateError('Could not switch family profile.');
+    }
+    _ownerToken = token;
+    _ownerUsername = username;
+    token = value;
+    username = data['username']?.toString();
+    familyName = data['display_name']?.toString() ?? 'Family profile';
+    generation++;
+    changes.value++;
+  }
+
+  static void returnToOwner() {
+    if (!familyMode) return;
+    token = _ownerToken;
+    username = _ownerUsername;
+    _ownerToken = null;
+    _ownerUsername = null;
+    familyName = null;
+    generation++;
+    changes.value++;
+  }
+
   static Future<void> _pending = Future.value();
 
   static Map<String, String> get headers => {
@@ -19,6 +54,7 @@ abstract final class AuthSession {
 
   static Future<void> restore() async {
     try {
+      refreshRemindersOnRestore = await _storage.read(key: _familyMarker) == '1';
       final raw = await _storage.read(key: _key);
       if (raw == null) return;
       final data = jsonDecode(raw) as Map<String, dynamic>;
@@ -78,6 +114,9 @@ abstract final class AuthSession {
       // Still allow the account to be used in memory if device secure storage is unavailable.
       // Registration must not lose the one-time recovery code after the server creates the account.
     }
+    _ownerToken = null;
+    _ownerUsername = null;
+    familyName = null;
     token = value;
     role = accountRole;
     username = data['username']?.toString() ?? '';
@@ -92,6 +131,9 @@ abstract final class AuthSession {
   }
 
   static Future<void> clear() {
+    _ownerToken = null;
+    _ownerUsername = null;
+    familyName = null;
     token = null;
     role = null;
     username = null;
@@ -100,6 +142,7 @@ abstract final class AuthSession {
     changes.value++;
     _pending = _pending.catchError((Object _) {}).then((_) async {
       await _storage.delete(key: _key);
+      await clearFamilyMarker();
     });
     return _pending;
   }

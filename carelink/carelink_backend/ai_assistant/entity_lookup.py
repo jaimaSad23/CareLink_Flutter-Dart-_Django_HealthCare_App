@@ -125,7 +125,7 @@ def doctor_name_request(text):
     words = words_of(text)
     booking = bool(BOOKING_RE.search(' '.join(words)))
     for i, word in enumerate(words):
-        if word in ('dr', 'doctor', 'docter', 'doc'):
+        if word in ('dr', 'doctor', 'docter', 'doc', 'drs', 'doctors'):
             rest = words[i + 1:]
             if rest[:1] == ['id'] or (rest[:1] and rest[0].isdigit()):
                 return [], True, booking
@@ -173,6 +173,8 @@ def specialty_in(text, specialties=None):
 
 def _name_score(query_words, doctor):
     target = doctor_words(doctor.full_name)
+    if not target or not query_words:
+        return 0.0
     whole = difflib.SequenceMatcher(None, ' '.join(query_words), ' '.join(target)).ratio()
     per_word = [max(difflib.SequenceMatcher(None, q, t).ratio() for t in target) for q in query_words]
     return max(whole, sum(per_word) / len(per_word))
@@ -180,6 +182,9 @@ def _name_score(query_words, doctor):
 
 def find_doctors_by_name(name_words):
     """(exact_or_partial_matches, closest_suggestions)."""
+    name_words = doctor_words(' '.join(name_words))
+    if not name_words:
+        return [], []
     doctors = list(Doctor.objects.filter(is_active=True))
     wanted = ' '.join(name_words)
     exact = [d for d in doctors if ' '.join(doctor_words(d.full_name)) == wanted]
@@ -196,7 +201,7 @@ def find_doctors_by_name(name_words):
         return partial, []
     scored = sorted(((round(_name_score(name_words, d), 3), d) for d in doctors),
                     key=lambda pair: (-pair[0], -(pair[1].rating or 0), pair[1].pk))
-    return [], [d for score, d in scored if score >= 0.34][:5] or [d for _, d in scored[:5]]
+    return [], [d for score, d in scored if score >= 0.45][:5]
 
 
 def doctor_summary(doctor):
@@ -436,6 +441,12 @@ def lookup_reply(query, plain, available_slots, doctor_list):
         # "book appointment for cbc" or "appointment with a cardiologist" is not a doctor's name.
         if specialty_in(named, specialties) or (not explicit and (tests_in(named) or medicines_in(named, False))):
             name_words = []
+    # A bare full name may select a real doctor, but don't turn normal greetings or symptoms into name searches.
+    if not name_words and not explicit and not symptomish and not interpretive and not named_specialty and 2 <= word_count <= 5:
+        candidate = doctor_words(query)
+        if candidate and any(' '.join(doctor_words(d.full_name)) == ' '.join(candidate)
+                             for d in Doctor.objects.filter(is_active=True).only('full_name')):
+            name_words = candidate
     if name_words and (not symptomish or (explicit and booking)):
         exact, suggestions = find_doctors_by_name(name_words)
         shown = ' '.join(w.capitalize() for w in name_words)
@@ -447,7 +458,7 @@ def lookup_reply(query, plain, available_slots, doctor_list):
             return doctor_matches_reply(
                 suggestions, plain,
                 f'I could not find a doctor named “{shown}” in CareLink. These doctors have the closest names:')
-        return plain(f'I could not find a doctor named “{shown}”, and no doctors are listed right now.')
+        return plain(f'I could not find a doctor named “{shown}” or a close name match. Please try another spelling or choose a specialty.', {'specialties': specialties[:12]})
     if named_specialty and not symptomish and (booking or explicit or LIST_RE.search(text) or word_count <= 3):
         return doctor_list(named_specialty)
     if (booking and (explicit or 'appointment' in text) and not symptomish and not interpretive

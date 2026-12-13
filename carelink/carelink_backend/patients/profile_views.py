@@ -1,5 +1,6 @@
 """Authenticated profile hub: private photo, family notes, histories and password change."""
 import base64
+import uuid
 from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 from django.contrib.auth import get_user_model
@@ -7,13 +8,13 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from .auth_views import PrivateView, check_password_rules
-from .authentication import PatientAuthentication
+from .authentication import PatientAuthentication, issue_session
 from .models import PatientHealthProfile, FamilyMember, AccountSession
 
 
@@ -59,8 +60,13 @@ class ProfilePhotoView(PatientProfileView):
 class FamilySerializer(serializers.ModelSerializer):
     class Meta:
         model = FamilyMember
-        fields = ('id', 'full_name', 'relationship', 'date_of_birth', 'height_cm', 'weight_kg')
-        read_only_fields = ('id',)
+        fields = ('id', 'full_name', 'relationship', 'date_of_birth', 'height_cm', 'weight_kg', 'linked')
+        read_only_fields = ('id', 'linked')
+
+    linked = serializers.SerializerMethodField()
+
+    def get_linked(self, obj):
+        return obj.patient_id is not None
 
     def validate_date_of_birth(self, value):
         if value and value > timezone.localdate():
@@ -68,12 +74,61 @@ class FamilySerializer(serializers.ModelSerializer):
         return value
 
 
+def require_owner(request):
+    if getattr(request.auth, 'parent_session_id', None):
+        raise PermissionDenied('Switch to your main profile to manage family members or account security.')
+
+
+def sync_family_identity(member):
+    """Copy owner-approved profile details to the isolated patient identity."""
+    if not member.patient_id:
+        user = get_user_model()(username='family_' + uuid.uuid4().hex)
+        user.set_unusable_password()
+        user.save()
+        member.patient = user
+        member.save(update_fields=['patient'])
+    user = member.patient
+    # Django's first/last name fields each support up to 150 characters.
+    user.first_name, user.last_name = member.full_name, ''
+    user.save(update_fields=['first_name', 'last_name'])
+    PatientHealthProfile.objects.update_or_create(patient=user, defaults={
+        'date_of_birth': member.date_of_birth, 'height_cm': member.height_cm,
+        'weight_kg': member.weight_kg,
+    })
+    return user
+
+
+class FamilySwitchView(PatientProfileView):
+    @transaction.atomic
+    def post(self, request, member_id):
+        require_owner(request)
+        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=request.user)
+        user = sync_family_identity(member) if not member.patient_id else member.patient
+        if not user.is_active or user.is_staff or user.is_superuser:
+            raise PermissionDenied('This family profile is unavailable.')
+        # Only one active dependent session per owner session.
+        AccountSession.objects.filter(parent_session=request.auth).delete()
+        result = issue_session(user, parent_session=request.auth)
+        result['display_name'] = user.get_full_name() or member.full_name
+        return Response(result)
+
+
+class FamilyReturnView(PatientProfileView):
+    def post(self, request):
+        if not request.auth.parent_session_id:
+            raise ValidationError({'detail': 'You are already using your main profile.'})
+        request.auth.delete()
+        return Response(status=204)
+
+
 class FamilyView(PatientProfileView):
     def get(self, request):
+        require_owner(request)
         return Response({'results': FamilySerializer(FamilyMember.objects.filter(owner=request.user), many=True).data})
 
     @transaction.atomic
     def post(self, request):
+        require_owner(request)
         get_user_model().objects.select_for_update().get(pk=request.user.pk)
         if FamilyMember.objects.filter(owner=request.user).count() >= 20:
             raise ValidationError({'detail': 'You can store up to 20 family profiles.'})
@@ -84,15 +139,24 @@ class FamilyView(PatientProfileView):
 
 
 class FamilyDetailView(PatientProfileView):
+    @transaction.atomic
     def patch(self, request, member_id):
-        member = get_object_or_404(FamilyMember, pk=member_id, owner=request.user)
+        require_owner(request)
+        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=request.user)
         serializer = FamilySerializer(member, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        if member.patient_id:
+            sync_family_identity(member)
         return Response(serializer.data)
 
+    @transaction.atomic
     def delete(self, request, member_id):
-        get_object_or_404(FamilyMember, pk=member_id, owner=request.user).delete()
+        require_owner(request)
+        member = get_object_or_404(FamilyMember.objects.select_for_update(), pk=member_id, owner=request.user)
+        if member.patient_id:
+            raise ValidationError({"detail": "This profile has a patient identity. Contact support to remove it without losing medical records."})
+        member.delete()
         return Response(status=204)
 
 
@@ -137,6 +201,7 @@ class PasswordChangeView(PatientProfileView):
     throttle_scope = 'account_recover'
     @transaction.atomic
     def post(self, request):
+        require_owner(request)
         serializer = PasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

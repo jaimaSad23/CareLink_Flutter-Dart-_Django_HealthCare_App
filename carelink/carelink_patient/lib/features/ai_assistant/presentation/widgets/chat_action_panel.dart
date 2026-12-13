@@ -7,6 +7,9 @@ import '../../../../core/widgets/carelink_ui.dart';
 import '../../../appointments/domain/appointment_receipt.dart';
 import '../../../doctors/presentation/pages/doctor_profile_page.dart';
 import '../../../doctors/presentation/widgets/doctor_avatar.dart';
+import '../../../doctors/presentation/widgets/weekly_slot_picker.dart';
+import '../../../labs/presentation/widgets/lab_offering_selector.dart';
+import '../../../labs/presentation/widgets/lab_collection_selector.dart';
 import '../../../cart/data/medicine_cart_service.dart';
 import '../../../cart/data/lab_cart_service.dart';
 import '../../../doctors/data/doctor_api_service.dart';
@@ -49,6 +52,9 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   bool _working = false, _showLabs = false, _doctorAnswered = false;
   Future<List<Doctor>>? _doctorFuture;
   Future<List<DoctorSlot>>? _slotFuture;
+  String? _doctorDay;
+  String _doctorMode = 'video';
+  int? _doctorSlot;
   Future<List<Doctor>>? _profileFuture;
   Future<List<Doctor>>? _matchesFuture;
   final Set<int> _labOpen = {};
@@ -500,28 +506,34 @@ class _ChatActionPanelState extends State<ChatActionPanel>
           return const Text(
             'No listed schedules remain available. Ask to see the doctor list again.',
           );
+        final days = DoctorSlotService.weekdays.where((d) => slots.any((s) => s.dayOfWeek == d));
+        final day = days.contains(_doctorDay) ? _doctorDay! : days.first;
+        final modes = slots.where((s) => s.dayOfWeek == day).map((s) => s.consultationType).toSet();
+        final mode = _doctorDay == day ? _doctorMode : (modes.contains(_doctorMode) ? _doctorMode : modes.first);
+        final options = slots.where((s) => s.dayOfWeek == day && s.consultationType == mode).toList();
+        final slot = options.isEmpty ? null : options.firstWhere((s) => s.id == _doctorSlot, orElse: () => options.first);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final slot in slots)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _ChoiceTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: '${ids.indexOf(slot.id) + 1}. ${slot.dayOfWeek}',
-                  detail:
-                      '${_shortTime(slot.startTime)}${slot.endTime == null || slot.endTime!.isEmpty ? '' : ' – ${_shortTime(slot.endTime!)}'}',
-                  caption: slot.consultationType == 'video'
-                      ? 'Video consultation'
-                      : 'In-person consultation',
-                  onTap: active
-                      ? () => widget.onSelection(
-                          'slot id ${slot.id}',
-                          '${slot.dayOfWeek}, ${_shortTime(slot.startTime)} • ${slot.consultationType == 'video' ? 'Video' : 'In person'}',
-                        )
-                      : null,
-                ),
-              ),
+            WeeklySlotPicker(
+              slots: slots,
+              selectedDay: day,
+              selectedMode: mode,
+              selectedSlotId: slot?.id,
+              enabled: active,
+              slotLabels: {for (final s in slots) s.id: '${ids.indexOf(s.id) + 1}. ${_shortTime(s.startTime)}'},
+              onDayChanged: (value) => setState(() { _doctorDay = value; _doctorMode = mode; _doctorSlot = null; final dayModes = slots.where((s) => s.dayOfWeek == value).map((s) => s.consultationType).toSet(); if (!dayModes.contains(_doctorMode)) _doctorMode = dayModes.first; }),
+              onModeChanged: (value) => setState(() { _doctorDay = day; _doctorMode = value; _doctorSlot = null; }),
+              onSlotChanged: (value) => setState(() { _doctorDay = day; _doctorMode = mode; _doctorSlot = value; }),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: active && slot != null ? () => widget.onSelection(
+                'slot id ${slot.id}',
+                '${slot.dayOfWeek}, ${_shortTime(slot.startTime)} • ${slot.consultationType == 'video' ? 'Video' : 'In person'}',
+              ) : null,
+              child: const Text('Continue to booking'),
+            ),
           ],
         );
       },
@@ -967,7 +979,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
   LabOffering? _offering;
   LabSlot? _slot;
   int? _weekday;
-  String? _method;
+  String? _method = 'center';
   final _address = TextEditingController();
   bool _added = false, _saving = false;
   bool get active => widget.enabled && !_saving && !_added;
@@ -1010,7 +1022,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
         setState(() {
           _slot = null;
           _weekday = null;
-          _method = null;
+          _method = 'center';
           _slots = LabApiService.slots(offering.id);
         });
     } finally {
@@ -1037,54 +1049,18 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
         if (_added)
           const Text('Added to lab cart', style: TextStyle(color: green))
         else ...[
-          FutureBuilder<List<LabOffering>>(
-            future: _offerings,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done)
-                return const LinearProgressIndicator();
-              if (snap.hasError)
-                return TextButton(
-                  onPressed: active
-                      ? () => setState(
-                          () => _offerings = LabApiService.offerings(
-                            widget.testId,
-                          ),
-                        )
-                      : null,
-                  child: const Text('Retry centers'),
-                );
-              final rows = snap.data ?? [];
-              if (rows.isEmpty)
-                return const Text('No diagnostic centers available.');
-              return DropdownButton<LabOffering>(
-                isExpanded: true,
-                value: _offering,
-                hint: const Text('Choose diagnostic center'),
-                items: rows
-                    .map(
-                      (o) => DropdownMenuItem(
-                        value: o,
-                        child: Text(
-                          '${o.center.name} • ৳${o.fee}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: active
-                    ? (o) {
-                        if (o != null)
-                          setState(() {
-                            _offering = o;
-                            _slot = null;
-                            _weekday = null;
-                            _method = null;
-                            _slots = LabApiService.slots(o.id);
-                          });
-                      }
-                    : null,
-              );
-            },
+          LabOfferingSelector(
+            offeringFuture: _offerings,
+            selectedOffering: _offering,
+            enabled: active,
+            onRetry: () => setState(() {
+              _offering = null; _slot = null; _weekday = null; _method = 'center';
+              _offerings = LabApiService.offerings(widget.testId);
+            }),
+            onSelect: (o) => setState(() {
+              _offering = o; _slot = null; _weekday = null; _method = 'center';
+              _slots = LabApiService.slots(o.id);
+            }),
           ),
           if (_offering != null) ...[
             const SizedBox(height: 12),
@@ -1093,57 +1069,34 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
               selectedWeekday: _weekday,
               selectedSlot: _slot,
               enabled: active,
-              compact: true,
+              compact: false,
               onRetry: () => setState(() {
                 _weekday = null;
                 _slot = null;
-                _method = null;
+                _method = 'center';
                 _slots = LabApiService.slots(_offering!.id);
               }),
               onWeekdaySelected: (day) => setState(() {
                 _weekday = day;
                 _slot = null;
-                _method = null;
+                _method = 'center';
               }),
               onSlotSelected: (slot) => setState(() {
                 _slot = slot;
-                _method = null;
+                _method = 'center';
               }),
             ),
           ],
           if (_slot != null) ...[
-            const Text('How would you like your sample collected?'),
-            Wrap(
-              spacing: 6,
-              children: [
-                ChoiceChip(
-                  label: const Text('Visit diagnostic center'),
-                  selected: _method == 'center',
-                  onSelected: active
-                      ? (_) => setState(() => _method = 'center')
-                      : null,
-                ),
-                if (_offering?.homeCollection == true)
-                  ChoiceChip(
-                    label: const Text('Home collection'),
-                    selected: _method == 'home',
-                    onSelected: active
-                        ? (_) => setState(() => _method = 'home')
-                        : null,
-                  ),
-              ],
+            const Text('Collection Method', style: TextStyle(fontWeight: FontWeight.bold, color: navy)),
+            LabCollectionSelector(
+              collectionMethod: _method ?? 'center',
+              offering: _offering,
+              addressController: _address,
+              enabled: active,
+              onChanged: (value) => setState(() => _method = value),
+              onAddressChanged: (_) => setState(() {}),
             ),
-            if (_method == 'home')
-              TextField(
-                controller: _address,
-                enabled: active,
-                maxLength: 250,
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'Collection address',
-                  hintText: 'House, road and area',
-                ),
-              ),
             if (_method != null) ...[
               Text(
                 'Total: ৳${(_offering!.fee + (_method == 'home' ? _offering!.homeFee : 0)).toStringAsFixed(2)}',

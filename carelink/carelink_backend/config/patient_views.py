@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from patients.authentication import PatientAuthentication
-from patients.models import PatientHealthProfile
+from patients.models import PatientHealthProfile, FamilyMember
 from patients.serializers import PatientHealthProfileSerializer
 
 
@@ -38,6 +38,9 @@ class PatientAccountView(APIView):
 
     @transaction.atomic
     def patch(self, request):
+        # Acquire the managed-profile lock first, in the same order as owner edits.
+        if getattr(request.auth, 'parent_session_id', None):
+            FamilyMember.objects.select_for_update().get(patient=request.user, owner=request.auth.parent_session.user)
         # Serialize updates for the current patient, including the first profile creation.
         patient = get_user_model().objects.select_for_update().get(pk=request.user.pk)
         profile, _ = PatientHealthProfile.objects.get_or_create(patient=request.user)
@@ -51,6 +54,10 @@ class PatientAccountView(APIView):
         if 'email' in request.data:
             patient.email = serializers.EmailField(max_length=254).run_validation(request.data['email'])
         patient.save(update_fields=['first_name', 'last_name', 'email'])
+        if getattr(request.auth, 'parent_session_id', None):
+            FamilyMember.objects.filter(patient=patient, owner=request.auth.parent_session.user).update(
+                full_name=patient.get_full_name() or patient.get_username(), date_of_birth=profile.date_of_birth,
+                height_cm=profile.height_cm, weight_kg=profile.weight_kg)
         return self._response(patient, profile)
 
     def finalize_response(self, request, response, *args, **kwargs):
