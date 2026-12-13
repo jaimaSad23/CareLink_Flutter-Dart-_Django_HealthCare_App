@@ -147,6 +147,9 @@ if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
     # statements between requests; psycopg would prepare repeated queries
     # automatically and then fail. Harmless on direct/session connections.
     DATABASES['default'].setdefault('OPTIONS', {})['prepare_threshold'] = None
+    DATABASES['default']['OPTIONS'].setdefault(
+        'connect_timeout', int(os.getenv('CARELINK_DB_CONNECT_TIMEOUT', '8'))
+    )
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 

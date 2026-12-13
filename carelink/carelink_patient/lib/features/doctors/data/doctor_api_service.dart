@@ -5,7 +5,7 @@ import '../../../core/network/api_config.dart';
 import '../../../core/network/session_http.dart';
 
 class DoctorApiService {
-  static const String baseUrl = ApiConfig.doctorsUrl;
+  static String get baseUrl => ApiConfig.doctorsUrl;
 
   static Future<List<Doctor>> getDoctors() async {
     final response = await SessionHttp.shared.get(Uri.parse(baseUrl));

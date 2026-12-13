@@ -167,6 +167,12 @@ class ApiClient {
         fieldErrors: body,
       );
     }
+    if (statusCode >= 300 && statusCode < 400) {
+      return ApiException('Server redirected the request. Check the configured API address and HTTP/HTTPS.', statusCode: statusCode);
+    }
+    if (statusCode == 400) {
+      return ApiException('Server rejected the request. Check the API address and Django allowed hosts.', statusCode: statusCode);
+    }
     if (statusCode == 401) {
       return ApiException(
         'Invalid credentials or expired session.',
@@ -181,7 +187,7 @@ class ApiClient {
     }
     if (statusCode >= 500) {
       return ApiException(
-        'CareLink is temporarily unavailable. Please try again shortly.',
+        'CareLink server is unavailable (HTTP $statusCode). Check the backend and database connection.',
         statusCode: statusCode,
       );
     }

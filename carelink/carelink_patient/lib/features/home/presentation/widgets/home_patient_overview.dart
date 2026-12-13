@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/patient_account.dart';
+import '../../../../core/network/medication_api_client.dart';
 import 'home_header.dart';
 import 'home_health_summary.dart';
 import 'home_sections.dart';
@@ -39,9 +40,12 @@ class HomePatientOverview extends StatelessWidget {
               HomeCard(
                 child: Column(
                   children: [
-                    const Text(
-                      'Could not load patient information.',
-                      style: TextStyle(color: navy),
+                    Text(
+                      snapshot.error is ApiException
+                          ? (snapshot.error as ApiException).message
+                          : 'Could not load patient information.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: navy),
                     ),
                     TextButton(onPressed: onRetry, child: const Text('Retry')),
                   ],

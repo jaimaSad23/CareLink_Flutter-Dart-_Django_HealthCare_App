@@ -1,4 +1,7 @@
+import logging
 import time
+
+logger = logging.getLogger("carelink.health")
 
 from django.db import connection
 from django.http import JsonResponse
@@ -15,7 +18,9 @@ def health(request):
             cursor.fetchone()
         database = 'ok'
         status = 200
-    except Exception:
+    except Exception as exc:
+        # Do not expose DSNs, credentials or database exception text in public health.
+        logger.warning("Database health check failed (%s)", type(exc).__name__)
         database = 'unavailable'
         status = 503
     latency = round((time.perf_counter() - started) * 1000, 1)

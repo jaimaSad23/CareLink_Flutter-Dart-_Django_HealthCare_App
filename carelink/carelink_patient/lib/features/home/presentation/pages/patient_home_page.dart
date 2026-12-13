@@ -1,4 +1,4 @@
-import '../../../medicines/presentation/widgets/medicine_image.dart';
+import '../../../../core/network/auth_session.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
@@ -31,25 +31,26 @@ class _PatientHomePageState extends State<PatientHomePage> {
   void initState() {
     super.initState();
     _accountFuture = PatientAccountService.fetchAccount();
-    // Warm the shared cache after the first frame so Doctors, Medicines and
-    // Labs open instantly. Failures are ignored; each page retries itself.
+    // Never compete with the initial profile request or flood the DB pool.
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefetchTabs());
   }
 
-  void _prefetchTabs() {
-    for (final request in <Future<Object?> Function()>[
-      DoctorApiService.getDoctors,
-      () => MedicineApiService().getCategories(),
-      LabApiService.catalogue,
-    ]) {
-      request().then<void>((_) {}, onError: (Object _) {});
+  Future<void> _prefetchTabs() async {
+    final epoch = AuthSession.generation;
+    try {
+      await _accountFuture;
+      for (final request in <Future<Object?> Function()>[
+        DoctorApiService.getDoctors,
+        () => MedicineApiService().getCategories(),
+        () => MedicineApiService().getMedicines(),
+        LabApiService.catalogue,
+      ]) {
+        if (!mounted || epoch != AuthSession.generation) return;
+        await request();
+      }
+    } catch (_) {
+      // Stop warming on a failed request. Each tab can retry on demand.
     }
-    // Medicine list + photos: photos are saved on the phone so the
-    // medicine tab shows them instantly.
-    MedicineApiService().getMedicines().then<void>(
-      (items) => MedicineImage.warm(items.map((m) => m.imageUrl)),
-      onError: (Object _) {},
-    );
   }
 
   void _reloadAccount() {

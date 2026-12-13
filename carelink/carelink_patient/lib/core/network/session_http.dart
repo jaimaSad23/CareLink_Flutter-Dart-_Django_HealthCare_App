@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
+import 'package:flutter/foundation.dart';
 
 import 'api_config.dart';
 import 'auth_session.dart';
@@ -14,8 +16,12 @@ import 'auth_session.dart';
 /// again or switching tabs shows data instantly. Any change (POST, PATCH,
 /// DELETE) or a profile/account switch clears the cache.
 class SessionHttp extends http.BaseClient {
-  SessionHttp([http.Client? inner]) : _inner = inner ?? http.Client();
+  SessionHttp([http.Client? inner, this.readTimeout = const Duration(seconds: 15)])
+      : _inner = inner ?? IOClient(
+          HttpClient()..connectionTimeout = const Duration(seconds: 8),
+        );
   final http.Client _inner;
+  final Duration readTimeout;
   static final shared = SessionHttp();
 
   /// How long a GET response is reused without asking the server again.
@@ -24,6 +30,7 @@ class SessionHttp extends http.BaseClient {
   /// Data that must always be live (or must never be stored).
   static const _neverCache = [
     '/api/auth/',
+    '/api/health/',
     '/api/patient/notifications/',
     '/api/ai-chat',
     '/api/chat',
@@ -47,10 +54,12 @@ class SessionHttp extends http.BaseClient {
 
   static final Map<String, _Cached> _cache = {};
   static final Map<String, Future<_Cached>> _inFlight = {};
+  static int _revision = 0;
   static int _cacheGeneration = -1;
 
   /// Forget every stored response (pull-to-refresh, logout, profile switch).
   static void invalidate() {
+    _revision++;
     _cache.clear();
     _inFlight.clear();
   }
@@ -71,6 +80,7 @@ class SessionHttp extends http.BaseClient {
       invalidate();
       _cacheGeneration = epoch;
     }
+    request.headers.putIfAbsent('Accept', () => 'application/json');
     request.headers.addAll(AuthSession.headers);
     request.followRedirects = false;
 
@@ -81,6 +91,7 @@ class SessionHttp extends http.BaseClient {
       return result.toStreamed(request);
     }
 
+    final revision = _revision;
     final key = request.url.toString();
     final hit = _cache[key];
     if (hit != null && DateTime.now().difference(hit.at) < freshFor) {
@@ -89,22 +100,37 @@ class SessionHttp extends http.BaseClient {
     final persist = _persistable(request.url);
     if (persist && hit == null && _diskServed.add(key)) {
       final saved = await _CatalogueDisk.read(key);
-      if (saved != null) {
+      AuthSession.check(epoch);
+      if (saved != null && revision == _revision) {
         // Show the saved copy now; refresh memory and disk in the background.
-        unawaited(_refreshInBackground(request, key, epoch));
+        unawaited(_refreshInBackground(request, key, epoch, revision));
         return saved.toStreamed(request);
       }
     }
-    final shared = _inFlight[key] ??= _fetch(request, epoch).whenComplete(
-      () => _inFlight.remove(key),
-    );
+    AuthSession.check(epoch);
+    final shared = revision == _revision
+        ? _sharedGet(request, key, epoch)
+        : _fetch(request, epoch);
     final result = await shared;
     AuthSession.check(epoch);
-    if (result.status == 200 && epoch == AuthSession.generation) {
+    if (result.status == 200 && epoch == AuthSession.generation && revision == _revision) {
       _cache[key] = result;
       if (persist) unawaited(_CatalogueDisk.write(key, result.body));
     }
     return result.toStreamed(request);
+  }
+
+  // A caller timing out must not leave a permanently pending deduplicated GET.
+  // Identity check prevents an old completion removing a newer request.
+  Future<_Cached> _sharedGet(http.BaseRequest request, String key, int epoch) {
+    final existing = _inFlight[key];
+    if (existing != null) return existing;
+    late final Future<_Cached> pending;
+    pending = _fetch(request, epoch).whenComplete(() {
+      if (identical(_inFlight[key], pending)) _inFlight.remove(key);
+    });
+    _inFlight[key] = pending;
+    return pending;
   }
 
   static bool _persistable(Uri url) =>
@@ -114,14 +140,16 @@ class SessionHttp extends http.BaseClient {
     http.BaseRequest original,
     String key,
     int epoch,
+    int revision,
   ) async {
     try {
       final copy = http.Request('GET', original.url)
         ..headers.addAll(original.headers)
         ..followRedirects = false;
-      final result = await (_inFlight[key] ??= _fetch(copy, epoch)
-          .whenComplete(() => _inFlight.remove(key)));
-      if (result.status == 200 && epoch == AuthSession.generation) {
+      AuthSession.check(epoch);
+      if (revision != _revision) return;
+      final result = await _sharedGet(copy, key, epoch);
+      if (result.status == 200 && epoch == AuthSession.generation && revision == _revision) {
         _cache[key] = result;
         await _CatalogueDisk.write(key, result.body);
       }
@@ -131,8 +159,24 @@ class SessionHttp extends http.BaseClient {
   }
 
   Future<_Cached> _fetch(http.BaseRequest request, int epoch) async {
-    final streamed = await _inner.send(request);
-    final response = await http.Response.fromStream(streamed);
+    final watch = Stopwatch()..start();
+    final http.Response response;
+    try {
+      final transfer = _inner.send(request).then(http.Response.fromStream);
+      // GETs are read-only. Bound both headers and body, before the screen's
+      // 20-second deadline. Keep AI uploads and other mutations untouched.
+      response = request.method == 'GET'
+          ? await transfer.timeout(readTimeout)
+          : await transfer;
+    } catch (error) {
+      debugPrint('CareLink ${request.method} ${request.url.path}: '
+          '${error.runtimeType} after ${watch.elapsedMilliseconds}ms');
+      rethrow;
+    }
+    if (response.statusCode >= 300) {
+      debugPrint('CareLink ${request.method} ${request.url.path}: '
+          'HTTP ${response.statusCode} (${watch.elapsedMilliseconds}ms)');
+    }
     AuthSession.check(epoch);
     if (response.statusCode == 401) AuthSession.expired(epoch);
     return _Cached(
