@@ -8,6 +8,7 @@ import '../../data/lab_cart_service.dart';
 import '../../domain/lab_cart_item.dart';
 import '../../domain/lab_checkout_receipt.dart';
 import 'lab_checkout_success_page.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class LabCartPage extends StatefulWidget {
   const LabCartPage({super.key});
@@ -122,9 +123,9 @@ class _LabCartPageState extends State<LabCartPage> {
   );
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
-      backgroundColor: pageBackground,
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
       scrolledUnderElevation: 0,
       title: const Text(

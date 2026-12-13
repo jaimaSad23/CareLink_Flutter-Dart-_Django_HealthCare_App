@@ -11,6 +11,7 @@ import '../widgets/lab_booking_card.dart';
 import '../widgets/lab_ai_insights.dart';
 import 'lab_report_page.dart';
 import '../../../ai_assistant/presentation/pages/ai_assistant_page.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class LabResultsPage extends StatefulWidget {
   const LabResultsPage({super.key});
@@ -50,9 +51,9 @@ class _LabResultsPageState extends State<LabResultsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
-      backgroundColor: pageBackground,
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
       title: const Text(
         'Test Results',

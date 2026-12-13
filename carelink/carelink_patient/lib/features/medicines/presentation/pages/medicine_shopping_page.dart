@@ -191,7 +191,7 @@ class _MedicineShoppingPageState extends State<MedicineShoppingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: SafeArea(
         top: false,
         child: PatientBottomNavigation(selectedTab: 'Medicines'),

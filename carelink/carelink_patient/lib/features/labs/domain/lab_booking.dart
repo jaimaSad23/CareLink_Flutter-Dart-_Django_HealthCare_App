@@ -12,6 +12,7 @@ class LabBooking {
     required this.hasReport,
     required this.isSample,
     this.paymentStatus,
+    this.adminMessage,
   });
 
   final int id;
@@ -27,6 +28,9 @@ class LabBooking {
   final bool isSample;
   final String? paymentStatus;
 
+  /// Latest message sent from the CareLink admin portal, if any.
+  final String? adminMessage;
+
   factory LabBooking.fromJson(Map<String, dynamic> json) => LabBooking(
     id: json['id'] as int,
     testName: json['test_name'] as String,
@@ -40,5 +44,6 @@ class LabBooking {
     hasReport: json['has_report'] == true,
     isSample: json['is_sample'] == true,
     paymentStatus: json['payment_status'] as String?,
+    adminMessage: json['admin_message'] as String?,
   );
 }

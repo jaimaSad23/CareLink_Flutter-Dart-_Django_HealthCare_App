@@ -126,7 +126,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
     );
     if (!mounted || receipt == null) return;
     widget.onResult(
-      '✓ Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDate: ${receipt.appointmentDate}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}',
+      '✓ Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDay: ${receipt.dayOfWeek}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}',
     );
   }
 
@@ -1000,7 +1000,7 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
       if (!mounted) return;
       setState(() => _added = true);
       widget.onResult(
-        '✓ Added to lab cart: ${widget.name}\nCenter: ${offering.center.name}\nSchedule: ${labWeekday(slot.dayOfWeek)} • ${labWhen(context, slot.startsAt)}\nCollection: ${method == 'home' ? 'Home sample collection' : 'Visit diagnostic center'}\nFee: ৳${(offering.fee + (method == 'home' ? offering.homeFee : 0)).toStringAsFixed(2)}\nReview the lab cart to complete booking.',
+        '✓ Added to lab cart: ${widget.name}\nCenter: ${offering.center.name}\nSchedule: ${labWhen(context, slot.startsAt)}\nCollection: ${method == 'home' ? 'Home sample collection' : 'Visit diagnostic center'}\nFee: ৳${(offering.fee + (method == 'home' ? offering.homeFee : 0)).toStringAsFixed(2)}\nReview the lab cart to complete booking.',
       );
     } catch (_) {
       widget.onResult(

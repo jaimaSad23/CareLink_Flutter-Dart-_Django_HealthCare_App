@@ -14,6 +14,7 @@ import '../widgets/medicine_cart_promo.dart';
 import '../widgets/medicine_cart_summary.dart';
 import '../widgets/medicine_delivery_sheet.dart';
 import 'medicine_order_success_page.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class MedicineCartPage extends StatefulWidget {
   const MedicineCartPage({super.key});
@@ -157,9 +158,9 @@ class _MedicineCartPageState extends State<MedicineCartPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
-      backgroundColor: pageBackground,
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
       title: const Text(
         'Medicine Cart',

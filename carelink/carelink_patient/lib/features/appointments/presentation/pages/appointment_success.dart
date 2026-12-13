@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/appointment_receipt.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 /// Displays information already saved by Django. No extra POST is sent here.
 class AppointmentSuccessPage extends StatelessWidget {
@@ -51,7 +52,7 @@ class AppointmentSuccessPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFAAD7C6),
-    appBar: AppBar(
+    appBar: CareLinkAppBar(
       backgroundColor: Colors.transparent,
       title: const Text('Appointment Request'),
     ),
@@ -100,7 +101,6 @@ class AppointmentSuccessPage extends StatelessWidget {
                   line('Doctor', receipt.doctorName),
                   line('Specialty', receipt.specialty),
                   line('Hospital', receipt.hospital),
-                  line('Date', receipt.appointmentDate),
                   line('Day', receipt.dayOfWeek),
                   line('Time', displayTime),
                   line(

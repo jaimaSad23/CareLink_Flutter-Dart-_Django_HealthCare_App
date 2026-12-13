@@ -39,6 +39,13 @@ class VoiceService {
   bool _captureActive = false;
   int _captureEpoch = 0;
 
+  // Settings of the current capture, kept so recognition can restart once
+  // when the recognizer times out before the patient has started speaking.
+  String _captureLocale = 'en_IN';
+  ValueChanged<String>? _captureOnText;
+  int _restartsLeft = 0;
+  bool _restarting = false;
+
   void _finishCapture() {
     if (!_captureActive) return;
     _captureActive = false;
@@ -162,15 +169,32 @@ class VoiceService {
             _scheduleFinish();
           }
         },
-        onError: (_) {
+        onError: (error) {
+          if (!_captureActive) {
+            listening.value = false;
+            soundLevel.value = 0;
+            return;
+          }
+          final code = error.errorMsg;
+          final silence =
+              code == 'error_speech_timeout' || code == 'error_no_match';
+          // The recognizer often gives up if the patient pauses before
+          // speaking. Listen again once instead of losing the turn.
+          if (silence && _latestWords.isEmpty && _restartsLeft > 0) {
+            _restartsLeft--;
+            _restartCapture();
+            return;
+          }
           listening.value = false;
           soundLevel.value = 0;
-          // Do not auto-submit a possibly truncated result on recognition error.
-          if (_captureActive) {
+          // Android commonly reports error_no_match / error_client right
+          // after a phrase was recognised. Keep the words heard so far
+          // instead of discarding them; only clear them on a hard failure.
+          if (!silence && error.permanent && code != 'error_client') {
             _latestWords = '';
             _alternateEmergency = false;
-            _finishCapture();
           }
+          _finishCapture();
         },
       );
     } catch (_) {
@@ -219,13 +243,36 @@ class VoiceService {
     _latestWords = '';
     _alternateEmergency = false;
     _finishCallback = onFinal;
+    _captureLocale = locale;
+    _captureOnText = onText;
+    _restartsLeft = 1;
     _captureActive = true;
     listening.value = true;
+    return _listen(epoch);
+  }
+
+  /// Restarts recognition in the same capture after a silent timeout.
+  void _restartCapture() {
+    if (_restarting) return;
+    _restarting = true;
+    final epoch = _captureEpoch;
+    _finalTimer?.cancel();
+    Future<void>.delayed(const Duration(milliseconds: 250), () async {
+      _restarting = false;
+      if (!_captureActive || epoch != _captureEpoch) return;
+      final ok = await _listen(epoch);
+      if (!ok && epoch == _captureEpoch) _finishCapture();
+    });
+  }
+
+  Future<bool> _listen(int epoch) async {
+    final onText = _captureOnText;
     try {
       await _speech.listen(
-        localeId: locale,
-        listenFor: const Duration(seconds: 45),
-        pauseFor: const Duration(seconds: 4),
+        localeId: _captureLocale,
+        listenFor: const Duration(seconds: 60),
+        // Give patients time to think between phrases.
+        pauseFor: const Duration(seconds: 5),
         listenOptions: stt.SpeechListenOptions(
           partialResults: true,
           cancelOnError: true,
@@ -250,7 +297,7 @@ class VoiceService {
           );
           if (words.isNotEmpty) {
             _latestWords = words;
-            onText(words);
+            onText?.call(words);
           }
           if (result.finalResult) _finishCapture();
         },

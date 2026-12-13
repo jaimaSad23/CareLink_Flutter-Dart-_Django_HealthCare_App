@@ -117,7 +117,7 @@ class _FindDoctorPageState extends State<FindDoctorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       body: PostLoginBackground(
         child: SafeArea(
           child: Stack(

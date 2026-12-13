@@ -7,7 +7,7 @@ const deepMint = Color(0xFF27765F);
 const mint = Color(0xFFE5FAF2);
 const muted = Color(0xFF49665F);
 
-const pageBackground = Color(0xFFAAD7C6);
+const pageBackground = Color(0xFFE2F4EB);
 const glassMint = Color(0xFFEEFBF5);
 const cardBorder = Color(0xFFD3EDE2);
 const danger = Color(0xFFE53935);

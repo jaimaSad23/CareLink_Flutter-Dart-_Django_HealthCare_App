@@ -100,8 +100,16 @@ class AppointmentHistoryView(PatientProfileView):
     def get(self, request):
         from doctors.models import Appointment
         rows = Appointment.objects.filter(patient=request.user).select_related('doctor', 'slot__doctor').order_by('-created_at', '-pk')[:100]
+        from portal.services import latest_reply
         return Response({'results': [{'id': row.pk, 'doctor': (row.doctor or row.slot.doctor).full_name,
             'status': row.status, 'created_at': row.created_at.isoformat(),
+            'day_of_week': (row.patient_card or {}).get('day_of_week') or row.slot.day_of_week,
+            'time': row.slot.start_time.strftime('%H:%M:%S'),
+            'consultation_type': row.slot.consultation_type,
+            'doctor_photo': (row.doctor or row.slot.doctor).photo_url,
+            'specialty': (row.doctor or row.slot.doctor).specialty,
+            'hospital': (row.doctor or row.slot.doctor).hospital,
+            **latest_reply('appointment', row.pk),
             'patient_card': row.patient_card} for row in rows]})
 
 
@@ -111,8 +119,10 @@ class PrescriptionHistoryView(PatientProfileView):
         from django.db.models import Prefetch
         rows = Prescription.objects.filter(patient=request.user).prefetch_related(Prefetch('medicines',
             queryset=Medicine.objects.filter(patient=request.user).only('prescription_id', 'name', 'strength'))).order_by('-created_at', '-pk')[:100]
+        from portal.services import latest_reply
         return Response({'results': [{'id': row.pk, 'filename': row.original_filename,
             'status': row.get_status_display(), 'created_at': row.created_at.isoformat(),
+            **latest_reply('prescription', row.pk),
             'medicines': [{'name': m.name, 'strength': m.strength} for m in row.medicines.all()]} for row in rows]})
 
 

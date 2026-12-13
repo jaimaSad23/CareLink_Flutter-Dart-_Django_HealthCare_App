@@ -9,6 +9,7 @@ import '../widgets/doctor_profile_summary.dart';
 import '../widgets/weekly_slot_picker.dart';
 import '../../../appointments/presentation/dialogs/appointment_confirmation.dart';
 import '../../../appointments/presentation/pages/appointment_success.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 /// Selected doctor details, weekly-slot choices, and booking navigation.
 /// The page does not write to the database directly.
@@ -143,8 +144,8 @@ class _DoctorProfilePageState extends State<DoctorProfilePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
       title: const Text('Doctor Profile'),
       backgroundColor: Colors.transparent,
     ),

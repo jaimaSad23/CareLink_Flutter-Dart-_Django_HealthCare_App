@@ -155,16 +155,20 @@ def _find_doctor(query):
 
 
 def _format_slots(doctor):
-    slots = list(DoctorSlot.objects.filter(doctor=doctor).order_by('day_of_week', 'start_time'))
+    # Schedules are repeating weekdays (as stored in doctor_slot); booked ones are hidden.
+    order = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+    slots = sorted(
+        DoctorSlot.objects.filter(doctor=doctor).exclude(
+            appointments__status__in=ACTIVE_STATUSES).distinct(),
+        key=lambda s: (order.index(s.day_of_week) if s.day_of_week in order else 9, s.start_time))
     if not slots:
         return None, f'Sorry, {doctor.full_name} currently has no schedule in the database.'
     lines = [f'Available schedules for Dr. {doctor.full_name}:']
     ids = []
     for slot in slots[:10]:
-        appointment_at = next_appointment_datetime(slot.day_of_week, slot.start_time)
         end_part = f' - {slot.end_time.strftime("%I:%M %p")}' if slot.end_time else ''
         lines.append(
-            f'Slot ID {slot.id} — {slot.day_of_week}, {slot.start_time.strftime("%I:%M %p")}{end_part} | {slot.consultation_type} | Next date {appointment_at.strftime("%d %b %Y")}'
+            f'Slot ID {slot.id} — {slot.day_of_week}, {slot.start_time.strftime("%I:%M %p")}{end_part} | {slot.consultation_type}'
         )
         ids.append(slot.id)
     lines.append(f'Consultation fee: ৳{doctor.consultation_fee}. Reply with "choose slot SLOT_ID" to continue.')
@@ -173,11 +177,10 @@ def _format_slots(doctor):
 
 def _payment_prompt_for_slot(slot):
     doctor = slot.doctor
-    appointment_at = next_appointment_datetime(slot.day_of_week, slot.start_time)
     return {
         'reply': (
             f'You selected Dr. {doctor.full_name} — Slot ID {slot.id}.\n'
-            f'Date: {appointment_at.strftime("%d %b %Y")}\n'
+            f'Day: every {slot.day_of_week}\n'
             f'Time: {slot.start_time.strftime("%I:%M %p")}\n'
             f'Consultation type: {slot.consultation_type}\n'
             f'Fee: ৳{doctor.consultation_fee}\n\n'
@@ -224,7 +227,7 @@ def _create_appointment(patient, slot, method, wallet_provider=''):
             f'✅ Doctor booking created successfully.\n'
             f'Appointment ID: {appointment.pk}\n'
             f'Dr. {slot.doctor.full_name} ({slot.doctor.specialty})\n'
-            f'Date: {appointment_at.strftime("%d %b %Y")}\n'
+            f'Day: {slot.day_of_week}\n'
             f'Time: {slot.start_time.strftime("%I:%M %p")}\n'
             f'Payment method: {method}{(" — " + wallet_provider) if wallet_provider else ""}\n'
             f'Payment status: {receipt["payment_status"]}\n'
@@ -255,10 +258,9 @@ def _format_centers_for_test(test):
         lines.append(f'• {offer.center.name} | Fee ৳{offer.fee} | Center ID {offer.center_id}')
         slots = list(offer.weekly_slots.filter(active=True).order_by('day_of_week', 'start_time')[:5])
         for weekly in slots:
-            starts = next_occurrence(weekly.day_of_week, weekly.start_time)
             method = 'home/center' if offer.home_collection else 'center only'
             lines.append(
-                f'  - Weekly ID {weekly.id} | {weekly.get_day_of_week_display()} {weekly.start_time.strftime("%I:%M %p")} | Next date {starts.strftime("%d %b %Y")} | {method}'
+                f'  - Weekly ID {weekly.id} | {weekly.get_day_of_week_display()} {weekly.start_time.strftime("%I:%M %p")} | {method}'
             )
     lines.append('Reply with "add lab slot WEEKLY_ID" to add it to the lab cart.')
     return {'reply': '\n'.join(lines), 'doctor_recommendation': None, 'medicines': None}
@@ -278,7 +280,7 @@ def _add_lab_weekly_to_cart(patient, weekly_id):
         item, created = LabCartItem.objects.update_or_create(patient=patient, slot=slot, defaults={'collection_method': 'center', 'address': ''})
         total = lab_amount(slot, 'center')
     return {
-        'reply': f'✅ {slot.offering.test.name} at {slot.offering.center.name} was added to the lab cart. Date: {slot.starts_at.astimezone(timezone.get_current_timezone()).strftime("%d %b %Y %I:%M %p")}. Total fee: ৳{total}.',
+        'reply': f'✅ {slot.offering.test.name} at {slot.offering.center.name} was added to the lab cart. Schedule: {weekly.get_day_of_week_display()} {weekly.start_time.strftime("%I:%M %p")} (Bangladesh time). Total fee: ৳{total}.',
         'doctor_recommendation': None,
         'medicines': None,
     }

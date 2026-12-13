@@ -4,26 +4,33 @@ Every endpoint requires an administrator session (AdminAuthentication) and the m
 Django model permission (view_* to read, change_* to update). Superusers have them all.
 Status changes are reflected in the patient's notifications automatically.
 """
-from datetime import timedelta
+from datetime import time, timedelta
 from decimal import Decimal
+from pathlib import PurePath
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 
 from ai_assistant.models import ChatMessage, ChatSession
-from doctors.models import Appointment, Doctor
+from doctors.models import Appointment, Doctor, DoctorSlot
 from labs.models import DiagnosticCenter, LabBooking, LabReport, LabTest
 from medicines.cart_models import MedicineOrder
 from medicines.models import Medicine
+from medication.models import Prescription
 from patients.auth_views import PrivateView
 from patients.authentication import AdminAuthentication
 from payments.models import Payment
+from portal.models import RequestUpdate
+from portal.services import record, updates_for
 
 User = get_user_model()
 
@@ -85,6 +92,50 @@ def status_counts(queryset, choices):
     return {value: counts.get(value, 0) for value, _ in choices}
 
 
+WEEKDAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+DHAKA_OFFSET = timedelta(hours=6)
+
+
+def local_day(moment):
+    return WEEKDAYS[(moment + DHAKA_OFFSET).weekday()] if moment else None
+
+
+def local_time(moment):
+    return (moment + DHAKA_OFFSET).strftime('%H:%M:%S') if moment else None
+
+
+def read_reply(request):
+    """Optional text (and video link) that is sent back to the patient app."""
+    message = request.data.get('message', '') or ''
+    link = request.data.get('meeting_link', '') or ''
+    if not isinstance(message, str) or len(message.strip()) > 1000:
+        raise ValidationError({'message': 'Write at most 1000 characters.'})
+    if not isinstance(link, str) or len(link.strip()) > 500:
+        raise ValidationError({'meeting_link': 'Enter a valid link.'})
+    link = link.strip()
+    if link:
+        try:
+            URLValidator(schemes=['https', 'http'])(link)
+        except DjangoValidationError:
+            raise ValidationError({'meeting_link': 'Enter a valid https:// link.'}) from None
+    return message.strip(), link
+
+
+def apply_change(request, row, flow, kind, noun):
+    """Change status and/or send a reply. Every change is stored and shown to the patient."""
+    new = request.data.get('status') or None
+    message, link = read_reply(request)
+    if new is None and not (message or link):
+        raise ValidationError({'detail': 'Choose a new status or write a message for the patient.'})
+    if new is not None:
+        if new not in flow.get(row.status, ()):
+            raise ValidationError({'status': f'{noun} that is {row.get_status_display().lower()} cannot become “{new}”.'})
+        row.status = new
+        row.save(update_fields=['status'])
+    record(patient=row.patient, kind=kind, reference=row.pk, status=new or '',
+           message=message, meeting_link=link, admin=request.user)
+
+
 # ------------------------------------------------------------------ serializers
 
 def appointment_row(a):
@@ -103,6 +154,7 @@ def appointment_row(a):
         'payment_method': payment.method if payment else None,
         'payment_status': payment.get_status_display() if payment else None,
         'next_statuses': sorted(APPOINTMENT_FLOW.get(a.status, ())),
+        'patient_id': a.patient_id, 'updates': updates_for(RequestUpdate.Kind.APPOINTMENT, a.pk),
     }
 
 
@@ -116,6 +168,8 @@ def lab_row(b):
         'has_report': LabReport.objects.filter(booking_id=b.pk).exists(),
         'payment_method': b.batch_payment.method if b.batch_payment_id else None,
         'next_statuses': sorted(LAB_FLOW.get(b.status, ())),
+        'day': local_day(b.slot.starts_at), 'time': local_time(b.slot.starts_at),
+        'patient_id': b.patient_id, 'updates': updates_for(RequestUpdate.Kind.LAB, b.pk),
     }
 
 
@@ -129,6 +183,7 @@ def order_row(o):
         'status': o.status, 'status_label': o.get_status_display(), 'created_at': o.created_at.isoformat(),
         'payment_method': o.payment.method, 'payment_status': o.payment.get_status_display(),
         'next_statuses': sorted(ORDER_FLOW.get(o.status, ())),
+        'patient_id': o.patient_id, 'updates': updates_for(RequestUpdate.Kind.ORDER, o.pk),
     }
 
 
@@ -298,11 +353,7 @@ class AdminAppointmentDetailView(AdminView):
         row = Appointment.objects.select_for_update().filter(pk=pk).first()
         if row is None:
             raise NotFound('Appointment not found.')
-        new = request.data.get('status')
-        if new not in APPOINTMENT_FLOW.get(row.status, ()):
-            raise ValidationError({'status': f'An appointment that is {row.get_status_display().lower()} cannot become “{new}”.'})
-        row.status = new
-        row.save(update_fields=['status'])
+        apply_change(request, row, APPOINTMENT_FLOW, RequestUpdate.Kind.APPOINTMENT, 'An appointment')
         row = Appointment.objects.select_related('patient', 'doctor', 'slot__doctor').get(pk=pk)
         return Response(appointment_row(row))
 
@@ -332,11 +383,7 @@ class AdminLabBookingDetailView(AdminView):
         row = LabBooking.objects.select_for_update().filter(pk=pk).first()
         if row is None:
             raise NotFound('Lab booking not found.')
-        new = request.data.get('status')
-        if new not in LAB_FLOW.get(row.status, ()):
-            raise ValidationError({'status': f'A booking that is {row.get_status_display().lower()} cannot become “{new}”.'})
-        row.status = new
-        row.save(update_fields=['status'])
+        apply_change(request, row, LAB_FLOW, RequestUpdate.Kind.LAB, 'A booking')
         row = LabBooking.objects.select_related('patient', 'slot__offering__test', 'slot__offering__center',
                                                 'batch_payment').get(pk=pk)
         return Response(lab_row(row))
@@ -365,11 +412,7 @@ class AdminOrderDetailView(AdminView):
         row = MedicineOrder.objects.select_for_update().filter(pk=pk).first()
         if row is None:
             raise NotFound('Order not found.')
-        new = request.data.get('status')
-        if new not in ORDER_FLOW.get(row.status, ()):
-            raise ValidationError({'status': f'An order that is {row.get_status_display().lower()} cannot become “{new}”.'})
-        row.status = new
-        row.save(update_fields=['status'])
+        apply_change(request, row, ORDER_FLOW, RequestUpdate.Kind.ORDER, 'An order')
         return Response(order_row(MedicineOrder.objects.select_related('patient', 'payment').get(pk=pk)))
 
 
@@ -488,3 +531,186 @@ class AdminPatientsView(AdminView):
         return Response({'results': results, 'count': rows.count()})
 
 
+
+
+# ------------------------------------------------------------------ lab reports (send results to the patient)
+
+class AdminLabReportView(AdminView):
+    """POST /api/admin/lab-bookings/<pk>/report/ — upload the PDF result and complete the booking."""
+    model = LabBooking
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        booking = LabBooking.objects.select_for_update().filter(pk=pk).first()
+        if booking is None:
+            raise NotFound('Lab booking not found.')
+        if booking.status not in ('confirmed', 'processing', 'completed'):
+            raise ValidationError({'detail': 'Confirm the booking before sending a report.'})
+        upload = request.FILES.get('pdf')
+        summary = request.data.get('summary', '') or ''
+        if not isinstance(summary, str) or len(summary) > 4000:
+            raise ValidationError({'summary': 'Write at most 4000 characters.'})
+        report = LabReport.objects.filter(booking=booking).first()
+        if upload is None and report is None:
+            raise ValidationError({'pdf': 'Attach the report as a PDF.'})
+        if upload is not None:
+            head = upload.read(5)
+            upload.seek(0)
+            if upload.size > 5 * 1024 * 1024 or head != b'%PDF-':
+                raise ValidationError({'pdf': 'Upload a PDF of at most 5 MB.'})
+        message, link = read_reply(request)
+        report = report or LabReport(booking=booking)
+        if upload is not None:
+            report.pdf = upload.read()
+            report.filename = PurePath(upload.name).name[-150:] or f'report-{booking.pk}.pdf'
+        if summary.strip():
+            report.summary = summary.strip()
+        report.save()
+        if booking.status != 'completed':
+            booking.status = 'completed'
+            booking.save(update_fields=['status'])
+        record(patient=booking.patient, kind=RequestUpdate.Kind.LAB, reference=booking.pk, status='completed',
+               message=message or 'Your lab report is ready. Open Labs to view and download it.',
+               meeting_link=link, admin=request.user)
+        row = LabBooking.objects.select_related('patient', 'slot__offering__test', 'slot__offering__center',
+                                                'batch_payment').get(pk=pk)
+        return Response(lab_row(row))
+
+
+# ------------------------------------------------------------------ prescriptions (pharmacist review)
+
+def prescription_row(p):
+    data = p.extracted_data if isinstance(p.extracted_data, dict) else {}
+    extracted = []
+    for item in data.get('medicines') or []:
+        if not isinstance(item, dict):
+            continue
+        med = item.get('extracted') if isinstance(item.get('extracted'), dict) else {}
+        check = item.get('verification') if isinstance(item.get('verification'), dict) else {}
+        extracted.append({
+            'name': med.get('name'), 'strength': med.get('strength'), 'form': med.get('form'),
+            'frequency': med.get('frequency_text'), 'duration': med.get('duration_text'),
+            'catalogue_check': check.get('status'), 'needs_review': bool(item.get('needs_review')),
+        })
+    return {
+        'id': p.pk, 'patient': person(p.patient), 'patient_username': p.patient.get_username(),
+        'patient_id': p.patient_id, 'status': p.status, 'status_label': p.get_status_display(),
+        'created_at': p.created_at.isoformat(), 'error': p.error_message,
+        'extracted': extracted,
+        'saved_medicines': [f'{m.name} {m.strength}'.strip() for m in p.medicines.all()],
+        'warnings': [w for w in data.get('warnings') or [] if isinstance(w, str)][:5],
+        'needs_review': any(m['needs_review'] for m in extracted),
+        'updates': updates_for(RequestUpdate.Kind.PRESCRIPTION, p.pk),
+        'next_statuses': [],
+    }
+
+
+class AdminPrescriptionsView(AdminView):
+    model = Prescription
+
+    def get(self, request):
+        rows = Prescription.objects.select_related('patient').prefetch_related('medicines').order_by('-created_at')
+        status = request.query_params.get('status')
+        if status:
+            rows = rows.filter(status=status)
+        q = (request.query_params.get('q') or '').strip()
+        if q:
+            rows = rows.filter(Q(patient__username__icontains=q) | Q(patient__first_name__icontains=q) |
+                               (Q(pk=int(q)) if q.isdigit() else Q()))
+        return Response({'results': [prescription_row(p) for p in rows[:limit_from(request)]], 'count': rows.count()})
+
+
+class AdminPrescriptionDetailView(AdminView):
+    """PATCH {message} — send a pharmacist note about an uploaded prescription."""
+    model = Prescription
+
+    def patch(self, request, pk):
+        row = Prescription.objects.select_related('patient').filter(pk=pk).first()
+        if row is None:
+            raise NotFound('Prescription not found.')
+        message, link = read_reply(request)
+        if not message:
+            raise ValidationError({'message': 'Write a note for the patient.'})
+        record(patient=row.patient, kind=RequestUpdate.Kind.PRESCRIPTION, reference=row.pk,
+               message=message, meeting_link=link, admin=request.user)
+        return Response(prescription_row(Prescription.objects.select_related('patient')
+                                         .prefetch_related('medicines').get(pk=pk)))
+
+
+# ------------------------------------------------------------------ doctor weekly schedules (weekday + time, no dates)
+
+def slot_row(slot):
+    return {
+        'id': slot.pk, 'doctor_id': slot.doctor_id, 'day_of_week': slot.day_of_week,
+        'start_time': slot.start_time.strftime('%H:%M:%S'),
+        'end_time': slot.end_time.strftime('%H:%M:%S') if slot.end_time else None,
+        'consultation_type': slot.consultation_type,
+        'booked': getattr(slot, 'active_total', 0) > 0,
+        'appointments': getattr(slot, 'appointment_total', 0),
+    }
+
+
+def parse_clock(value, field, required=True):
+    if value in (None, ''):
+        if required:
+            raise ValidationError({field: 'Enter a time such as 09:30.'})
+        return None
+    try:
+        return time.fromisoformat(str(value).strip())
+    except ValueError:
+        raise ValidationError({field: 'Enter a time such as 09:30.'}) from None
+
+
+def doctor_slots(doctor_id):
+    rows = (DoctorSlot.objects.filter(doctor_id=doctor_id)
+            .annotate(appointment_total=Count('appointments', distinct=True),
+                      active_total=Count('appointments', filter=Q(appointments__status__in=('pending', 'confirmed')),
+                                         distinct=True)))
+    return sorted((slot_row(s) for s in rows),
+                  key=lambda r: (WEEKDAYS.index(r['day_of_week']) if r['day_of_week'] in WEEKDAYS else 9,
+                                 r['start_time'], r['consultation_type']))
+
+
+class AdminDoctorSlotsView(AdminView):
+    """GET / POST /api/admin/doctors/<pk>/slots/ — repeating weekday schedules."""
+    model = Doctor
+
+    def get(self, request, pk):
+        if not Doctor.objects.filter(pk=pk).exists():
+            raise NotFound('Doctor not found.')
+        return Response({'results': doctor_slots(pk)})
+
+    def post(self, request, pk):
+        doctor = Doctor.objects.filter(pk=pk).first()
+        if doctor is None:
+            raise NotFound('Doctor not found.')
+        day = request.data.get('day_of_week')
+        if day not in WEEKDAYS:
+            raise ValidationError({'day_of_week': 'Choose a weekday.'})
+        mode = request.data.get('consultation_type')
+        if mode not in ('video', 'physical'):
+            raise ValidationError({'consultation_type': 'Choose video or physical.'})
+        start = parse_clock(request.data.get('start_time'), 'start_time')
+        end = parse_clock(request.data.get('end_time'), 'end_time', required=False)
+        if end is not None and end <= start:
+            raise ValidationError({'end_time': 'End time must be after the start time.'})
+        if DoctorSlot.objects.filter(doctor=doctor, day_of_week=day, start_time=start, consultation_type=mode).exists():
+            raise ValidationError({'detail': 'This weekly slot already exists.'})
+        DoctorSlot.objects.create(doctor=doctor, day_of_week=day, start_time=start, end_time=end,
+                                  consultation_type=mode)
+        return Response({'results': doctor_slots(pk)}, status=201)
+
+
+class AdminDoctorSlotDetailView(AdminView):
+    model = Doctor
+
+    def delete(self, request, pk):
+        slot = DoctorSlot.objects.filter(pk=pk).first()
+        if slot is None:
+            raise NotFound('Slot not found.')
+        if slot.appointments.exists():
+            raise ValidationError({'detail': 'This slot has appointment history, so it cannot be deleted.'})
+        doctor_id = slot.doctor_id
+        slot.delete()
+        return Response({'results': doctor_slots(doctor_id)})

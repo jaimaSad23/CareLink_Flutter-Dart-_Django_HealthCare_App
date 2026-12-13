@@ -28,6 +28,7 @@ import '../../data/reminder_service.dart';
 import '../widgets/medicine_card.dart';
 import '../widgets/medicine_form_sheet.dart';
 import '../widgets/state_message_view.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class MyMedicationPage extends StatefulWidget {
   const MyMedicationPage({super.key});
@@ -281,9 +282,9 @@ class _MyMedicationPageState extends State<MyMedicationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       // SECTION 1: Screen Header ("Your Medication" + CareLink logo)
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         foregroundColor: navy,
         scrolledUnderElevation: 0,
         titleSpacing: 4,

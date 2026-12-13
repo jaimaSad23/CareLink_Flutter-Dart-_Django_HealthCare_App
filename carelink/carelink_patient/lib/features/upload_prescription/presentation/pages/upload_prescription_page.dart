@@ -27,6 +27,7 @@ import '../../../my_medication/data/reminder_service.dart';
 import '../widgets/extracted_medicine_card.dart';
 import '../widgets/extracted_medicine_edit_sheet.dart';
 import '../widgets/patient_vitals_row.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class UploadPrescriptionPage extends StatefulWidget {
   final List<String> existingMedicineNames;
@@ -291,10 +292,10 @@ class _UploadPrescriptionPageState extends State<UploadPrescriptionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       // SECTION 1: Header
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         foregroundColor: navy,
         scrolledUnderElevation: 0,
         elevation: 0,

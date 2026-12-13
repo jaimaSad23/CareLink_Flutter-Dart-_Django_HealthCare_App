@@ -6,7 +6,8 @@ from django.urls import include, path
 from doctors.api.booking_views import AppointmentConfirmView
 from .patient_views import PatientAccountView
 from .notification_views import PatientNotificationsView
-from patients import auth_views
+from patients import auth_views, profile_views
+from portal.views import AdminPortalView
 from . import admin_api
 
 urlpatterns = [
@@ -32,6 +33,20 @@ urlpatterns = [
     path('api/admin/medicines/', admin_api.AdminMedicinesView.as_view()),
     path('api/admin/medicines/<int:pk>/', admin_api.AdminMedicineDetailView.as_view()),
     path('api/admin/patients/', admin_api.AdminPatientsView.as_view()),
+    path('api/admin/lab-bookings/<int:pk>/report/', admin_api.AdminLabReportView.as_view()),
+    path('api/admin/prescriptions/', admin_api.AdminPrescriptionsView.as_view()),
+    path('api/admin/prescriptions/<int:pk>/', admin_api.AdminPrescriptionDetailView.as_view()),
+    path('api/admin/doctors/<int:pk>/slots/', admin_api.AdminDoctorSlotsView.as_view()),
+    path('api/admin/doctor-slots/<int:pk>/', admin_api.AdminDoctorSlotDetailView.as_view()),
+    # Web admin portal: review requests and send results back to the patient app.
+    path('portal/', AdminPortalView.as_view(), name='admin-portal'),
+    # Patient profile hub (used by the Flutter profile pages).
+    path('api/patient/profile/photo/', profile_views.ProfilePhotoView.as_view()),
+    path('api/patient/profile/family/', profile_views.FamilyView.as_view()),
+    path('api/patient/profile/family/<int:member_id>/', profile_views.FamilyDetailView.as_view()),
+    path('api/patient/profile/appointments/', profile_views.AppointmentHistoryView.as_view()),
+    path('api/patient/profile/prescriptions/', profile_views.PrescriptionHistoryView.as_view()),
+    path('api/patient/profile/password/', profile_views.PasswordChangeView.as_view()),
     path('api/patient/notifications/', PatientNotificationsView.as_view(), name='patient-notifications'),
     path('api/patient/me/', PatientAccountView.as_view(), name='patient-account'),
     path('api/', include('medicines.urls')),

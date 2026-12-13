@@ -13,6 +13,7 @@ import '../widgets/lab_slot_picker.dart';
 import '../widgets/lab_collection_selector.dart';
 import '../widgets/lab_preparation_card.dart';
 import '../widgets/lab_booking_bottom_bar.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class LabTestDetailsPage extends StatefulWidget {
   const LabTestDetailsPage({super.key, required this.test});
@@ -111,9 +112,9 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         foregroundColor: navy,
         title: const Text(
           'Test Details',

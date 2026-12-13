@@ -4,6 +4,7 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../domain/payment_details.dart';
 import '../widgets/payment_method_card.dart';
 import '../widgets/payment_summary.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 /// Source features supply the checkout details and server confirmation callback.
 class PaymentPage<T> extends StatefulWidget {
@@ -83,9 +84,9 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: Scaffold(
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         foregroundColor: navy,
         title: const Text(
           'Payment',

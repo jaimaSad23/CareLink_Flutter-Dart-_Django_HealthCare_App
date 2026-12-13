@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../network/medication_api_client.dart';
 import '../network/auth_session.dart';
 import '../theme/carelink_colors.dart';
+import 'admin_reply_card.dart';
 
 class NotificationIcon extends StatefulWidget {
   const NotificationIcon({super.key, this.size = 26, this.width = 34});
@@ -98,16 +99,38 @@ class _NotificationIconState extends State<NotificationIcon>
                     separatorBuilder: (_, _) => const Divider(),
                     itemBuilder: (_, index) {
                       final event = events[index];
+                      final reply = '${event['id']}'.startsWith('reply:');
+                      final link = event['meeting_link'] as String?;
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
-                          event['unread'] == true
+                          reply
+                              ? Icons.forum_outlined
+                              : event['unread'] == true
                               ? Icons.mark_email_unread
                               : Icons.notifications_none,
                           color: green,
                         ),
                         title: Text(event['title'] as String),
-                        subtitle: Text(event['message'] as String),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(event['message'] as String),
+                            if (link != null && link.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: FilledButton.icon(
+                                  onPressed: () =>
+                                      AdminReplyCard.openLink(context, link),
+                                  icon: const Icon(
+                                    Icons.videocam_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Join video call'),
+                                ),
+                              ),
+                          ],
+                        ),
                       );
                     },
                   ),

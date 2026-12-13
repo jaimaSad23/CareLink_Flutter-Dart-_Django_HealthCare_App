@@ -1,3 +1,4 @@
+import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Bangladesh emergency access. No network or AI dependency.
@@ -67,12 +68,34 @@ abstract final class EmergencySupport {
         ).hasMatch(s);
   }
 
-  // Android ordinary apps cannot silently place emergency calls. Opening
-  // tel: uses the system phone interface; the user completes the call.
+  /// Number used by the Call button. 999 by default; for testing the direct
+  /// call on a real phone, build with
+  /// `--dart-define=CARELINK_EMERGENCY_NUMBER=<a phone you own>`.
+  static const emergencyNumber = String.fromEnvironment(
+    'CARELINK_EMERGENCY_NUMBER',
+    defaultValue: '999',
+  );
+
+  /// Places the call straight away (the phone starts ringing) using the
+  /// CALL_PHONE permission. Android and iOS do not let ordinary apps
+  /// auto-dial numbers the SIM treats as emergency numbers (such as 999):
+  /// for those the system shows its dialer with the number filled in and the
+  /// person presses Call. If the direct call is refused, the dialer opens.
+  static Future<bool> callNow() async {
+    try {
+      final placed = await FlutterPhoneDirectCaller.callNumber(emergencyNumber);
+      if (placed == true) return true;
+    } catch (_) {
+      // Permission denied or no telephony: fall back to the dialer.
+    }
+    return openDialer();
+  }
+
+  /// Opens the system dialer with the number filled in.
   static Future<bool> openDialer() async {
     try {
       return await launchUrl(
-        Uri(scheme: 'tel', path: '999'),
+        Uri(scheme: 'tel', path: emergencyNumber),
         mode: LaunchMode.externalApplication,
       );
     } catch (_) {

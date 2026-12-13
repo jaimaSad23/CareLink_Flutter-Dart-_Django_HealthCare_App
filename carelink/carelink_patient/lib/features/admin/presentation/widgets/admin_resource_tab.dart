@@ -589,7 +589,7 @@ class _AdminResourceTabState extends State<AdminResourceTab>
                     : Icons.hourglass_empty_rounded,
                 row['has_report'] == true
                     ? 'Report uploaded'
-                    : 'Report not uploaded yet (upload in Django admin)',
+                    : 'Report not uploaded yet (send it from the admin portal)',
               ),
               _statusActions(row),
             ],

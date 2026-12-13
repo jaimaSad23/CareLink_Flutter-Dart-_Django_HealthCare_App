@@ -66,7 +66,7 @@ class _LabTestsPageState extends State<LabTestsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
+    backgroundColor: Colors.transparent,
     body: PostLoginBackground(
       child: SafeArea(
         bottom: false,

@@ -5,6 +5,9 @@ import '../../../../core/network/medication_api_client.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/theme/medication_feature_theme.dart';
 import '../../../upload_prescription/presentation/pages/upload_prescription_page.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
+import '../../../../core/widgets/admin_reply_card.dart';
+import '../../../../core/utils/schedule_format.dart';
 
 const _profilePath = '/api/patient/profile/';
 final _api = ApiClient();
@@ -94,12 +97,17 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
               if (card['specialty'] != null) Text(_display(card['specialty'])),
               if (card['hospital'] != null) Text(_display(card['hospital'])),
               Text(
-                'Appointment: ${_display(card['appointment_date'])} · ${_display(card['time'])}',
+                'Schedule: every ${_display(row['day_of_week'] ?? card['day_of_week'])} · ${clock12('${row['time'] ?? card['time'] ?? card['appointment_time'] ?? ''}')}',
               ),
               Text('Booked: $date'),
-              if (card['mode'] != null)
-                Text('Consultation: ${_display(card['mode'])}'),
+              Text(
+                'Consultation: ${(row['consultation_type'] ?? card['mode'] ?? card['consultation_type']) == 'video' ? 'Video call' : 'In-clinic visit'}',
+              ),
             ],
+            AdminReplyCard(
+              message: row['admin_message'] as String?,
+              meetingLink: row['meeting_link'] as String?,
+            ),
           ],
         ),
       ),
@@ -108,11 +116,11 @@ class _ProfileHistoryPageState extends State<ProfileHistoryPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
       title: Text(widget.prescriptions ? 'Prescriptions' : 'Appointments'),
       foregroundColor: navy,
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       actions: [
         IconButton(
           onPressed: _refresh,
@@ -239,10 +247,10 @@ class _FamilyCarePageState extends State<FamilyCarePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
       title: const Text('Family Care Hub'),
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
     ),
     floatingActionButton: FloatingActionButton.extended(
@@ -408,8 +416,8 @@ class _FamilyEditorState extends State<_FamilyEditor> {
   );
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
       title: Text(
         widget.member == null ? 'Add family member' : 'Edit family member',
       ),
@@ -521,8 +529,8 @@ class _AccountSecurityPageState extends State<AccountSecurityPage> {
   );
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(title: const Text('Account and Security')),
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(title: const Text('Account and Security')),
     body: SafeArea(
       child: Form(
         key: _form,
@@ -568,8 +576,8 @@ class ProfileInformationPage extends StatelessWidget {
   final bool about;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(title: Text(about ? 'About' : 'Help and Support')),
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(title: Text(about ? 'About' : 'Help and Support')),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),

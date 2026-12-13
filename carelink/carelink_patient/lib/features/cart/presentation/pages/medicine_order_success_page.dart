@@ -4,6 +4,7 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../../medicines/presentation/utils/helpers.dart';
 import '../../domain/medicine_order_receipt.dart';
 import '../widgets/medicine_cart_panel.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class MedicineOrderSuccessPage extends StatelessWidget {
   const MedicineOrderSuccessPage({super.key, required this.receipt});
@@ -11,10 +12,10 @@ class MedicineOrderSuccessPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
       title: const Text('Medicine Checkout'),
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
     ),
     body: SafeArea(

@@ -195,7 +195,8 @@ class _CareLinkAppState extends State<CareLinkApp> {
       }
       return Theme(
         data: base.copyWith(
-          scaffoldBackgroundColor: pageBackground,
+          // Transparent so the shared mint background shows on every page.
+          scaffoldBackgroundColor: Colors.transparent,
           appBarTheme: base.appBarTheme.copyWith(
             backgroundColor: glassMint.withValues(alpha: .94),
             foregroundColor: navy,

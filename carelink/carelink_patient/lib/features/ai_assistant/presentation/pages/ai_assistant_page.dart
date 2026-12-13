@@ -11,12 +11,14 @@ import '../../../../core/widgets/post_login_background.dart';
 import '../../data/ai_chat_service.dart';
 import '../../domain/chat_message.dart';
 import '../widgets/chat_bubble.dart';
+import '../widgets/assistant_robot.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_action_panel.dart';
 import 'chat_history_page.dart';
 import '../../../doctors/data/doctor_api_service.dart';
 import '../../../doctors/data/doctor_slot_service.dart';
 import '../../../appointments/presentation/dialogs/appointment_confirmation.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class AIAssistantPage extends StatefulWidget {
   const AIAssistantPage({super.key, this.initialMessage});
@@ -99,10 +101,10 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     VoiceService.instance.stop();
     VoiceService.instance.cancelListening();
     try {
-      final opened = await EmergencySupport.openDialer();
+      final opened = await EmergencySupport.callNow();
       if (!opened && mounted) {
         _appendLocal(
-          'Could not open the dialer. Please use your phone app to call 999 now.',
+          'Could not start the call. Please use your phone app to call 999 now.',
         );
       }
     } finally {
@@ -134,7 +136,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         );
       _appendLocal(
         call
-            ? 'Opening your phone dialer with 999. Press Call to reach Bangladesh emergency services.'
+            ? 'Calling 999 now. If your phone shows the dialer instead, press the green Call button.'
             : nearNumber
             ? 'Did you mean to call 999? If you need emergency help, use the red Call 999 button below, then press Call in the phone app.'
             : 'Your symptoms could be urgent. If you are seriously ill, have trouble breathing, chest pain, or feel unsafe, seek emergency help now. Call 999 in Bangladesh. Do not wait for an AI response.',
@@ -238,7 +240,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         return;
       }
       _appendLocal(
-        'Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDate: ${receipt.appointmentDate}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}\n\nCareLink records payment choices; it does not collect money.',
+        'Appointment submitted\n\nAppointment ID: #${receipt.appointmentId}\nDoctor: ${receipt.doctorName}\nSpecialty: ${receipt.specialty}\nHospital: ${receipt.hospital}\nDay: ${receipt.dayOfWeek}\nTime: ${receipt.time}\nFee: ৳${receipt.fee}\nBooking status: ${receipt.status}\nPayment status: ${receipt.paymentStatus}\n\nCareLink records payment choices; it does not collect money.',
       );
     } catch (_) {
       _appendLocal(
@@ -292,120 +294,184 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     }
   }
 
-  Widget _welcome() => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 16),
-    child: Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            gradient: heroGradient,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: elevatedShadow(1.3),
-          ),
-          child: Column(
+  /// Header shown above the conversation, as in the CareLink design. The quick
+  /// actions and safety note are shown until the first message is sent.
+  Widget _welcome() {
+    final started = _messages.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .16),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: .3)),
-                ),
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Colors.white,
-                  size: 34,
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Hi, I’m your CareLink assistant',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.2,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Ask about your health, share a prescription or report, or speak to the assistant.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: .85),
-                  fontSize: 13.5,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .65),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.shield_outlined, size: 18, color: muted),
-              SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'AI guidance is not a diagnosis. Messages and images are processed by Gemini — remove personal identifiers where possible and verify prescriptions with a pharmacist. In an emergency call 999.',
-                  style: TextStyle(color: muted, fontSize: 12, height: 1.45),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            gradient: brandGradient,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.auto_awesome_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'AI Assistant',
+                                style: TextStyle(
+                                  color: navy,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                'Doctors • Labs • Medicines',
+                                style: TextStyle(color: muted, fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: started ? 10 : 18),
+                    Text.rich(
+                      TextSpan(
+                        style: TextStyle(
+                          color: navy,
+                          fontSize: started ? 20 : 25,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                          letterSpacing: -.4,
+                        ),
+                        children: const [
+                          TextSpan(text: 'Hi, I’m your\n'),
+                          TextSpan(
+                            text: 'CareLink',
+                            style: TextStyle(color: green),
+                          ),
+                          TextSpan(text: ' Assistant'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Ask about your health, share a prescription or report, or get guidance anytime.',
+                      style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
+              AssistantRobot(size: started ? 92 : 128),
             ],
           ),
-        ),
-      ],
-    ),
-  );
+          if (!started) ...[
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                _QuickTile(
+                  icon: Icons.contact_support_outlined,
+                  label: 'Ask a Health\nQuestion',
+                  onTap: () => _send('I have a health question.', null),
+                ),
+                const SizedBox(width: 8),
+                _QuickTile(
+                  icon: Icons.document_scanner_outlined,
+                  label: 'Share\nPrescription',
+                  onTap: () =>
+                      Navigator.of(context).pushNamed('/upload-prescription'),
+                ),
+                const SizedBox(width: 8),
+                _QuickTile(
+                  icon: Icons.science_outlined,
+                  label: 'Understand\nLab Report',
+                  onTap: () =>
+                      _send('Help me understand my lab report.', null),
+                ),
+                const SizedBox(width: 8),
+                _QuickTile(
+                  icon: Icons.medication_outlined,
+                  label: 'Medicine\nInformation',
+                  onTap: () =>
+                      _send('I want information about a medicine.', null),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .72),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified_user_outlined, color: green, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        style: const TextStyle(
+                          color: navy,
+                          fontSize: 12.5,
+                          height: 1.45,
+                        ),
+                        children: [
+                          const TextSpan(
+                            text:
+                                'AI guidance is not a diagnosis. Verify prescriptions with a pharmacist. In an emergency ',
+                          ),
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.baseline,
+                            baseline: TextBaseline.alphabetic,
+                            child: GestureDetector(
+                              onTap: _dialEmergency,
+                              child: const Text(
+                                'call 999.',
+                                style: TextStyle(
+                                  color: green,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.86),
-        foregroundColor: navy,
-        elevation: 0,
-        scrolledUnderElevation: 0,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
         automaticallyImplyLeading: false,
-        title: const Row(
-          children: [
-            BotAvatar(size: 32),
-            SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'AI Assistant',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: navy,
-                  ),
-                ),
-                Text(
-                  'Doctors • Labs • Medicines',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: muted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        showLogo: true,
+        title: const SizedBox.shrink(),
         actions: [
           ValueListenableBuilder<bool>(
             valueListenable: VoiceService.instance.autoRead,
@@ -463,12 +529,10 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      itemCount:
-                          _messages.length +
-                          (_messages.isEmpty ? 1 : 0) +
-                          (_busy ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        if (_messages.isEmpty && index == 0) return _welcome();
+                      itemCount: _messages.length + 1 + (_busy ? 1 : 0),
+                      itemBuilder: (context, row) {
+                        if (row == 0) return _welcome();
+                        final index = row - 1;
                         if (index >= _messages.length)
                           return ChatBubble(message: ChatMessage.thinking());
                         final msg = _messages[index];
@@ -484,6 +548,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                           key: ValueKey(msg.id),
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (index == 0) const _DayDivider(label: 'Today'),
                             ChatBubble(message: msg),
                             if (msg.sender == MessageSender.assistant &&
                                 msg.actions['emergency_call'] == true &&
@@ -619,4 +684,83 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
             ),
     );
   }
+}
+
+/// One of the four shortcut tiles under the assistant greeting.
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Material(
+      color: Colors.white.withValues(alpha: .78),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Colors.white),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+          child: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: mint,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: green, size: 24),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: const TextStyle(
+                  color: navy,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _DayDivider extends StatelessWidget {
+  const _DayDivider({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .7),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(color: muted, fontSize: 11.5),
+        ),
+      ),
+    ),
+  );
 }

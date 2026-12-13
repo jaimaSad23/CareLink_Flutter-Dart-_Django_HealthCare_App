@@ -87,12 +87,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   Future<void> _openDjangoAdmin() async {
     try {
       final opened = await launchUrl(
-        Uri.parse('${ApiConfig.baseUrl}/admin/'),
+        Uri.parse('${ApiConfig.baseUrl}/portal/'),
         mode: LaunchMode.externalApplication,
       );
-      if (!opened && mounted) _snack('Could not open Django administration.');
+      if (!opened && mounted) _snack('Could not open the admin portal.');
     } catch (_) {
-      if (mounted) _snack('Could not open Django administration.');
+      if (mounted) _snack('Could not open the admin portal.');
     }
   }
 
@@ -176,7 +176,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     ),
     actions: [
       IconButton(
-        tooltip: 'Django administration',
+        tooltip: 'Open admin portal (replies & reports)',
         onPressed: _openDjangoAdmin,
         icon: const Icon(Icons.open_in_new_rounded),
       ),
@@ -474,7 +474,7 @@ class _OverviewBody extends StatelessWidget {
                     ),
                     _HeroButton(
                       icon: Icons.admin_panel_settings_rounded,
-                      label: 'Django admin',
+                      label: 'Admin portal',
                       onTap: onOpenDjango,
                     ),
                   ],

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CareLink Admin Portal</title>
+<style>
+:root{
+  --navy:#101B43; --green:#0A8B6D; --emerald:#0FA37F; --deep:#005D55; --mint:#E5FAF2;
+  --muted:#49665F; --line:#D3EDE2; --bg1:#EAF8F1; --bg2:#D6F1E5; --glass:rgba(255,255,255,.78);
+  --warn:#C98A12; --info:#1C7ED6; --danger:#E53935;
+  --shadow:0 10px 28px rgba(10,92,73,.10),0 2px 6px rgba(10,92,73,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--navy);
+  background:radial-gradient(1200px 700px at 10% -10%,#fff 0,transparent 60%),
+             radial-gradient(900px 600px at 110% 40%,#e9fff6 0,transparent 60%),
+             linear-gradient(135deg,var(--bg1),var(--bg2));background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.3px}
+.brand b{color:var(--green)}
+.btn{white-space:nowrap;border:0;border-radius:999px;padding:10px 18px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:transform .12s,box-shadow .12s,opacity .12s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.primary{color:#fff;background:linear-gradient(135deg,#0FA37F,#0A8B6D 55%,#005D55);box-shadow:0 8px 18px rgba(10,139,109,.32)}
+.btn.soft{background:#E4F7EF;color:var(--deep)}
+.btn.ghost{background:transparent;color:var(--green)}
+.btn.danger{background:#FDECEC;color:var(--danger)}
+.btn.small{padding:7px 13px;font-size:13px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 14px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(10,139,109,.12)}
+textarea{resize:vertical;min-height:70px}
+label{font-size:12.5px;font-weight:700;color:var(--muted);display:block;margin:0 0 5px}
+.muted{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-pending,.s-placed,.s-uploaded,.s-analyzed{color:var(--warn);background:#FBF1DE}
+.s-confirmed,.s-processing,.s-dispatched{color:var(--info);background:#E3F0FC}
+.s-completed,.s-delivered,.s-saved{color:var(--green);background:#E0F6EE}
+.s-declined,.s-cancelled,.s-analysis_failed{color:var(--danger);background:#FDECEC}
+/* login */
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+#login .card{width:100%;max-width:420px;padding:34px 30px}
+#login h1{font-family:Georgia,"Times New Roman",serif;color:#0D4D3E;font-size:34px;margin:22px 0 6px;text-align:center}
+#login p.sub{text-align:center;margin:0 0 24px}
+.field{margin-bottom:14px}
+.error{color:var(--danger);font-size:13.5px;margin:6px 0 12px;min-height:18px}
+/* layout */
+#app{display:none;min-height:100%;padding:16px;gap:16px}
+#app.on{display:grid;grid-template-columns:250px 1fr}
+aside{padding:18px 12px;position:sticky;top:16px;height:calc(100vh - 32px);display:flex;flex-direction:column}
+nav{margin-top:22px;display:flex;flex-direction:column;gap:4px;flex:1;overflow:auto}
+nav button{border:0;background:transparent;text-align:left;padding:11px 14px;border-radius:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--navy)}
+nav button:hover{background:rgba(65,157,131,.12)}
+nav button.on{background:linear-gradient(135deg,#0FA37F,#0A8B6D);color:#fff;box-shadow:0 6px 14px rgba(10,139,109,.3)}
+nav .count{margin-left:auto;background:#FBF1DE;color:var(--warn);font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px}
+nav button.on .count{background:rgba(255,255,255,.25);color:#fff}
+.who{font-size:13px;padding:10px 12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+main{min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:14px 18px;margin-bottom:16px}
+.top h2{margin:0;font-size:22px;letter-spacing:-.3px;flex:1}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.toolbar input{max-width:320px;border-radius:999px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.kpi{padding:16px}
+.kpi .v{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-top:4px}
+.kpi .l{font-size:12.5px;color:var(--muted);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{padding:18px}
+.panel h3{margin:0 0 12px;font-size:16px}
+.alert{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:14px;background:#FFF8EA;margin-bottom:8px;cursor:pointer}
+.alert.info{background:#EEF6FE}
+.list{display:flex;flex-direction:column;gap:12px}
+.req{padding:16px 18px}
+.req-head{display:flex;gap:12px;align-items:flex-start}
+.avatar{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,#0FA37F,#005D55)}
+.req-title{font-weight:800;font-size:15.5px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:4px}
+.req-actions{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;display:none}
+.req.open .req-actions{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>div{flex:1;min-width:180px}
+.history{margin-top:10px;font-size:12.5px}
+.history div{padding:7px 10px;border-left:3px solid #9FD3C1;background:#F5FCF9;border-radius:0 10px 10px 0;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #EAF5F0;vertical-align:middle}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px}
+.day{background:#F5FCF9;border:1px solid var(--line);border-radius:14px;padding:10px;min-height:90px}
+.day h4{margin:0 0 8px;font-size:12.5px}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 7px;margin-bottom:5px}
+.slot.booked{border-color:#F3D9A4;background:#FFFBF2}
+.slot button{border:0;background:none;color:var(--danger);cursor:pointer;font-size:14px;padding:0 2px}
+.empty{text-align:center;padding:40px 10px;color:var(--muted)}
+.toast{position:fixed;right:20px;bottom:20px;background:#0B1437;color:#fff;padding:12px 18px;border-radius:14px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.2s;z-index:9;max-width:420px}
+.toast.on{opacity:1;transform:none}
+.badge{display:inline-block;background:#FDECEC;color:var(--danger);font-size:11px;font-weight:800;border-radius:8px;padding:2px 7px}
+.badge.ok{background:#E0F6EE;color:var(--green)}
+@media(max-width:900px){#app.on{grid-template-columns:1fr}aside{position:static;height:auto}nav{flex-direction:row;flex-wrap:wrap}.grid2{grid-template-columns:1fr}.week{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 48 48"><path d="M24 41s-15-9.3-15-20.2C9 15 13 11 18 11c2.7 0 4.8 1.3 6 3.2C25.2 12.3 27.3 11 30 11c5 0 9 4 9 9.8C39 31.7 24 41 24 41z" fill="none" stroke="#0FA37F" stroke-width="4" stroke-linejoin="round"/><path d="M12 25h7l3-5 4 9 3-4h7" fill="none" stroke="#101B43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<section id="login">
+  <form class="card glass" id="loginForm" autocomplete="on">
+    <div class="brand" style="justify-content:center"><svg width="40" height="40"><use href="#logo"/></svg><span>Care<b>Link</b></span></div>
+    <div style="text-align:center;font-size:11.5px;letter-spacing:2.6px;font-weight:700;margin-top:6px">ADMIN PORTAL</div>
+    <h1>Welcome back</h1>
+    <p class="sub muted">Review patient requests and send results to the app.</p>
+    <div class="field"><label for="u">Username or email</label><input id="u" name="username" autocomplete="username" required></div>
+    <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="error" id="loginError"></div>
+    <button class="btn primary" style="width:100%;justify-content:center;padding:14px" id="loginBtn">Log in →</button>
+    <p class="muted" style="font-size:12.5px;text-align:center;margin:16px 0 0">Staff accounts only. Sessions expire after 12 hours.</p>
+  </form>
+</section>
+
+<section id="app">
+  <aside class="glass">
+    <div class="brand" style="padding:4px 8px"><svg width="34" height="34"><use href="#logo"/></svg><span>Care<b>Link</b></span></div>
+    <nav id="nav"></nav>
+    <div class="who"><span id="who"></span><button class="btn ghost small" id="logout">Log out</button></div>
+  </aside>
+  <main>
+    <div class="top glass"><h2 id="title">Overview</h2><span class="muted" id="stamp" style="font-size:12.5px"></span><button class="btn soft small" id="refresh">↻ Refresh</button></div>
+    <div id="view"></div>
+  </main>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const API = '';
+const SECTIONS = [
+  {id:'overview', label:'Overview', icon:'◎'},
+  {id:'appointments', label:'Appointments', icon:'🩺', resource:'appointments', kind:'appointment', countKey:'appointments_pending',
+   statuses:['pending','confirmed','completed','declined','cancelled']},
+  {id:'labs', label:'Lab bookings', icon:'🧪', resource:'lab-bookings', kind:'lab', countKey:'lab_pending',
+   statuses:['pending','confirmed','processing','completed','declined','cancelled']},
+  {id:'orders', label:'Medicine orders', icon:'💊', resource:'medicine-orders', kind:'order', countKey:'orders_open',
+   statuses:['placed','processing','dispatched','delivered','cancelled']},
+  {id:'prescriptions', label:'Prescriptions', icon:'📄', resource:'prescriptions', kind:'prescription',
+   statuses:['analyzed','saved','analysis_failed','uploaded']},
+  {id:'doctors', label:'Doctors & schedules', icon:'👩‍⚕️', resource:'doctors'},
+  {id:'medicines', label:'Medicine stock', icon:'📦', resource:'medicines'},
+  {id:'patients', label:'Patients', icon:'👥', resource:'patients'},
+];
+const WEEK = ['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+const NEXT_LABEL = {confirmed:'Confirm', declined:'Decline', cancelled:'Cancel', completed:'Mark completed',
+  processing:'Start processing', dispatched:'Dispatch', delivered:'Mark delivered'};
+let token = sessionStorage.getItem('carelink_admin_token');
+let current = 'overview', filter = '', query = '', dashboard = null, openId = null;
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => v == null ? '—' : '৳ ' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2});
+const clock = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2,'0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const when = iso => iso ? new Date(iso).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+const initials = n => esc(String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+const pill = (s, label) => `<span class="pill s-${esc(s)}">${esc(label || s)}</span>`;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3200); }
+
+async function api(path, {method = 'GET', body, form} = {}) {
+  const headers = {Accept: 'application/json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(API + path, {method, headers, body: form || (body !== undefined ? JSON.stringify(body) : undefined)});
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  if (res.status === 401) { logout(true); throw new Error('Your session has expired. Log in again.'); }
+  if (!res.ok) {
+    const first = data && (data.detail || Object.values(data).flat()[0]);
+    throw new Error(typeof first === 'string' ? first : `Request failed (${res.status}).`);
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- auth
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#loginBtn'); btn.disabled = true; $('#loginError').textContent = '';
+  try {
+    const data = await api('/api/auth/admin/login/', {method:'POST', body:{username: $('#u').value.trim(), password: $('#p').value}});
+    token = data.token; sessionStorage.setItem('carelink_admin_token', token);
+    $('#p').value = ''; start();
+  } catch (err) { $('#loginError').textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+async function logout(expired) {
+  if (!expired && token) { try { await api('/api/auth/logout/', {method:'POST'}); } catch (_) {} }
+  token = null; sessionStorage.removeItem('carelink_admin_token');
+  $('#app').classList.remove('on'); $('#login').style.display = '';
+  if (expired) $('#loginError').textContent = 'Your session has expired. Log in again.';
+}
+$('#logout').onclick = () => logout(false);
+$('#refresh').onclick = () => render();
+
+async function start() {
+  try {
+    const me = await api('/api/auth/me/');
+    if (me.role !== 'admin') { logout(true); return; }
+    $('#who').textContent = '@' + me.username;
+  } catch (_) { return; }
+  $('#login').style.display = 'none'; $('#app').classList.add('on');
+  render();
+}
+
+// ---------------------------------------------------------------- navigation
+function drawNav() {
+  const k = (dashboard && dashboard.kpis) || {};
+  $('#nav').innerHTML = SECTIONS.map(s => {
+    const n = s.countKey ? k[s.countKey] : 0;
+    return `<button data-id="${s.id}" class="${s.id === current ? 'on' : ''}"><span>${s.icon}</span>${esc(s.label)}${n ? `<span class="count">${n}</span>` : ''}</button>`;
+  }).join('');
+  $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { current = b.dataset.id; filter = ''; query = ''; openId = null; render(); });
+}
+
+async function render() {
+  const section = SECTIONS.find(s => s.id === current);
+  $('#title').textContent = section.label;
+  $('#stamp').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  try { dashboard = await api('/api/admin/dashboard/'); } catch (err) { if (!token) return; }
+  drawNav();
+  const view = $('#view');
+  try {
+    if (current === 'overview') return drawOverview(view);
+    if (section.kind) return await drawRequests(view, section);
+    if (current === 'doctors') return await drawDoctors(view);
+    if (current === 'medicines') return await drawMedicines(view);
+    if (current === 'patients') return await drawPatients(view);
+  } catch (err) { view.innerHTML = `<div class="glass panel empty">${esc(err.message)}</div>`; }
+}
+
+// ---------------------------------------------------------------- overview
+function drawOverview(view) {
+  const k = dashboard.kpis || {};
+  const cards = [
+    ['Pending appointments', k.appointments_pending], ['Lab bookings to approve', k.lab_pending],
+    ['Labs in progress', k.lab_in_progress], ['Open medicine orders', k.orders_open],
+    ['Patients', k.patients], ['Active doctors', k.doctors_active],
+    ['Lab revenue', money(k.lab_revenue)], ['Order revenue', money(k.order_revenue)],
+  ].filter(c => c[1] !== undefined);
+  const map = {appointments:'appointments', labs:'labs', orders:'orders', medicines:'medicines'};
+  const alerts = (dashboard.alerts || []).map(a =>
+    `<div class="alert ${a.level === 'info' ? 'info' : ''}" data-go="${esc(map[a.section] || 'overview')}">${a.level === 'info' ? 'ℹ️' : '⚠️'} <span>${esc(a.message)}</span><span style="margin-left:auto" class="muted">Open →</span></div>`).join('')
+    || '<div class="muted">Nothing is waiting. All requests are handled.</div>';
+  const recent = dashboard.recent || {};
+  const line = (r, title, sub) => `<tr><td><b>${esc(title)}</b><div class="muted" style="font-size:12px">${esc(sub)}</div></td><td>${pill(r.status, r.status_label)}</td></tr>`;
+  view.innerHTML = `
+    <div class="kpis">${cards.map(c => `<div class="glass kpi"><div class="l">${esc(c[0])}</div><div class="v">${esc(c[1] ?? 0)}</div></div>`).join('')}</div>
+    <div class="grid2">
+      <div class="glass panel"><h3>Needs your attention</h3>${alerts}</div>
+      <div class="glass panel"><h3>Latest requests</h3><table>
+        ${(recent.appointments || []).slice(0, 3).map(r => line(r, r.patient + ' → ' + r.doctor, `${r.day} · ${clock(r.time)} · ${r.consultation_type}`)).join('')}
+        ${(recent.lab_bookings || []).slice(0, 3).map(r => line(r, r.patient + ' → ' + r.test, `${r.day} · ${clock(r.time)} · ${r.center}`)).join('')}
+        ${(recent.orders || []).slice(0, 3).map(r => line(r, r.patient + ' → Order #' + r.id, `${r.item_count} item(s) · ${money(r.total)}`)).join('')}
+      </table></div>
+    </div>`;
+  view.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { current = el.dataset.go; render(); });
+}
+
+// ---------------------------------------------------------------- request queues
+async function drawRequests(view, s) {
+  const params = new URLSearchParams({limit: 100});
+  if (filter) params.set('status', filter);
+  if (query) params.set('q', query);
+  const data = await api(`/api/admin/${s.resource}/?${params}`);
+  view.innerHTML = `
+    <div class="toolbar">
+      <input id="q" placeholder="Search patient, name or #ID" value="${esc(query)}">
+      <button class="chip ${filter ? '' : 'on'}" data-f="">All</button>
+      ${s.statuses.map(st => `<button class="chip ${filter === st ? 'on' : ''}" data-f="${st}">${esc(st.replace('_', ' '))}</button>`).join('')}
+      <span class="muted" style="margin-left:auto;font-size:13px">${data.count} result(s)</span>
+    </div>
+    <div class="list">${data.results.map(r => requestCard(s, r)).join('') || '<div class="glass panel empty">No requests here.</div>'}</div>`;
+  const q = $('#q'); q.onkeydown = e => { if (e.key === 'Enter') { query = q.value.trim(); render(); } };
+  view.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+  view.querySelectorAll('.req').forEach(card => wireCard(card, s, data.results.find(r => String(r.id) === card.dataset.id)));
+}
+
+function describe(s, r) {
+  if (s.kind === 'appointment') return {
+    title: `${r.patient} → ${r.doctor}`,
+    meta: [`🗓 Every ${r.day} · ${clock(r.time)}`, r.consultation_type === 'video' ? '📹 Video consultation' : '🏥 In-clinic', r.specialty, money(r.fee), r.payment_method && `Payment: ${r.payment_status || r.payment_method}`],
+    body: r.note ? `<div class="muted" style="margin-top:8px">Patient note: “${esc(r.note)}”</div>` : ''};
+  if (s.kind === 'lab') return {
+    title: `${r.patient} → ${r.test}`,
+    meta: [`🗓 ${r.day} · ${clock(r.time)} (BD)`, r.center, r.collection_method === 'home' ? '🏠 Home collection' : '🏥 Visit center', money(r.fee), r.has_report ? '📎 Report sent' : ''],
+    body: r.address ? `<div class="muted" style="margin-top:8px">Address: ${esc(r.address)}</div>` : ''};
+  if (s.kind === 'order') return {
+    title: `${r.patient} → Order #${r.id}`,
+    meta: [`${r.item_count} item(s)`, money(r.total), r.payment_status || r.payment_method],
+    body: `<div style="margin-top:8px;font-size:13.5px">${r.items.map(i => `${esc(i.name)} × ${esc(i.quantity)}`).join(' · ')}</div>
+           <div class="muted" style="font-size:13px;margin-top:4px">Deliver to: ${esc(r.delivery_address)}${r.note ? ' · Note: ' + esc(r.note) : ''}</div>`};
+  return {
+    title: `${r.patient} → Prescription #${r.id}`,
+    meta: [r.needs_review ? '<span class="badge">Needs review</span>' : '<span class="badge ok">Checked</span>', `${r.extracted.length} medicine(s) read`, r.saved_medicines.length ? `${r.saved_medicines.length} saved by patient` : ''],
+    raw: true,
+    body: r.extracted.length ? `<table style="margin-top:10px"><tr><th>Medicine</th><th>Strength</th><th>How often</th><th>Duration</th><th>Catalogue</th></tr>
+      ${r.extracted.map(m => `<tr><td>${esc(m.name)}${m.needs_review ? ' <span class="badge">check</span>' : ''}</td><td>${esc(m.strength)}</td><td>${esc(m.frequency)}</td><td>${esc(m.duration)}</td><td>${esc((m.catalogue_check || '').replace('_', ' '))}</td></tr>`).join('')}</table>`
+      : `<div class="muted" style="margin-top:8px">${esc(r.error || 'No medicines were read from this image.')}</div>`};
+}
+
+function requestCard(s, r) {
+  const d = describe(s, r);
+  const meta = d.meta.filter(Boolean).map(m => d.raw && m.startsWith('<span') ? m : `<span>${esc(m)}</span>`).join('');
+  const nexts = (r.next_statuses || []).map(n => `<button class="btn ${['declined','cancelled'].includes(n) ? 'danger' : 'soft'} small" data-next="${n}">${esc(NEXT_LABEL[n] || n)}</button>`).join('');
+  const video = s.kind === 'appointment' && r.consultation_type === 'video';
+  const hist = (r.updates || []).map(u => `<div><b>${esc(u.by)}</b> · ${esc(when(u.created_at))}${u.status ? ' · ' + pill(u.status) : ''}${u.message ? '<br>' + esc(u.message) : ''}${u.meeting_link ? '<br>🔗 ' + esc(u.meeting_link) : ''}</div>`).join('');
+  return `<div class="glass req ${openId === String(r.id) ? 'open' : ''}" data-id="${r.id}">
+    <div class="req-head">
+      <div class="avatar">${initials(r.patient)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="req-title">${esc(d.title)} <span class="muted" style="font-weight:500;font-size:12.5px">#${r.id}</span></div>
+        <div class="meta">${meta}<span>Requested ${esc(when(r.created_at))}</span></div>
+        ${d.body}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">${pill(r.status, r.status_label)}<button class="btn ghost small" data-toggle>${openId === String(r.id) ? 'Close' : 'Review & reply'}</button></div>
+    </div>
+    <div class="req-actions">
+      <div class="row">
+        <div style="flex:2"><label>Message to the patient (shown in the app)</label><textarea data-msg maxlength="1000" placeholder="${s.kind === 'prescription' ? 'e.g. Pharmacist checked: take Napa 500 mg after meals.' : 'e.g. Your appointment is confirmed. Please join 5 minutes early.'}"></textarea></div>
+        ${video ? '<div><label>Video call link (optional)</label><input data-link placeholder="https://meet.google.com/…"></div>' : ''}
+      </div>
+      ${s.kind === 'lab' && ['confirmed','processing','completed'].includes(r.status) ? `
+      <div class="row" style="margin-top:10px">
+        <div><label>Report PDF (max 5 MB)</label><input type="file" accept="application/pdf" data-pdf></div>
+        <div style="flex:2"><label>Result summary for the patient</label><textarea data-summary maxlength="4000" placeholder="e.g. All values are within the reference range."></textarea></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn primary small" data-report>📎 Send report to patient</button></div>` : ''}
+      <div class="row" style="margin-top:12px;align-items:center">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;flex:3">${nexts}</div>
+        <div style="flex:0;min-width:auto"><button class="btn primary small" data-send>Send message</button></div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:6px">A status button also sends the message above, if you wrote one.</div>
+      ${hist ? `<div class="history"><label style="margin-top:10px">History</label>${hist}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+function wireCard(card, s, r) {
+  card.querySelector('[data-toggle]').onclick = () => { openId = openId === String(r.id) ? null : String(r.id); card.classList.toggle('open'); card.querySelector('[data-toggle]').textContent = card.classList.contains('open') ? 'Close' : 'Review & reply'; };
+  const reply = () => {
+    const body = {message: card.querySelector('[data-msg]').value.trim()};
+    const link = card.querySelector('[data-link]'); if (link && link.value.trim()) body.meeting_link = link.value.trim();
+    return body;
+  };
+  const send = async (body, btn) => {
+    btn.disabled = true;
+    try { await api(`/api/admin/${s.resource}/${r.id}/`, {method:'PATCH', body}); openId = String(r.id); toast('Sent to the patient app.'); render(); }
+    catch (err) { toast(err.message); btn.disabled = false; }
+  };
+  card.querySelectorAll('[data-next]').forEach(b => b.onclick = () => {
+    const n = b.dataset.next;
+    if (['declined','cancelled'].includes(n) && !reply().message && !confirm('Send without a reason? Patients understand a decline better with a short message.')) return;
+    send({...reply(), status: n}, b);
+  });
+  card.querySelector('[data-send]').onclick = e => { const body = reply(); if (!body.message && !body.meeting_link) { toast('Write a message first.'); return; } send(body, e.target); };
+  const rep = card.querySelector('[data-report]');
+  if (rep) rep.onclick = async () => {
+    const file = card.querySelector('[data-pdf]').files[0];
+    const summary = card.querySelector('[data-summary]').value.trim();
+    if (!file && !r.has_report) { toast('Choose the report PDF first.'); return; }
+    const form = new FormData();
+    if (file) form.append('pdf', file);
+    form.append('summary', summary);
+    const msg = card.querySelector('[data-msg]').value.trim(); if (msg) form.append('message', msg);
+    rep.disabled = true;
+    try { await api(`/api/admin/lab-bookings/${r.id}/report/`, {method:'POST', form}); openId = String(r.id); toast('Report sent. The patient can open it now.'); render(); }
+    catch (err) { toast(err.message); rep.disabled = false; }
+  };
+}
+
+// ---------------------------------------------------------------- doctors & weekly schedules
+async function drawDoctors(view) {
+  const data = await api('/api/admin/doctors/?limit=200' + (query ? '&q=' + encodeURIComponent(query) : ''));
+  view.innerHTML = `<div class="toolbar"><input id="q" placeholder="Search doctor, specialty, hospital" value="${esc(query)}"></div>
+    <div class="list">${data.results.map(d => `
+      <div class="glass req ${openId === String(d.id) ? 'open' : ''}" data-id="${d.id}">
+        <div class="req-head">
+          <div class="avatar">${initials(d.full_name)}</div>
+          <div style="flex:1"><div class="req-title">${esc(d.full_name)}</div>
+            <div class="meta"><span>${esc(d.specialty)}</span><span>${esc(d.qualifications)}</span><span>${esc(d.hospital)}</span><span>${d.slots} weekly slot(s)</span><span>${d.appointments} appointment(s)</span></div></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+            <input data-fee value="${esc(d.consultation_fee)}" style="width:110px" title="Consultation fee (৳)">
+            <button class="btn soft small" data-savefee>Save fee</button>
+            <button class="btn ${d.is_active ? 'danger' : 'soft'} small" data-active>${d.is_active ? 'Deactivate' : 'Activate'}</button>
+            <button class="btn ghost small" data-toggle>${openId === String(d.id) ? 'Close' : 'Weekly schedule'}</button>
+          </div>
+        </div>
+        <div class="req-actions" data-sched></div>
+      </div>`).join('') || '<div class="glass panel empty">No doctors found.</div>'}</div>`;
+  const q = $('#q'); q.onkeydown = e => { if (e.key === 'Enter') { query = q.value.trim(); render(); } };
+  view.querySelectorAll('.req').forEach(card => {
+    const id = card.dataset.id, d = data.results.find(x => String(x.id) === id);
+    card.querySelector('[data-active]').onclick = async () => { try { await api(`/api/admin/doctors/${id}/`, {method:'PATCH', body:{is_active: !d.is_active}}); toast('Saved.'); render(); } catch (e) { toast(e.message); } };
+    card.querySelector('[data-savefee]').onclick = async () => { try { await api(`/api/admin/doctors/${id}/`, {method:'PATCH', body:{consultation_fee: card.querySelector('[data-fee]').value}}); toast('Fee saved.'); } catch (e) { toast(e.message); } };
+    const panel = card.querySelector('[data-sched]');
+    const load = async () => drawSchedule(panel, id, (await api(`/api/admin/doctors/${id}/slots/`)).results);
+    card.querySelector('[data-toggle]').onclick = async () => {
+      openId = openId === id ? null : id; card.classList.toggle('open');
+      card.querySelector('[data-toggle]').textContent = card.classList.contains('open') ? 'Close' : 'Weekly schedule';
+      if (card.classList.contains('open')) await load();
+    };
+    if (openId === id) load();
+  });
+}
+
+function drawSchedule(panel, doctorId, slots) {
+  panel.innerHTML = `
+    <div class="muted" style="font-size:13px">Schedules repeat every week on the chosen weekday — patients pick a weekday and time, not a calendar date.</div>
+    <div class="week">${WEEK.map(day => `<div class="day"><h4>${day}</h4>${slots.filter(s => s.day_of_week === day).map(s =>
+      `<div class="slot ${s.booked ? 'booked' : ''}" title="${s.booked ? 'Booked' : 'Free'}"><span>${clock(s.start_time)}${s.end_time ? '–' + clock(s.end_time) : ''} ${s.consultation_type === 'video' ? '📹' : '🏥'}</span>${s.appointments ? '' : `<button data-del="${s.id}" title="Delete slot">×</button>`}</div>`).join('') || '<span class="muted" style="font-size:12px">—</span>'}</div>`).join('')}</div>
+    <div class="row" style="margin-top:12px">
+      <div><label>Weekday</label><select data-day>${WEEK.map(d => `<option>${d}</option>`).join('')}</select></div>
+      <div><label>Start</label><input type="time" data-start value="09:00"></div>
+      <div><label>End (optional)</label><input type="time" data-end></div>
+      <div><label>Mode</label><select data-mode><option value="video">Video call</option><option value="physical">In-clinic</option></select></div>
+      <div style="flex:0;min-width:auto"><button class="btn primary small" data-add>+ Add slot</button></div>
+    </div>`;
+  panel.querySelector('[data-add]').onclick = async () => {
+    try {
+      const res = await api(`/api/admin/doctors/${doctorId}/slots/`, {method:'POST', body:{
+        day_of_week: panel.querySelector('[data-day]').value, start_time: panel.querySelector('[data-start]').value,
+        end_time: panel.querySelector('[data-end]').value || null, consultation_type: panel.querySelector('[data-mode]').value}});
+      drawSchedule(panel, doctorId, res.results); toast('Weekly slot added.');
+    } catch (e) { toast(e.message); }
+  };
+  panel.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('Delete this weekly slot?')) return;
+    try { const res = await api(`/api/admin/doctor-slots/${b.dataset.del}/`, {method:'DELETE'}); drawSchedule(panel, doctorId, res.results); toast('Slot deleted.'); }
+    catch (e) { toast(e.message); }
+  });
+}
+
+// ---------------------------------------------------------------- medicines & patients
+async function drawMedicines(view) {
+  const params = new URLSearchParams({limit: 200}); if (query) params.set('q', query); if (filter) params.set('stock', filter);
+  const data = await api('/api/admin/medicines/?' + params);
+  view.innerHTML = `<div class="toolbar"><input id="q" placeholder="Search medicine" value="${esc(query)}">
+      <button class="chip ${filter ? '' : 'on'}" data-f="">All</button><button class="chip ${filter === 'in' ? 'on' : ''}" data-f="in">In stock</button><button class="chip ${filter === 'out' ? 'on' : ''}" data-f="out">Out of stock</button></div>
+    <div class="glass panel"><table><tr><th>Medicine</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr>
+    ${data.results.map(m => `<tr data-id="${m.id}"><td><b>${esc(m.name)}</b><div class="muted" style="font-size:12px">${esc(m.generic_name)} · ${esc(m.manufacturer)}${m.requires_prescription ? ' · Rx' : ''}</div></td>
+      <td>${esc(m.category)}</td><td><input data-price value="${esc(m.price)}" style="width:100px"></td>
+      <td>${m.in_stock ? '<span class="badge ok">In stock</span>' : '<span class="badge">Out of stock</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn soft small" data-save>Save</button> <button class="btn ghost small" data-stock>${m.in_stock ? 'Mark out' : 'Mark in'}</button></td></tr>`).join('')}</table></div>`;
+  const q = $('#q'); q.onkeydown = e => { if (e.key === 'Enter') { query = q.value.trim(); render(); } };
+  view.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+  view.querySelectorAll('tr[data-id]').forEach(tr => {
+    const m = data.results.find(x => String(x.id) === tr.dataset.id);
+    tr.querySelector('[data-save]').onclick = async () => { try { await api(`/api/admin/medicines/${m.id}/`, {method:'PATCH', body:{price: tr.querySelector('[data-price]').value}}); toast('Price saved.'); } catch (e) { toast(e.message); } };
+    tr.querySelector('[data-stock]').onclick = async () => { try { await api(`/api/admin/medicines/${m.id}/`, {method:'PATCH', body:{in_stock: !m.in_stock}}); render(); } catch (e) { toast(e.message); } };
+  });
+}
+
+async function drawPatients(view) {
+  const data = await api('/api/admin/patients/?limit=200' + (query ? '&q=' + encodeURIComponent(query) : ''));
+  view.innerHTML = `<div class="toolbar"><input id="q" placeholder="Search name, username, email, phone" value="${esc(query)}"><span class="muted" style="margin-left:auto;font-size:13px">${data.count} patient(s)</span></div>
+    <div class="glass panel"><table><tr><th>Patient</th><th>Contact</th><th>Age</th><th>Blood</th><th>Appointments</th><th>Labs</th><th>Orders</th><th>Joined</th></tr>
+    ${data.results.map(p => `<tr><td><b>${esc(p.name)}</b><div class="muted" style="font-size:12px">@${esc(p.username)}</div></td><td>${esc(p.email)}<div class="muted" style="font-size:12px">${esc(p.phone)}</div></td>
+      <td>${esc(p.age ?? '—')}</td><td>${esc(p.blood_group || '—')}</td><td>${p.appointments}</td><td>${p.lab_bookings}</td><td>${p.orders}</td><td>${esc(new Date(p.joined).toLocaleDateString())}</td></tr>`).join('')}</table></div>`;
+  const q = $('#q'); q.onkeydown = e => { if (e.key === 'Enter') { query = q.value.trim(); render(); } };
+}
+
+// Keep the queue counts fresh while the portal is open.
+setInterval(() => { if (token && document.visibilityState === 'visible' && current === 'overview') render(); }, 30000);
+if (token) start();
+})();
+</script>
+</body>
+</html>

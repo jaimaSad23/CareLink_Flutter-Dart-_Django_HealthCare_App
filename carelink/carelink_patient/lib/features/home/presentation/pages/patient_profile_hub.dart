@@ -395,7 +395,7 @@ class _PatientProfileHubState extends State<PatientProfileHub> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
       body: PostLoginBackground(
         child: SafeArea(
           bottom: false,

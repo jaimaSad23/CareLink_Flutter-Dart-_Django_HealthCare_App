@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
+import '../../../../core/widgets/admin_reply_card.dart';
 import '../../domain/lab_models.dart';
 import '../utils/lab_formatters.dart';
 import 'lab_panel.dart';
@@ -122,6 +123,7 @@ class LabBookingCard extends StatelessWidget {
                 'Waiting for approval.',
                 style: TextStyle(color: muted),
               ),
+            AdminReplyCard(message: booking.adminMessage),
           ],
         ),
       ),

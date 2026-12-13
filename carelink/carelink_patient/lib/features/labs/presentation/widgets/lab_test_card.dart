@@ -20,17 +20,14 @@ class LabTestCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 50,
+              height: 50,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF0FA37F), Color(0xFF005D55)],
-                ),
+                color: mint,
                 borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: Colors.white),
               ),
-              child: Icon(labIcon(test.category), color: Colors.white),
+              child: Icon(labIcon(test.category), color: green, size: 26),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -68,7 +65,14 @@ class LabTestCard extends StatelessWidget {
                   vertical: 8,
                 ),
               ),
-              child: const Text('Select Test'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Select Test'),
+                  SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_rounded, size: 16),
+                ],
+              ),
             ),
           ],
         ),

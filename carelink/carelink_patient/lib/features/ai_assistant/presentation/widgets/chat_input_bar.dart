@@ -101,7 +101,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'No final speech result. Try again or send the transcript manually.',
+                'I didn’t catch that. Tap Speak, wait for “Listening…”, then talk clearly near the phone.',
               ),
             ),
           );
@@ -397,7 +397,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
               children: [
                 ValueListenableBuilder<bool>(
                   valueListenable: _voice.listening,
-                  builder: (context, listening, _) => FilledButton.tonalIcon(
+                  builder: (context, listening, _) => FilledButton.icon(
                     onPressed:
                         widget.isBusy ||
                             _startingMic ||
@@ -457,7 +457,13 @@ class _ChatInputBarState extends State<ChatInputBar> {
                             widget.isBusy
                         ? null
                         : () => setState(() => _bangla = !_bangla),
-                    child: Text(_bangla ? 'বাংলা' : 'EN'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_bangla ? 'বাংলা' : 'EN'),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                      ],
+                    ),
                   ),
                 ),
               ],

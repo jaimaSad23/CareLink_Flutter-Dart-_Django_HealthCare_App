@@ -11,8 +11,10 @@ String labTime(BuildContext context, DateTime utc) =>
       TimeOfDay.fromDateTime(utc.toUtc().add(const Duration(hours: 6))),
     );
 
+/// Lab schedules repeat weekly, so they are shown as weekday and time
+/// (Bangladesh time), never as a calendar date.
 String labWhen(BuildContext context, DateTime utc) =>
-    '${labDate(context, utc)} · ${labTime(context, utc)} (BD time)';
+    '${labWeekday(utc.toUtc().add(const Duration(hours: 6)).weekday)} · ${labTime(context, utc)} (BD time)';
 
 String labWeekday(int day) => const [
   'Monday',

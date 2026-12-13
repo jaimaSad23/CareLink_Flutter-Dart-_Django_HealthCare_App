@@ -29,7 +29,10 @@ def booking_data(b, payment=None):
               'collection_method':b.collection_method,'address':b.address,'fee':str(b.fee),
               'status':b.status,'status_label':b.get_status_display(),
               'has_report':b.status==LabBooking.Status.COMPLETED and bool(getattr(b,'_report_count',0)),
-              'is_sample':o.center.is_sample}
+              'is_sample':o.center.is_sample,
+              'day_of_week':b.slot.starts_at.astimezone(DHAKA).isoweekday()}
+    from portal.services import latest_reply
+    result.update(latest_reply('lab', b.pk))
     if payment is not None:
         from payments.services import payment_receipt
         result.update(payment_receipt(payment))

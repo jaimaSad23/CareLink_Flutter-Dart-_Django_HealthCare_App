@@ -4,15 +4,16 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../../labs/presentation/pages/lab_results_page.dart';
 import '../../../labs/presentation/widgets/lab_ui.dart';
 import '../../domain/lab_checkout_receipt.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class LabCheckoutSuccessPage extends StatelessWidget {
   const LabCheckoutSuccessPage({super.key, required this.receipt});
   final LabCheckoutReceipt receipt;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
-      backgroundColor: pageBackground,
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
       title: const Text('Lab Booking'),
     ),

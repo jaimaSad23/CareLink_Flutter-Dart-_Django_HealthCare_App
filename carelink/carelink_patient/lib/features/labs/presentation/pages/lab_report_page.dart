@@ -8,6 +8,7 @@ import '../utils/lab_links.dart';
 import '../widgets/lab_panel.dart';
 import '../widgets/lab_error.dart';
 import '../widgets/lab_report_card.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class LabReportPage extends StatefulWidget {
   const LabReportPage({super.key, required this.booking});
@@ -34,9 +35,9 @@ class _LabReportPageState extends State<LabReportPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: pageBackground,
-    appBar: AppBar(
-      backgroundColor: pageBackground,
+    backgroundColor: Colors.transparent,
+    appBar: CareLinkAppBar(
+      backgroundColor: Colors.transparent,
       foregroundColor: navy,
       title: const Text('Detailed Report'),
     ),

@@ -7,6 +7,7 @@ from doctors.models import Appointment
 from labs.models import LabBooking, PatientNotificationRead
 from patients.authentication import PatientAuthentication
 from medicines.cart_models import MedicineOrder
+from portal.models import RequestUpdate
 
 
 def patient_events(patient):
@@ -30,8 +31,10 @@ def patient_events(patient):
     for appointment in Appointment.objects.filter(patient=patient).select_related(
             'doctor', 'slot__doctor').order_by('-created_at')[:100]:
         doctor = appointment.doctor or appointment.slot.doctor
+        slot = appointment.slot
+        when = f' ({slot.day_of_week} {slot.start_time:%I:%M %p})' if slot.day_of_week else ''
         add(f'doctor:{appointment.pk}:{appointment.status}', 'Appointment update',
-            f'{doctor.full_name}: {appointment.get_status_display()}.', appointment.created_at)
+            f'{doctor.full_name}{when}: {appointment.get_status_display()}.', appointment.created_at)
 
     for order in MedicineOrder.objects.filter(patient=patient).order_by('-created_at')[:100]:
         if order.status == MedicineOrder.Status.PLACED:
@@ -40,6 +43,20 @@ def patient_events(patient):
         else:
             add(f'medicine:{order.pk}:{order.status}', 'Medicine order update',
                 f'Order #{order.pk}: {order.get_status_display()}.', order.created_at)
+
+    # Messages, video links and results sent from the admin portal.
+    subjects = {
+        RequestUpdate.Kind.APPOINTMENT: 'appointment', RequestUpdate.Kind.LAB: 'lab booking',
+        RequestUpdate.Kind.ORDER: 'medicine order', RequestUpdate.Kind.PRESCRIPTION: 'prescription',
+    }
+    for update in RequestUpdate.objects.filter(patient=patient).exclude(message='', meeting_link='')[:100]:
+        subject = subjects.get(update.kind, 'request')
+        text = update.message or 'A video consultation link is ready.'
+        if update.meeting_link:
+            text += f'\nJoin link: {update.meeting_link}'
+        add(f'reply:{update.pk}', f'CareLink reply about your {subject} #{update.reference}', text, update.created_at)
+        events[-1].update({'kind': update.kind, 'reference': update.reference,
+                           'meeting_link': update.meeting_link or None})
 
     events.sort(key=lambda event: event['created_at'], reverse=True)
     return events[:100]

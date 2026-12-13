@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 
+import '../widgets/post_login_background.dart';
 import 'carelink_colors.dart';
 
 /// Extra brand tones derived from the existing CareLink palette.
@@ -113,14 +114,15 @@ ThemeData buildCareLinkTheme() {
         letterSpacing: -.2,
       ),
     ),
+    // Frosted white cards, as in the CareLink design.
     cardTheme: CardThemeData(
-      color: surfaceWhite,
-      elevation: 0,
+      color: const Color(0xE8FFFFFF),
+      elevation: 3,
       margin: const EdgeInsets.symmetric(vertical: 6),
-      shadowColor: softShadow,
+      shadowColor: const Color(0x330A5C49),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: cardBorder),
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: Color(0xF2FFFFFF)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -326,14 +328,52 @@ ThemeData buildCareLinkTheme() {
       ),
       textStyle: const TextStyle(color: Colors.white, fontSize: 12),
     ),
+    // Every page is drawn on the CareLink mint-and-leaves background.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: ZoomPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: ZoomPageTransitionsBuilder(),
-        TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+        TargetPlatform.android: _CareLinkPageTransitions(
+          ZoomPageTransitionsBuilder(),
+        ),
+        TargetPlatform.iOS: _CareLinkPageTransitions(
+          CupertinoPageTransitionsBuilder(),
+        ),
+        TargetPlatform.macOS: _CareLinkPageTransitions(
+          CupertinoPageTransitionsBuilder(),
+        ),
+        TargetPlatform.windows: _CareLinkPageTransitions(
+          ZoomPageTransitionsBuilder(),
+        ),
+        TargetPlatform.linux: _CareLinkPageTransitions(
+          ZoomPageTransitionsBuilder(),
+        ),
+        TargetPlatform.fuchsia: _CareLinkPageTransitions(
+          ZoomPageTransitionsBuilder(),
+        ),
       },
     ),
+  );
+}
+
+/// Wraps each page in [PostLoginBackground] so every screen, including
+/// secondary pages, gets the same background while keeping the platform
+/// transition animation.
+class _CareLinkPageTransitions extends PageTransitionsBuilder {
+  const _CareLinkPageTransitions(this.inner);
+
+  final PageTransitionsBuilder inner;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => inner.buildTransitions<T>(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    PostLoginBackground(child: child),
   );
 }

@@ -5,6 +5,8 @@ import '../../../my_medication/presentation/pages/my_medication_page.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/carelink_ui.dart';
+import '../pages/profile_support_pages.dart';
+import 'home_upcoming_appointment.dart';
 
 class HomeCard extends StatelessWidget {
   const HomeCard({super.key, required this.child});
@@ -46,11 +48,17 @@ class HomeAppointmentSection extends StatelessWidget {
   Widget build(BuildContext context) => HomeCard(
     child: Column(
       children: [
-        const HomeSectionHeading(
+        HomeSectionHeading(
           icon: Icons.event_available_outlined,
           title: 'Appointments',
+          onViewAll: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const ProfileHistoryPage(prescriptions: false),
+            ),
+          ),
         ),
         const SizedBox(height: 14),
+        const HomeUpcomingAppointment(),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

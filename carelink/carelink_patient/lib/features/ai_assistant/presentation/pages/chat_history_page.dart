@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../data/ai_chat_service.dart';
 import '../../domain/chat_message.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class ChatHistoryPage extends StatefulWidget {
   const ChatHistoryPage({super.key, this.activeSessionId});
@@ -77,9 +78,9 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
       }
     },
     child: Scaffold(
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         foregroundColor: navy,
         scrolledUnderElevation: 0,
         title: const Text(

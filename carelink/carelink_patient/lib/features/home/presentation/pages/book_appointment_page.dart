@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/carelink_colors.dart';
 import '../widgets/appointment_option_card.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class BookAppointmentPage extends StatelessWidget {
   const BookAppointmentPage({super.key});
@@ -9,9 +10,9 @@ class BookAppointmentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         foregroundColor: navy,
         title: const Text('Book an Appointment'),
       ),

@@ -4,6 +4,7 @@ import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/network/auth_actions.dart';
 import '../../data/patient_account_service.dart';
 import '../../domain/patient_account.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class PatientProfilePage extends StatefulWidget {
   const PatientProfilePage({super.key, this.showLogout = true});
@@ -140,9 +141,9 @@ class _PatientProfilePageState extends State<PatientProfilePage> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        backgroundColor: pageBackground,
-        appBar: AppBar(
-          backgroundColor: pageBackground,
+        backgroundColor: Colors.transparent,
+        appBar: CareLinkAppBar(
+          backgroundColor: Colors.transparent,
           foregroundColor: navy,
           title: const Text(
             'Personal Information',

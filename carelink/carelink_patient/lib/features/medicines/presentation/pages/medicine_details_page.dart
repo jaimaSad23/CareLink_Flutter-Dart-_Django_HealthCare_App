@@ -20,6 +20,7 @@ import '../widgets/info_card.dart';
 import '../widgets/info_chip.dart';
 import '../widgets/medicine_image.dart';
 import '../widgets/quantity_selector.dart';
+import '../../../../core/widgets/carelink_app_bar.dart';
 
 class MedicineDetailsPage extends StatefulWidget {
   final int medicineId; // which medicine to show
@@ -111,9 +112,9 @@ class _MedicineDetailsPageState extends State<MedicineDetailsPage> {
     final item = medicine; // copy to a short name (also makes Dart sure it is not null below)
 
     return Scaffold(
-      backgroundColor: pageBackground,
-      appBar: AppBar(
-        backgroundColor: pageBackground,
+      backgroundColor: Colors.transparent,
+      appBar: CareLinkAppBar(
+        backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: navy,
         scrolledUnderElevation: 0,
