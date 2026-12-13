@@ -13,12 +13,13 @@ class LabCartItem {
     required this.available,
     required this.issue,
     required this.isSample,
+    this.justAdded = false,
   });
   final int id, slotId;
   final String testName, centerName, collectionMethod, address, issue;
   final DateTime startsAt;
   final double fee, collectionFee, total;
-  final bool available, isSample;
+  final bool available, isSample, justAdded;
   factory LabCartItem.fromJson(Map<String, dynamic> j) => LabCartItem(
     id: j['id'] as int,
     slotId: j['slot_id'] as int,
@@ -33,5 +34,6 @@ class LabCartItem {
     available: j['available'] == true,
     issue: j['issue'] as String,
     isSample: j['is_sample'] == true,
+    justAdded: j['just_added'] == true,
   );
 }

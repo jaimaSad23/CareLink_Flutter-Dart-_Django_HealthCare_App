@@ -26,12 +26,14 @@ String labWeekday(int day) => const [
   'Sunday',
 ][day - 1];
 
-/// Display recurring schedule times consistently in 12-hour Bangladesh time.
-String labScheduleTime(DateTime utc) {
-  final local = utc.toUtc().add(const Duration(hours: 6));
-  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-  final minute = local.minute == 0
-      ? ''
-      : ':${local.minute.toString().padLeft(2, '0')}';
-  return '$hour$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+/// Display recurring Bangladesh time, with no calendar date.
+String labScheduleTime(String startTime) {
+  final parts = startTime.split(':');
+  final h = int.parse(parts[0]);
+  final m = int.parse(parts[1]);
+  return '${h % 12 == 0 ? 12 : h % 12}:${m.toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
 }
+
+/// Only for an occurrence already resolved by the server at confirmation.
+String labConfirmedWhen(BuildContext context, DateTime utc) =>
+    '${labWhen(context, utc)} · ${labDate(context, utc)}';

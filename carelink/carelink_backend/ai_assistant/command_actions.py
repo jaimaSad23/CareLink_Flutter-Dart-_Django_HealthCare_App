@@ -36,6 +36,9 @@ def clock(value):
 
 
 def stage(name, text, options, **state):
+    if name == 'slot':
+        return reply(text + '\nChoose a weekday, then a time, or say both (e.g. Monday at 4 PM). The next date is calculated when you confirm.',
+                     {'lab_stage': name, 'lab_options': options, **state})
     lines = '\n'.join(f'{i}. {o["label"]}' for i, o in enumerate(options[:8], 1))
     if len(options) > 8:
         lines += '\nMore times are listed below. You can say any available weekday and time.'
@@ -52,10 +55,10 @@ def centers(test):
 
 
 def slots(patient, offering):
-    rows = SlotsView().get(SimpleNamespace(user=patient), offering.pk).data
-    rows = sorted(rows, key=lambda r: r['starts_at'])
-    opts = [choice(f"{nl.WEEKDAYS[r['day_of_week']-1].title()} · {clock(r['start_time'])} · {r['starts_at'][:10]}",
-                   f"lab slot id {r['weekly_slot_id']}", id=r['weekly_slot_id'], starts_at=r['starts_at'],
+    rows = SlotsView().get(SimpleNamespace(user=patient, query_params={'weekly_only': '1'}), offering.pk).data
+    rows = sorted(rows, key=lambda r: (r['day_of_week'], r['start_time']))
+    opts = [choice(f"{nl.WEEKDAYS[r['day_of_week']-1].title()} · {clock(r['start_time'])}",
+                   f"lab slot id {r['weekly_slot_id']}", id=r['weekly_slot_id'],
                    day_of_week=nl.WEEKDAYS[r['day_of_week']-1], start_time=r['start_time']) for r in rows]
     if not opts:
         return centers(offering.test)
@@ -63,7 +66,13 @@ def slots(patient, offering):
                  lab_test_id=offering.test_id, lab_offering_id=offering.pk)
 
 
+def weekly_label(selected):
+    return f"{selected['day_of_week'].title()} · {clock(selected['start_time'])}"
+
+
 def method(offering, selected):
+    selected = {**selected, 'label': weekly_label(selected)}
+    selected.pop('starts_at', None)
     opts = [choice(f'Visit center — ৳{offering.fee}', 'lab collection center', name='center')]
     if offering.home_collection:
         opts.append(choice(f'Home collection — ৳{offering.fee + offering.home_fee}', 'lab collection home', name='home'))
@@ -73,7 +82,7 @@ def method(offering, selected):
 
 def review(offering, selected, collection, address=''):
     fee = offering.fee + (offering.home_fee if collection == 'home' else 0)
-    return stage('confirm', f"{offering.test.name} at {offering.center.name}\n{selected['label']}\n"
+    return stage('confirm', f"{offering.test.name} at {offering.center.name}\n{weekly_label(selected)}\n"
                  f"{'Home collection' if collection == 'home' else 'Visit diagnostic center'} · ৳{fee}.\n"
                  'Say “confirm” or “add” to add this selection to your lab cart. No payment is made.',
                  [choice('Confirm & add to lab cart', 'confirm')], lab_test_id=offering.test_id,
@@ -160,7 +169,21 @@ def lab_reply(patient, query, previous):
             return reply('That test offering is no longer available. Search for the test again.')
         selected = actions.get('lab_selected')
         if name == 'slot':
-            chosen = pick(query, actions.get('lab_options', []), 'slot')
+            options = actions.get('lab_options', [])
+            day_text = text
+            for bn, en in nl.BANGLA_DAYS.items():
+                day_text = day_text.replace(bn, en)
+            day = next((d for d in nl.WEEKDAYS if re.fullmatch(r'(?:on |choose |select )?' + d + r'(?: please)?', day_text)), None)
+            if day:
+                times = [o for o in options if o['day_of_week'] == day]
+                if times:
+                    return reply(f"{day.title()}: " + ', '.join(clock(o['start_time']) for o in times) + '. Say the time or tap it.',
+                                 {**actions, 'lab_selected_day': nl.WEEKDAYS.index(day) + 1})
+                return reply(f'No available times on {day.title()}. Choose another weekday.', actions)
+            selected_day = actions.get('lab_selected_day')
+            explicit_day = any(d in day_text for d in nl.WEEKDAYS)
+            candidates = options if not selected_day or explicit_day or text.startswith('lab slot id ') else [o for o in options if o['day_of_week'] == nl.WEEKDAYS[selected_day - 1]]
+            chosen = pick(query, candidates, 'slot')
             if chosen:
                 return method(offering, chosen)
         elif name == 'method':
@@ -186,33 +209,101 @@ def lab_reply(patient, query, previous):
                     return review(offering, selected, collection, actions.get('lab_address', ''))
                 try:
                     response = LabCartView().post(SimpleNamespace(user=patient, data={
-                        'weekly_slot_id': selected['id'], 'expected_starts_at': selected['starts_at'],
+                        'weekly_slot_id': selected['id'],
+                        'expected_day_of_week': nl.WEEKDAYS.index(selected['day_of_week'].lower()) + 1,
+                        'expected_start_time': selected['start_time'],
                         'collection_method': collection, 'address': actions.get('lab_address', '')}))
                 except APIException as exc:
                     return reply(f'Could not add the test: {exc.detail}', actions)
                 if response.status_code >= 400:
                     return reply(f"Could not add the test: {response.data.get('detail', 'Schedule unavailable')}. Choose a new time.",
                                  slots(patient, offering)['actions'])
-                return reply(f"Added {offering.test.name} at {offering.center.name} to your lab cart. {selected['label']}. Fee ৳{fee}. No payment has been made.",
+                added = next((row for row in response.data if row.get('just_added')), None)
+                schedule = weekly_label(selected)
+                if added:
+                    schedule += f" · {added['starts_at'][:10]} (BD time)"
+                return reply(f"Added {offering.test.name} at {offering.center.name} to your lab cart. {schedule}. Fee ৳{fee}. No payment has been made.",
                              {'cart_changed': 'lab', 'receipt': {'type': 'lab', 'title': 'Added to lab cart', 'status': 'in_cart', 'headline': offering.test.name,
-                                 'subline': offering.center.name, 'rows': [{'icon': 'event', 'label': 'Schedule', 'value': selected['label']},
+                                 'subline': offering.center.name, 'rows': [{'icon': 'event', 'label': 'Schedule', 'value': schedule},
                                  {'icon': 'home' if collection == 'home' else 'clinic', 'label': 'Collection', 'value': 'Home collection' if collection == 'home' else 'Visit center'}],
                                  'total_label': 'Fee', 'total': f'৳{fee}', 'action': 'lab_cart'}})
     return reply('Please choose one of the displayed options, or say “cancel lab selection”.', actions)
 
 
-def execute_booking(patient, result):
-    actions = result.get('actions', {})
-    if not actions.get('book_now'):
-        return result
+PAYMENT_CHOICES = {
+    'pay_later': ('pay_later', '', 'Pay at consultation'),
+    'bkash': ('wallet', 'bkash', 'bKash'),
+    'nagad': ('wallet', 'nagad', 'Nagad'),
+    'rocket': ('wallet', 'rocket', 'Rocket'),
+    'card': ('card', '', 'Card'),
+}
+
+
+def doctor_checkout(doctor, slot):
+    mode = 'Video consultation' if slot['consultation_type'] == 'video' else 'Physical visit'
+    actions = {'doctor_payment_stage': 'method', 'checkout_id': str(uuid4()),
+               'selected_doctor': doctor.pk, 'selected_slot': slot['id'],
+               'specialty': doctor.specialty, 'fee': str(doctor.consultation_fee),
+               'doctor_name': doctor.full_name, 'day': slot['day_of_week'],
+               'time': clock(slot['start_time']), 'mode': mode}
+    return reply(f"Appointment selection confirmed: {doctor.full_name}, {actions['day']} at {actions['time']} ({mode}). "
+                 f"Consultation fee ৳{actions['fee']}. Choose your payment method. No appointment has been created yet.", actions)
+
+
+def payment_choice(query):
+    text = nl.clean(query)
+    if NEGATIVE.search(text):
+        return None
+    match = re.fullmatch(r'(?:please )?(?:(?:i want to pay|pay|payment|choose|select|use|with) (?:with |by |via |using )?)?(?:the )?(pay later|pay at consultation|cash|cash at clinic|bkash|b kash|nagad|rocket|card|credit card|debit card|বিকাশ|নগদ|রকেট|কার্ড|পরে দেব)(?: please| diye| diye pay korbo)?', text)
+    if not match:
+        return None
+    return {'pay later':'pay_later', 'pay at consultation':'pay_later', 'cash':'pay_later',
+            'cash at clinic':'pay_later','b kash':'bkash','credit card':'card','debit card':'card',
+            'বিকাশ':'bkash','নগদ':'nagad','রকেট':'rocket','কার্ড':'card','পরে দেব':'pay_later'}.get(match[1], match[1])
+
+
+def payment_reply(patient, query, previous):
+    actions = dict(previous.actions or {}) if previous else {}
+    text = nl.clean(query)
+    confirm = bool(re.fullmatch(r'(?:please )?(?:confirm(?: payment| booking| appointment)?|book(?: it| appointment)?|pay now|proceed|continue|yes(?: please)?|okay|ok|go ahead|do it|হ্যাঁ|জি|ঠিক আছে|নিশ্চিত করো|confirm koro)(?: please)?', text))
+    if not actions.get('doctor_payment_stage'):
+        if confirm and (actions.get('receipt') or {}).get('type') == 'appointment':
+            return reply('This appointment has already been submitted. No new booking or payment was created.', actions)
+        return None
+    if NEGATIVE.search(text) or nl.is_no(text):
+        return reply('Checkout cancelled. No appointment or payment was created.')
+    if nl.wants_change(query) or text in ('change schedule', 'change time', 'show slots'):
+        from .conversation_actions import doctor_schedule
+        from doctors.models import Doctor
+        doctor = Doctor.objects.filter(pk=actions['selected_doctor'], is_active=True).first()
+        return doctor_schedule(doctor) if doctor else reply('This doctor is no longer available.')
+    if text in ('change payment', 'change payment method', 'payment options'):
+        actions.pop('payment_choice', None)
+        actions['doctor_payment_stage'] = 'method'
+        return reply('Choose a different payment method.', actions)
+    selected = payment_choice(query)
+    if selected:
+        actions.update(doctor_payment_stage='confirm', payment_choice=selected)
+        label = PAYMENT_CHOICES[selected][2]
+        return reply(f"{label} selected for ৳{actions['fee']}. "
+                     'No money will be collected online. Say “confirm payment” to submit the appointment, or change payment.', actions)
+    if not confirm or actions['doctor_payment_stage'] != 'confirm':
+        return reply('Choose a payment method first: pay later, bKash, Nagad, Rocket, or card.' if actions['doctor_payment_stage'] == 'method'
+                     else 'Say “confirm payment” to submit this appointment, “change payment” to choose another method, or “cancel”.', actions)
+    choice_key = actions.get('payment_choice')
+    if choice_key not in PAYMENT_CHOICES:
+        return reply('Choose a valid payment method.', {**actions, 'doctor_payment_stage': 'method'})
+    method, provider, label = PAYMENT_CHOICES[choice_key]
+    # The caller holds the conversation lock and saves the receipt in the same transaction.
     response = AppointmentConfirmView().post(SimpleNamespace(user=patient, data={
-        'slot': actions['selected_slot'], 'patient_note': '', 'checkout_id': str(uuid4()),
-        'payment_method': 'pay_later', 'wallet_provider': '', 'expected_amount': actions['fee']}))
+        'slot': actions['selected_slot'], 'patient_note': '', 'checkout_id': actions['checkout_id'],
+        'payment_method': method, 'wallet_provider': provider, 'expected_amount': actions['fee']}))
     if response.status_code >= 400:
-        return reply(f"Could not book: {response.data.get('detail', response.data)}. Choose another schedule.",
-                     {k:v for k,v in actions.items() if k not in ('book_now', 'open_booking')})
+        return reply(f"Could not complete checkout: {response.data.get('detail', response.data)}. Say ‘change schedule’ to review current availability, or cancel.", actions)
     card = response.data['patient_card']
-    return reply(f"Appointment request submitted for {card['doctor_name']}. {card['day_of_week']} at {clock(card['time'])}. Pending clinic approval; payment due.",
+    status = 'Payment due' if method == 'pay_later' else f'{label} preference recorded; payment due'
+    return reply(f"Appointment request submitted for {card['doctor_name']}, {card['day_of_week']} at {clock(card['time'])}. "
+                 f"{status}. No money collected. Awaiting clinic approval.",
                  {'receipt': {'type': 'appointment', 'appointment_data': dict(response.data), 'action': 'appointments'}})
 
 

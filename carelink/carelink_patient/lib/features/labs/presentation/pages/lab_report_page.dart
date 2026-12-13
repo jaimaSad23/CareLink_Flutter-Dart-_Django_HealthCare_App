@@ -59,7 +59,7 @@ class _LabReportPageState extends State<LabReportPage> {
                   ),
                 ),
                 Text(widget.booking.centerName),
-                Text(labWhen(context, widget.booking.startsAt)),
+                Text(labConfirmedWhen(context, widget.booking.startsAt)),
               ],
             ),
           ),

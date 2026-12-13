@@ -65,7 +65,7 @@ class LabCheckoutSuccessPage extends StatelessWidget {
                           ),
                         ),
                         Text(b.centerName),
-                        Text(labWhen(context, b.startsAt)),
+                        Text(labConfirmedWhen(context, b.startsAt)),
                         Text(
                           b.collectionMethod == 'home'
                               ? 'Home collection: ${b.address}'

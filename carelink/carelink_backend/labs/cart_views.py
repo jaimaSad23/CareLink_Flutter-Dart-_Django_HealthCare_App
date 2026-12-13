@@ -89,7 +89,9 @@ class LabCartView(PatientView):
             with transaction.atomic():
                 patient = lock_patient(request.user)
                 if weekly_id is not None:
-                    slot = resolve_weekly_slot(weekly_id, request.data.get('expected_starts_at'))
+                    slot = resolve_weekly_slot(weekly_id, request.data.get('expected_starts_at'),
+                        expected_day=request.data.get('expected_day_of_week'),
+                        expected_time=request.data.get('expected_start_time'))
                 else:
                     slot = LabSlot.objects.select_for_update().filter(pk=slot_id).first()
                 if not slot:
@@ -100,8 +102,12 @@ class LabCartView(PatientView):
                 old = LabCartItem.objects.filter(patient=patient, slot=slot).first()
                 if old is None and LabCartItem.objects.filter(patient=patient).count() >= MAX_ITEMS:
                     raise ValidationError(f'A maximum of {MAX_ITEMS} tests can be added to the lab cart.')
-                LabCartItem.objects.update_or_create(patient=patient, slot=slot, defaults={'collection_method':method, 'address':address})
-                return Response(cart_data(patient), status=201 if old is None else 200)
+                item, _ = LabCartItem.objects.update_or_create(patient=patient, slot=slot, defaults={'collection_method':method, 'address':address})
+                rows = cart_data(patient)
+                for row in rows:
+                    if row['id'] == item.pk:
+                        row['just_added'] = True
+                return Response(rows, status=201 if old is None else 200)
         except (CartConflict, ScheduleConflict) as exc:
             return Response({'detail':str(exc)}, status=409)
         except IntegrityError:

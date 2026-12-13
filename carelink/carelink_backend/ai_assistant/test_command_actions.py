@@ -8,6 +8,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from doctors.models import Doctor, DoctorSlot, Appointment
+from payments.models import Payment
 from labs.models import LabCartItem
 from medicines.models import Medicine, MedicineCartItem
 from .models import ChatMessage
@@ -63,6 +64,27 @@ class CommandActionTests(TestCase):
         self.assertEqual(LabCartItem.objects.filter(patient=self.other).count(), 0)
         self.assertEqual(ChatSession.objects.get(pk=self.session).messages.filter(role='model').last().actions['receipt']['type'], 'lab')
 
+    def test_lab_weekday_then_time_without_dates(self):
+        self.ask('CBC')
+        self.ask('add')
+        result = self.ask('first')
+        self.assertEqual(result['actions']['lab_stage'], 'slot')
+        self.assertNotRegex(result['reply'], r'\d{4}-\d{2}-\d{2}')
+        for option in result['actions']['lab_options']:
+            self.assertNotRegex(option['label'], r'\d{4}-\d{2}-\d{2}')
+            self.assertNotIn('starts_at', option)
+        result = self.ask('Tuesday')
+        self.assertEqual(result['actions']['lab_selected_day'], 2)
+        result = self.ask('4 PM')
+        self.assertEqual(result['actions']['lab_stage'], 'method')
+        self.assertEqual(result['actions']['lab_selected']['day_of_week'], 'tuesday')
+        result = self.ask('visit center')
+        self.assertNotRegex(result['reply'], r'\d{4}-\d{2}-\d{2}')
+        self.assertFalse(LabCartItem.objects.exists())
+        result = self.ask('confirm')
+        self.assertEqual(result['actions']['cart_changed'], 'lab')
+        self.assertRegex(result['reply'], r'\d{4}-\d{2}-\d{2}')
+
     def test_lab_cancel_does_not_mutate(self):
         self.ask('CBC')
         self.ask('add')
@@ -72,13 +94,62 @@ class CommandActionTests(TestCase):
         self.ask('do not add')
         self.assertEqual(LabCartItem.objects.count(), 0)
 
-    def test_voice_booking_saved_in_chat(self):
+    def start_doctor_checkout(self):
         self.ask(f'doctor id {self.doc.pk}')
         self.ask('Monday 4 pm video')
         result = self.ask('confirm')
-        self.assertIn('appointment_data', result['actions']['receipt'])
-        self.assertNotIn('book_now', result['actions'])
+        self.assertEqual(result['actions']['doctor_payment_stage'], 'method')
+        self.assertFalse(Appointment.objects.exists())
+        self.assertFalse(Payment.objects.exists())
+        return result
+
+    def test_voice_booking_saved_in_chat(self):
+        first = self.start_doctor_checkout()
+        result = self.ask('confirm')  # Cannot submit without a method.
+        self.assertEqual(result['actions']['doctor_payment_stage'], 'method')
+        self.assertFalse(Appointment.objects.exists())
+        result = self.ask('bKash')
+        self.assertEqual(result['actions']['doctor_payment_stage'], 'confirm')
+        self.assertEqual(result['actions']['checkout_id'], first['actions']['checkout_id'])
+        self.assertFalse(Appointment.objects.exists())
+        self.assertFalse(Payment.objects.exists())
+        result = self.ask('confirm payment')
+        receipt = result['actions']['receipt']['appointment_data']
+        self.assertEqual(receipt['payment_method'], 'wallet')
+        self.assertEqual(receipt['wallet_provider'], 'bkash')
+        self.assertEqual(receipt['payment_status'], 'test_recorded')
+        self.assertEqual(receipt['payment_amount_collected'], '0.00')
         self.assertEqual(Appointment.objects.filter(patient=self.patient, slot=self.slot, status='pending').count(), 1)
+        self.assertEqual(Payment.objects.filter(patient=self.patient).count(), 1)
+        replay = self.ask('confirm payment')
+        self.assertEqual(replay['actions']['receipt']['appointment_data']['appointment_id'], receipt['appointment_id'])
+        self.assertEqual(Appointment.objects.count(), 1)
+        self.assertEqual(Payment.objects.count(), 1)
+
+    def test_checkout_cancel_no_mutation(self):
+        self.start_doctor_checkout()
+        self.ask('card')
+        result = self.ask('cancel')
+        self.assertNotIn('doctor_payment_stage', result['actions'])
+        self.assertFalse(Appointment.objects.exists())
+        self.assertFalse(Payment.objects.exists())
+
+    def test_checkout_pay_later_is_explicit(self):
+        self.start_doctor_checkout()
+        self.ask('pay later')
+        result = self.ask('confirm payment')
+        receipt = result['actions']['receipt']['appointment_data']
+        self.assertEqual(receipt['payment_method'], 'pay_later')
+        self.assertEqual(receipt['payment_status'], 'unpaid')
+
+    def test_changed_fee_does_not_create_booking(self):
+        self.start_doctor_checkout()
+        self.ask('card')
+        Doctor.objects.filter(pk=self.doc.pk).update(consultation_fee=Decimal('900'))
+        result = self.ask('confirm payment')
+        self.assertNotIn('receipt', result['actions'])
+        self.assertFalse(Appointment.objects.exists())
+        self.assertFalse(Payment.objects.exists())
 
     def test_negative_booking_not_executed(self):
         self.ask(f'doctor id {self.doc.pk}')

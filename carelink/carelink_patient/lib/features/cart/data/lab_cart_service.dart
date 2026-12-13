@@ -67,9 +67,10 @@ class LabCartService {
     }
   }
 
-  static Future<List<LabCartItem>> add({
+  static Future<LabCartItem> add({
     required int weeklySlotId,
-    required DateTime expectedStartsAt,
+    required int dayOfWeek,
+    required String startTime,
     required String method,
     required String address,
   }) async => _items(
@@ -78,12 +79,13 @@ class LabCartService {
       method: 'POST',
       body: {
         'weekly_slot_id': weeklySlotId,
-        'expected_starts_at': expectedStartsAt.toUtc().toIso8601String(),
+        'expected_day_of_week': dayOfWeek,
+        'expected_start_time': startTime,
         'collection_method': method,
         'address': address,
       },
     ),
-  );
+  ).firstWhere((item) => item.justAdded);
   static Future<List<LabCartItem>> remove(int id) async =>
       _items(await _request('$id/', method: 'DELETE'));
   static Future<LabCheckoutReceipt> checkout(

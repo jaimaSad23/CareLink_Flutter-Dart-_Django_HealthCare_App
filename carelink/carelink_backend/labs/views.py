@@ -72,7 +72,10 @@ class SlotsView(PatientView):
             if occurrence and (not occurrence.active or occurrence.mine or
                                occurrence.used >= effective_capacity(occurrence, w)):
                 continue
-            result.append(slot_data(w, date))
+            row = slot_data(w, date)
+            if getattr(request, 'query_params', {}).get('weekly_only') == '1':
+                row.pop('starts_at', None)
+            result.append(row)
         return Response(result)
 
 

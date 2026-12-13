@@ -225,7 +225,7 @@ def doctor_detail_reply(doctor, available_slots, plain, intro=None):
     slots = available_slots(doctor.pk)
     text = (intro + '\n\n' if intro else '') + doctor_summary(doctor)
     if slots:
-        text += ('\n\nTap “Book appointment” to open the full booking page, or choose a schedule below '
+        text += ('\n\nChoose a schedule below '
                  'or say its weekday, time and consultation mode.')
         return plain(text, {'doctor_profile': doctor.pk, 'show_slots': doctor.pk,
                             'slot_ids': [s['id'] for s in slots], 'specialty': doctor.specialty})

@@ -71,7 +71,7 @@ class NaturalChoiceTests(TestCase):
         chosen = direct_reply('Saturday 5 pm', None, msg(slots))
         for text in ('yes book it', 'confirm', 'okay'):
             with self.subTest(text=text):
-                self.assertTrue(direct_reply(text, None, msg(chosen))['actions'].get('open_booking'))
+                self.assertEqual(direct_reply(text, None, msg(chosen))['actions'].get('doctor_payment_stage'), 'method')
         self.assertIn('show_slots', direct_reply('change the time', None, msg(chosen))['actions'])
 
     def test_symptom_sentences_are_not_choices(self):
@@ -226,35 +226,35 @@ class ProfileModeTests(TestCase):
 
 
 class DirectBookingTests(NaturalChoiceTests):
-    """"Book" and "confirm" act immediately."""
+    """Booking commands open checkout, without silently selecting payment."""
 
-    def test_book_and_confirm_book_now(self):
+    def test_book_and_confirm_opens_checkout(self):
         listing = self.doctors_list()
         slots = direct_reply('second', None, msg(listing))
         chosen = direct_reply('saturday 5 pm', None, msg(slots))
         for text in ('book', 'confirm', 'yes book it', 'book appointment'):
             with self.subTest(text=text):
                 actions = direct_reply(text, None, msg(chosen))['actions']
-                self.assertTrue(actions['book_now'])
+                self.assertEqual(actions['doctor_payment_stage'], 'method')
                 self.assertEqual(actions['fee'], '800.00')
         review = direct_reply('proceed to payment', None, msg(chosen))['actions']
-        self.assertTrue(review['open_booking'])
-        self.assertNotIn('book_now', review)
+        self.assertEqual(review['doctor_payment_stage'], 'method')
+        self.assertNotIn('payment_choice', review)
 
     def test_choose_and_book_in_one_sentence(self):
         listing = self.doctors_list()
         slots = direct_reply('second', None, msg(listing))
         actions = direct_reply('book the saturday 5 pm one', None, msg(slots))['actions']
-        self.assertTrue(actions['book_now'])
+        self.assertEqual(actions['doctor_payment_stage'], 'method')
         saturday_5 = DoctorSlot.objects.get(doctor=self.borhan, day_of_week='Saturday', start_time=time(17))
         self.assertEqual(actions['selected_slot'], saturday_5.pk)
         actions = direct_reply('book doctor 2 on monday', None, msg(listing))['actions']
-        self.assertTrue(actions['book_now'])
+        self.assertEqual(actions['doctor_payment_stage'], 'method')
 
     def test_one_shot_from_anywhere(self):
         actions = direct_reply('please book Dr Borhan on Saturday at 9 am', None, None)['actions']
-        self.assertTrue(actions['book_now'])
+        self.assertEqual(actions['doctor_payment_stage'], 'method')
         self.assertEqual(actions['selected_doctor'], self.borhan.pk)
         # Without a time, the doctor's schedule is shown instead.
         actions = direct_reply('book borhan', None, None)['actions']
-        self.assertNotIn('book_now', actions)
+        self.assertNotIn('doctor_payment_stage', actions)

@@ -11,7 +11,7 @@ from doctors.api.booking_views import ACTIVE_STATUSES, next_appointment_datetime
 from doctors.models import Appointment, Doctor, DoctorSlot
 from labs.cart_views import amount as lab_amount, availability as lab_availability
 from labs.models import DiagnosticCenter, LabOffering, LabTest, LabWeeklySlot, LabCartItem
-from labs.scheduling import next_occurrence, resolve_weekly_slot
+from labs.scheduling import DHAKA, resolve_weekly_slot, ScheduleConflict
 from medicines.models import Medicine, MedicineCartItem
 from payments.models import Payment
 from payments.services import PaymentSelection, create_payment, payment_receipt
@@ -270,9 +270,11 @@ def _add_lab_weekly_to_cart(patient, weekly_id):
     weekly = LabWeeklySlot.objects.filter(pk=weekly_id, active=True).first()
     if weekly is None:
         return {'reply': 'Lab weekly schedule was not found. Please choose a valid Weekly ID.', 'doctor_recommendation': None, 'medicines': None}
-    expected = next_occurrence(weekly.day_of_week, weekly.start_time)
     with transaction.atomic():
-        slot = resolve_weekly_slot(int(weekly_id), expected.isoformat())
+        try:
+            slot = resolve_weekly_slot(int(weekly_id), expected_day=weekly.day_of_week, expected_time=weekly.start_time.isoformat())
+        except ScheduleConflict as exc:
+            return {'reply': str(exc), 'doctor_recommendation': None, 'medicines': None}
         slot = type(slot).objects.select_for_update().select_related('offering__test', 'offering__center').get(pk=slot.pk)
         issue = lab_availability(slot, patient, 'center')
         if issue:
@@ -280,7 +282,7 @@ def _add_lab_weekly_to_cart(patient, weekly_id):
         item, created = LabCartItem.objects.update_or_create(patient=patient, slot=slot, defaults={'collection_method': 'center', 'address': ''})
         total = lab_amount(slot, 'center')
     return {
-        'reply': f'✅ {slot.offering.test.name} at {slot.offering.center.name} was added to the lab cart. Schedule: {weekly.get_day_of_week_display()} {weekly.start_time.strftime("%I:%M %p")} (Bangladesh time). Total fee: ৳{total}.',
+        'reply': f'✅ {slot.offering.test.name} at {slot.offering.center.name} was added to the lab cart. Schedule: {weekly.get_day_of_week_display()} {weekly.start_time.strftime("%I:%M %p")} · {slot.starts_at.astimezone(DHAKA):%Y-%m-%d} (Bangladesh time). Total fee: ৳{total}.',
         'doctor_recommendation': None,
         'medicines': None,
     }

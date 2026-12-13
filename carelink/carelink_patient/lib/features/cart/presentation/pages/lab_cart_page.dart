@@ -82,7 +82,7 @@ class _LabCartPageState extends State<LabCartPage> {
             subtitle: selected
                 .map(
                   (i) =>
-                      '${i.testName} — ${labMoney(i.total)}\n${i.centerName} · ${labWhen(context, i.startsAt)}',
+                      '${i.testName} — ${labMoney(i.total)}\n${i.centerName} · ${labConfirmedWhen(context, i.startsAt)}',
                 )
                 .join('\n\n'),
             amount: fee,
@@ -230,7 +230,7 @@ class _LabCartPageState extends State<LabCartPage> {
                                       style: const TextStyle(color: muted),
                                     ),
                                     Text(
-                                      labWhen(context, item.startsAt),
+                                      labConfirmedWhen(context, item.startsAt),
                                       style: const TextStyle(
                                         color: muted,
                                         fontSize: 12,

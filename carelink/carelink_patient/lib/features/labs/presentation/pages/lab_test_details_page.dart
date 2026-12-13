@@ -10,6 +10,7 @@ import '../widgets/lab_heading.dart';
 import '../widgets/lab_test_summary.dart';
 import '../widgets/lab_offering_selector.dart';
 import '../widgets/lab_slot_picker.dart';
+import '../utils/lab_formatters.dart';
 import '../widgets/lab_collection_selector.dart';
 import '../widgets/lab_preparation_card.dart';
 import '../widgets/lab_booking_bottom_bar.dart';
@@ -81,9 +82,10 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
     }
     setState(() => isAdding = true);
     try {
-      await LabCartService.add(
+      final added = await LabCartService.add(
         weeklySlotId: slot.id,
-        expectedStartsAt: slot.startsAt,
+        dayOfWeek: slot.dayOfWeek,
+        startTime: slot.startTime,
         method: collectionMethod,
         address: collectionMethod == 'home'
             ? addressController.text.trim()
@@ -91,7 +93,7 @@ class _LabTestDetailsPageState extends State<LabTestDetailsPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${widget.test.name} added to Lab Cart')),
+        SnackBar(content: Text('${widget.test.name} added to Lab Cart · ${labConfirmedWhen(context, added.startsAt)}')),
       );
       Navigator.of(context).pop();
     } catch (e) {

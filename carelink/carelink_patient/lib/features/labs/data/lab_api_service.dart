@@ -74,7 +74,7 @@ class LabApiService {
   }
 
   static Future<List<LabSlot>> slots(int id) async {
-    final json = await _request('offerings/$id/slots/') as List;
+    final json = await _request('offerings/$id/slots/?weekly_only=1') as List;
     return json
         .map((item) => LabSlot.fromJson(item as Map<String, dynamic>))
         .toList();

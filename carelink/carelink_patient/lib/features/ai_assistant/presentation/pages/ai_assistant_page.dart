@@ -17,8 +17,6 @@ import '../../../labs/data/lab_api_service.dart';
 import '../../../cart/data/lab_cart_service.dart';
 import '../../../cart/data/medicine_cart_service.dart';
 import '../../../../core/network/auth_session.dart';
-import '../../../appointments/data/appointment_booking_service.dart';
-import '../../../payments/domain/payment_details.dart';
 import '../../domain/chat_message.dart';
 import '../widgets/chat_bubble.dart';
 import '../widgets/assistant_robot.dart';
@@ -28,8 +26,6 @@ import '../widgets/emergency_call_panel.dart';
 import 'chat_history_page.dart';
 import '../widgets/chat_receipt_card.dart';
 import '../../../doctors/data/doctor_api_service.dart';
-import '../../../doctors/data/doctor_slot_service.dart';
-import '../../../appointments/presentation/dialogs/appointment_confirmation.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
 
 class AIAssistantPage extends StatefulWidget {
@@ -331,20 +327,11 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
       AIChatStore.changed();
       if (reply.actions['cart_changed'] == 'lab') LabCartService.refreshBadge();
       if (reply.actions['cart_changed'] == 'medicine') MedicineCartService.refreshBadge();
-      // "Book" / "confirm" is carried out even if the patient left the tab.
-      if (reply.actions['book_now'] == true) {
-        if (mounted) _maybeRead(reply);
-        await _bookNow(reply);
-        return;
-      }
       if (!mounted) return;
       if (reply.actions['emergency_call'] == true) {
         _showEmergency(autoCall: reply.actions['emergency_level'] == 'critical');
       }
       _maybeRead(reply);
-      if (reply.actions['open_booking'] == true) {
-        await _confirmBooking(reply);
-      }
     } catch (e) {
       _messages.remove(message);
       AIChatStore.changed();
@@ -380,79 +367,6 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     setState(() => _messages.add(reply));
     _maybeRead(reply);
     _scrollToBottom();
-  }
-
-  /// The patient said "book" / "confirm": book straight away with pay-later,
-  /// no review dialog. The appointment then waits for the clinic to confirm.
-  Future<void> _bookNow(ChatMessage message) async {
-    final slotId = message.actions['selected_slot'];
-    final fee = '${message.actions['fee'] ?? ''}';
-    if (slotId is! int || fee.isEmpty) return _confirmBooking(message);
-    try {
-      final receipt = await AppointmentBookingService.book(
-        slotId: slotId,
-        payment: PaymentSelection(
-          checkoutId: PaymentSelection.newCheckoutId(),
-          method: 'pay_later',
-          walletProvider: '',
-          expectedAmount: fee,
-        ),
-      );
-      _appendLocal(
-        'Booked. ${receipt.doctorName}, every ${receipt.dayOfWeek} at ${receipt.time}. You will be notified when the clinic confirms.',
-        actions: {'receipt': ChatReceipt.appointment(receipt)},
-      );
-    } on BookingException catch (e) {
-      _appendLocal('Could not book: ${e.message}. Say “change time” to pick another slot.');
-    } catch (_) {
-      _appendLocal('Could not book right now. Check My Appointments before trying again.');
-    }
-  }
-
-  Future<void> _confirmBooking(ChatMessage message) async {
-    final doctorId = message.actions['selected_doctor'];
-    final slotId = message.actions['selected_slot'];
-    if (doctorId is! int || slotId is! int) return;
-    try {
-      final doctors = await DoctorApiService.getDoctors();
-      final matches = doctors
-          .where((d) => d.id == doctorId && d.isActive)
-          .toList();
-      final slots = await DoctorSlotService.getAvailableSlots(doctorId);
-      final available = slots.where((s) => s.id == slotId).toList();
-      if (!mounted) return;
-      if (matches.length != 1 || available.length != 1) {
-        _appendLocal(
-          'This doctor or schedule is no longer available. Ask to change schedule.',
-        );
-        return;
-      }
-      final receipt = await showAppointmentConfirmationDialog(
-        context: context,
-        doctor: matches.single,
-        slot: available.single,
-      );
-      if (!mounted) return;
-      if (receipt == null) {
-        _appendLocal(
-          'Booking not confirmed. Type book appointment to review again, or change schedule.',
-        );
-        return;
-      }
-      _appendLocal(
-        'Appointment submitted with ${receipt.doctorName}, ${receipt.dayOfWeek} at ${receipt.time}.',
-        actions: {
-          'receipt': ChatReceipt.appointment(
-            receipt,
-            note: 'CareLink records your payment choice; it does not collect money.',
-          ),
-        },
-      );
-    } catch (_) {
-      _appendLocal(
-        'Could not confirm booking. Check My Appointments before trying again.',
-      );
-    }
   }
 
   Future<void> _openHistory() async {

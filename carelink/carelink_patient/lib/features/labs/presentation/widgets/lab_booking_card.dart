@@ -52,7 +52,7 @@ class LabBookingCard extends StatelessWidget {
                         style: const TextStyle(color: muted),
                       ),
                       Text(
-                        labWhen(context, booking.startsAt),
+                        labConfirmedWhen(context, booking.startsAt),
                         style: const TextStyle(color: muted, fontSize: 12),
                       ),
                     ],

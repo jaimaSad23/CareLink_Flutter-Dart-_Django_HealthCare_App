@@ -11,7 +11,7 @@ import re
 
 from .conversation_actions import direct_reply, options_on_screen, plain, prepare_actions
 from .display_text import friendly_text
-from .command_actions import lab_reply, medicine_reply, execute_booking, NEGATIVE
+from .command_actions import lab_reply, medicine_reply, payment_reply, NEGATIVE
 from .entity_lookup import EMERGENCY_RE, SYMPTOM_RE, words_of
 from .gemini_service import AIServiceError, generate_ai_response, patient_context
 
@@ -79,6 +79,9 @@ class AIChatView(PatientChatView):
                     if session is None:
                         raise NotFound('Chat session was deleted.')
                     latest = session.messages.filter(user=self.patient, role='model').order_by('-created_at', '-id').first()
+                action_result = payment_reply(self.patient, query, latest)
+                if action_result is not None:
+                    return self.save_result(session, query, image, action_result, latest=latest)
                 if latest and latest.medicines and (latest.actions or {}).get('tests') and re.fullmatch(r'\s*(?:please )?add(?: it| all)?[.!]?\s*', query, re.I):
                     action_result = {**plain('Do you mean the prescribed medicines or lab tests? Say “add medicines” or name the lab test.', latest.actions), 'medicines': latest.medicines}
                 # Explicit medicine requests take priority when a prescription contains both tests and medicines.
@@ -137,12 +140,11 @@ class AIChatView(PatientChatView):
             else:
                 session = ChatSession.objects.create(user=self.patient,
                     title=friendly_text(query)[:60] or 'Medical Document Analysis')
-            if result.get('actions', {}).get('book_now'):
+            # Reject stale checkout prompts rather than overwriting a newer selection.
+            if result.get('actions', {}).get('doctor_payment_stage') and result['actions'].get('doctor_payment_stage') == 'method':
                 current = session.messages.filter(user=self.patient, role='model').order_by('-created_at', '-id').first()
                 if (current.pk if current else None) != (latest.pk if latest else None):
-                    result = plain('Your selection changed. Please check your latest appointment card before booking again.')
-                else:
-                    result = execute_booking(self.patient, result)
+                    result = plain('Your selection changed. Review the latest appointment card before continuing.', current.actions if current else {})
             # Keep collection addresses out of the text history sent to Gemini.
             user_text = friendly_text(query) or 'Medical document upload'
             if latest and (latest.actions or {}).get('lab_stage') == 'address' and result.get('actions', {}).get('lab_stage') == 'confirm':

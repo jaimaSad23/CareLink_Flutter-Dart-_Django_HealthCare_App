@@ -1,14 +1,14 @@
 class LabSlot {
-  const LabSlot(this.id, this.dayOfWeek, this.startsAt);
+  const LabSlot(this.id, this.dayOfWeek, this.startTime);
 
-  // ID of the recurring schedule, not a dated booking occurrence.
+  // Recurring schedule rule, with no concrete date until confirmation.
   final int id;
   final int dayOfWeek;
-  final DateTime startsAt;
+  final String startTime;
 
   factory LabSlot.fromJson(Map<String, dynamic> json) => LabSlot(
     json['weekly_slot_id'] as int,
     json['day_of_week'] as int,
-    DateTime.parse(json['starts_at'] as String),
+    json['start_time'] as String,
   );
 }

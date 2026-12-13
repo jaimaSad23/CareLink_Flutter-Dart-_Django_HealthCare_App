@@ -6,8 +6,7 @@ import '../../../../core/network/api_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/carelink_ui.dart';
-import '../../../appointments/domain/appointment_receipt.dart';
-import '../../../doctors/presentation/pages/doctor_profile_page.dart';
+import '../../../payments/presentation/widgets/payment_method_card.dart';
 import '../../../doctors/presentation/widgets/doctor_avatar.dart';
 import '../../../doctors/presentation/widgets/weekly_slot_picker.dart';
 import '../../../labs/presentation/widgets/lab_offering_selector.dart';
@@ -59,6 +58,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   Future<List<Doctor>>? _doctorFuture;
   Future<List<DoctorSlot>>? _slotFuture;
   String? _doctorDay;
+  int? _labVoiceDay;
   String _doctorMode = 'video';
   int? _doctorSlot;
   Future<List<Doctor>>? _profileFuture;
@@ -127,19 +127,6 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         .toList();
     rows.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
     return rows;
-  }
-
-  Future<void> _openDoctor(Doctor doctor) async {
-    final receipt = await Navigator.of(context).push<AppointmentReceipt>(
-      MaterialPageRoute(
-        builder: (_) => DoctorProfilePage(doctor: doctor, returnReceipt: true),
-      ),
-    );
-    if (!mounted || receipt == null) return;
-    widget.onResult(
-      'Appointment submitted with ${receipt.doctorName}, ${receipt.dayOfWeek} at ${receipt.time}.',
-      ChatReceipt.appointment(receipt),
-    );
   }
 
   Future<List<Doctor>> _loadDoctors() async {
@@ -688,13 +675,11 @@ class _ChatActionPanelState extends State<ChatActionPanel>
                         _InfoChip(Icons.school_outlined, doctor.qualifications),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  GradientButton(
-                    label: 'Book appointment',
-                    icon: Icons.event_available_rounded,
-                    height: 48,
-                    onPressed: active ? () => _openDoctor(doctor) : null,
-                  ),
+                  if (scheduleDoctor != null)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Text('Choose a consultation schedule below.', style: TextStyle(color: green)),
+                    ),
                 ],
               ),
             ),
@@ -912,6 +897,39 @@ class _ChatActionPanelState extends State<ChatActionPanel>
 
   Widget _labVoiceSection() {
     final options = (widget.message.actions['lab_options'] as List? ?? const []).whereType<Map>().toList();
+    final stage = widget.message.actions['lab_stage'];
+    if (stage == 'slot') {
+      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      final slots = <LabSlot>[];
+      for (final option in options) {
+        final day = days.indexOf('${option['day_of_week']}'.toLowerCase()) + 1;
+        final id = option['id'];
+        final time = option['start_time'];
+        if (day > 0 && id is int && time is String && RegExp(r'^([01]\d|2[0-3]):[0-5]\d').hasMatch(time)) {
+          slots.add(LabSlot(id, day, time));
+        }
+      }
+      final day = _labVoiceDay ?? (widget.message.actions['lab_selected_day'] as int?);
+      return _section('Weekly lab schedule', [
+        LabWeeklyChoices(
+          slots: slots,
+          selectedWeekday: day,
+          selectedSlot: null,
+          enabled: active,
+          compact: true,
+          onWeekdaySelected: (value) {
+            setState(() => _labVoiceDay = value);
+            widget.onSelection(labWeekday(value), labWeekday(value));
+          },
+          onSlotSelected: (slot) => widget.onSelection(
+            'lab slot id ${slot.id}',
+            '${labWeekday(slot.dayOfWeek)} · ${labScheduleTime(slot.startTime)}',
+          ),
+        ),
+        OutlinedButton(onPressed: active ? () => widget.onSay('cancel lab selection') : null,
+          child: const Text('Cancel selection')),
+      ]);
+    }
     return _section('Lab booking', [
       for (final option in options)
         Padding(
@@ -925,6 +943,49 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         const Text('Type or say your collection address.'),
       OutlinedButton(onPressed: active ? () => widget.onSay('cancel lab selection') : null,
         child: const Text('Cancel selection')),
+    ]);
+  }
+
+  Widget _doctorPaymentSection() {
+    final a = widget.message.actions;
+    final selected = a['payment_choice'];
+    final review = a['doctor_payment_stage'] == 'confirm';
+    Widget method(String key, String label, String subtitle, IconData icon) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: PaymentMethodCard(
+        selected: selected == key,
+        title: label,
+        subtitle: subtitle,
+        icon: icon,
+        onTap: active ? () => widget.onSay(label == 'Pay at consultation' ? 'pay later' : label) : null,
+      ),
+    );
+    return _section('Consultation payment', [
+      Text('${a['doctor_name'] ?? ''}', style: const TextStyle(color: navy, fontSize: 17, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      Text("${a['day']} · ${a['time']} · ${a['mode']}", style: const TextStyle(color: muted)),
+      const SizedBox(height: 12),
+      Text("Consultation fee: ৳${a['fee']}", style: const TextStyle(color: green, fontSize: 18, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      if (!review) ...[
+        method('pay_later', 'Pay at consultation', 'Arrange payment with the clinic', Icons.payments_outlined),
+        method('bkash', 'bKash', 'Mobile wallet preference', Icons.account_balance_wallet_outlined),
+        method('nagad', 'Nagad', 'Mobile wallet preference', Icons.account_balance_wallet_outlined),
+        method('rocket', 'Rocket', 'Mobile wallet preference', Icons.account_balance_wallet_outlined),
+        method('card', 'Card', 'Visa / Mastercard preference', Icons.credit_card_outlined),
+      ] else ...[
+        Text('Selected method: ${const {'pay_later': 'Pay at consultation', 'bkash': 'bKash', 'nagad': 'Nagad', 'rocket': 'Rocket', 'card': 'Card'}[selected] ?? ''}',
+          style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
+        TextButton(onPressed: active ? () => widget.onSay('change payment') : null, child: const Text('Change payment method')),
+      ],
+      const Text('Online payment is not collected in CareLink. The clinic will confirm your appointment.', style: TextStyle(color: muted, fontSize: 12)),
+      const SizedBox(height: 12),
+      FilledButton(
+        onPressed: active && review ? () => widget.onSay('confirm payment') : null,
+        child: const Text('Confirm payment & booking', textAlign: TextAlign.center),
+      ),
+      OutlinedButton(onPressed: active ? () => widget.onSay('change schedule') : null, child: const Text('Change schedule')),
+      TextButton(onPressed: active ? () => widget.onSay('cancel') : null, child: const Text('Cancel')),
     ]);
   }
 
@@ -996,14 +1057,15 @@ class _ChatActionPanelState extends State<ChatActionPanel>
             ]),
           if (specialist.isNotEmpty) _doctorSection(),
           if (scheduleDoctor != null) _scheduleSection(),
+          if (widget.message.actions['doctor_payment_stage'] != null) _doctorPaymentSection(),
           if (widget.message.actions['selected_slot'] is int &&
-              widget.message.actions['open_booking'] != true)
+              widget.message.actions['doctor_payment_stage'] == null)
             _section('Appointment selection', [
               FilledButton(
                 onPressed: active
                     ? () => widget.onSay('book appointment')
                     : null,
-                child: const Text('Book appointment'),
+                child: const Text('Confirm booking & proceed to payment'),
               ),
               OutlinedButton(
                 onPressed: active
@@ -1067,9 +1129,10 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
     setState(() => _saving = true);
     widget.onBusy(true);
     try {
-      await LabCartService.add(
+      final added = await LabCartService.add(
         weeklySlotId: slot.id,
-        expectedStartsAt: slot.startsAt,
+        dayOfWeek: slot.dayOfWeek,
+        startTime: slot.startTime,
         method: method,
         address: method == 'home' ? _address.text.trim() : '',
       );
@@ -1078,11 +1141,11 @@ class _LabScheduleCardState extends State<_LabScheduleCard> {
       final fee = (offering.fee + (method == 'home' ? offering.homeFee : 0))
           .toStringAsFixed(2);
       widget.onResult(
-        'Added ${widget.name} to your lab cart for ${labWhen(context, slot.startsAt)}.',
+        'Added ${widget.name} to your lab cart for ${labConfirmedWhen(context, added.startsAt)}.',
         ChatReceipt.labCart(
           test: widget.name,
           center: offering.center.name,
-          schedule: labWhen(context, slot.startsAt),
+          schedule: labConfirmedWhen(context, added.startsAt),
           home: method == 'home',
           fee: fee,
         ),
