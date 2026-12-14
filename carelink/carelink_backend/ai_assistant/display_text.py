@@ -5,6 +5,9 @@ from labs.models import LabTest, LabOffering, LabWeeklySlot
 
 
 def friendly_text(text):
+    checkout = re.fullmatch(r'checkout payment [0-9a-f-]{36} (pay_later|bkash|nagad|rocket|card)', str(text).strip(), re.I)
+    if checkout:
+        return 'Confirm checkout: ' + {'pay_later': 'Pay at consultation', 'bkash': 'bKash', 'nagad': 'Nagad', 'rocket': 'Rocket', 'card': 'Card'}[checkout[1].lower()]
     lab = re.fullmatch(r'(add test|lab center|lab slot)\s+id\s+(\d{1,18})', str(text).strip(), re.I)
     if lab:
         kind, raw = lab.groups()

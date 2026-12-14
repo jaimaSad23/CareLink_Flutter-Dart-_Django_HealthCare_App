@@ -11,6 +11,7 @@ from labs.models import LabTest
 from medicines.models import Medicine
 from medicines.cart_views import MedicineCartView
 from django.db import transaction
+from payments.services import DOCTOR_ONLINE_UNAVAILABLE
 from labs.views import SlotsView, offerings
 from labs.cart_views import LabCartView
 from doctors.api.booking_views import AppointmentConfirmView
@@ -264,6 +265,23 @@ def payment_choice(query):
 
 def payment_reply(patient, query, previous):
     actions = dict(previous.actions or {}) if previous else {}
+    actions.pop('test_payment_available', None)  # legacy chat state only
+    popup = re.fullmatch(r'checkout payment ([0-9a-f-]{36}) (pay_later|bkash|nagad|rocket|card)', query.strip(), re.I)
+    if query.strip().lower().startswith('checkout payment'):
+        if not popup:
+            return reply('Invalid checkout selection.', {**actions, 'checkout_error': True})
+        reference, method_key = popup[1].lower(), popup[2].lower()
+        if not actions.get('doctor_payment_stage'):
+            if (actions.get('completed_checkout_id') == reference and actions.get('completed_payment_choice') == method_key
+                    and (actions.get('receipt') or {}).get('type') == 'appointment'):
+                actions.pop('checkout_error', None)
+                return reply('This appointment has already been submitted.', actions)
+            return reply('This checkout is no longer active. Review your latest selection.', {**actions, 'checkout_error': True})
+        if actions.get('checkout_id') != reference:
+            return reply('This checkout is no longer active. Review your latest selection.', {**actions, 'checkout_error': True})
+        actions.update(doctor_payment_stage='confirm', payment_choice=method_key)
+        query = 'confirm payment'
+    actions.pop('checkout_error', None)
     text = nl.clean(query)
     confirm = bool(re.fullmatch(r'(?:please )?(?:confirm(?: payment| booking| appointment)?|book(?: it| appointment)?|pay now|proceed|continue|yes(?: please)?|okay|ok|go ahead|do it|হ্যাঁ|জি|ঠিক আছে|নিশ্চিত করো|confirm koro)(?: please)?', text))
     if not actions.get('doctor_payment_stage'):
@@ -285,8 +303,10 @@ def payment_reply(patient, query, previous):
     if selected:
         actions.update(doctor_payment_stage='confirm', payment_choice=selected)
         label = PAYMENT_CHOICES[selected][2]
+        if selected != 'pay_later':
+            return reply(DOCTOR_ONLINE_UNAVAILABLE, {**actions, 'checkout_error': True})
         return reply(f"{label} selected for ৳{actions['fee']}. "
-                     'No money will be collected online. Say “confirm payment” to submit the appointment, or change payment.', actions)
+                     'Say “confirm payment” to submit an unpaid appointment, or change payment.', actions)
     if not confirm or actions['doctor_payment_stage'] != 'confirm':
         return reply('Choose a payment method first: pay later, bKash, Nagad, Rocket, or card.' if actions['doctor_payment_stage'] == 'method'
                      else 'Say “confirm payment” to submit this appointment, “change payment” to choose another method, or “cancel”.', actions)
@@ -294,17 +314,20 @@ def payment_reply(patient, query, previous):
     if choice_key not in PAYMENT_CHOICES:
         return reply('Choose a valid payment method.', {**actions, 'doctor_payment_stage': 'method'})
     method, provider, label = PAYMENT_CHOICES[choice_key]
+    if method != 'pay_later':
+        return reply(DOCTOR_ONLINE_UNAVAILABLE, {**actions, 'checkout_error': True})
     # The caller holds the conversation lock and saves the receipt in the same transaction.
     response = AppointmentConfirmView().post(SimpleNamespace(user=patient, data={
         'slot': actions['selected_slot'], 'patient_note': '', 'checkout_id': actions['checkout_id'],
         'payment_method': method, 'wallet_provider': provider, 'expected_amount': actions['fee']}))
     if response.status_code >= 400:
-        return reply(f"Could not complete checkout: {response.data.get('detail', response.data)}. Say ‘change schedule’ to review current availability, or cancel.", actions)
+        return reply(f"Could not complete checkout: {response.data.get('detail', response.data)}. Say ‘change schedule’ to review current availability, or cancel.", {**actions, 'checkout_error': True})
     card = response.data['patient_card']
-    status = 'Payment due' if method == 'pay_later' else f'{label} preference recorded; payment due'
+    status = 'Pay at consultation.'
     return reply(f"Appointment request submitted for {card['doctor_name']}, {card['day_of_week']} at {clock(card['time'])}. "
-                 f"{status}. No money collected. Awaiting clinic approval.",
-                 {'receipt': {'type': 'appointment', 'appointment_data': dict(response.data), 'action': 'appointments'}})
+                 f"{status} Awaiting clinic approval.",
+                 {'completed_checkout_id': actions['checkout_id'], 'completed_payment_choice': choice_key,
+                  'receipt': {'type': 'appointment', 'appointment_data': dict(response.data), 'action': 'appointments'}})
 
 
 def medicine_reply(patient, query, previous, request):

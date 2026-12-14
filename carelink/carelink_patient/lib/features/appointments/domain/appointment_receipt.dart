@@ -23,6 +23,8 @@ class AppointmentReceipt {
     this.paymentMethod = '',
     this.paymentStatus = '',
     this.walletProvider = '',
+    this.paymentAmountCollected = '0.00',
+    this.paymentTestAmount = '0.00',
   });
 
   final int appointmentId, patientId, doctorId, slotId;
@@ -31,6 +33,7 @@ class AppointmentReceipt {
   final String mode, fee, patientNote, status, createdAt;
 
   final String paymentId, paymentMethod, paymentStatus, walletProvider;
+  final String paymentAmountCollected, paymentTestAmount;
 
   factory AppointmentReceipt.fromJson(Map<String, dynamic> response) {
     final dynamic value = response['patient_card'];
@@ -63,6 +66,8 @@ class AppointmentReceipt {
       paymentMethod: text('payment_method'),
       paymentStatus: text('payment_status'),
       walletProvider: text('wallet_provider'),
+      paymentAmountCollected: text('payment_amount_collected').isEmpty ? '0.00' : text('payment_amount_collected'),
+      paymentTestAmount: text('payment_test_amount').isEmpty ? '0.00' : text('payment_test_amount'),
     );
   }
 }

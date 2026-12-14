@@ -13,8 +13,12 @@ class PaymentPage<T> extends StatefulWidget {
     required this.details,
     required this.onConfirm,
     this.confirmLabel = 'Confirm Booking',
+    this.initialMethod = 'pay_later',
+    this.initialWallet = 'bkash',
+    this.onlinePaymentUnavailableReason,
   });
-  final String confirmLabel;
+  final String confirmLabel, initialMethod, initialWallet;
+  final String? onlinePaymentUnavailableReason;
   final PaymentDetails details;
   final Future<T> Function(PaymentSelection) onConfirm;
 
@@ -24,13 +28,16 @@ class PaymentPage<T> extends StatefulWidget {
 
 class _PaymentPageState<T> extends State<PaymentPage<T>> {
   final String checkoutId = PaymentSelection.newCheckoutId();
-  String method = 'pay_later';
-  String wallet = 'bkash';
+  late String method = widget.initialMethod;
+  late String wallet = widget.initialWallet;
   bool busy = false;
   String? error;
 
+  bool get onlineBlocked => method.isNotEmpty && method != 'pay_later' &&
+      widget.onlinePaymentUnavailableReason != null;
+
   Future<void> confirm() async {
-    if (busy) return;
+    if (busy || method.isEmpty || onlineBlocked) return;
     setState(() {
       busy = true;
       error = null;
@@ -202,22 +209,23 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
                   onTap: select('card'),
                 ),
                 const SizedBox(height: 12),
-                if (method != 'pay_later')
+                if (method.isNotEmpty && method != 'pay_later')
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: mint,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline, color: green, size: 20),
-                        SizedBox(width: 8),
+                        const Icon(Icons.info_outline, color: green, size: 20),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Your preferred payment method will be recorded. Online payment is not collected in this app.',
-                            style: TextStyle(
+                            widget.onlinePaymentUnavailableReason ??
+                                'Your preferred payment method will be recorded. Online payment is not collected in this app.',
+                            style: const TextStyle(
                               color: navy,
                               fontSize: 13,
                               height: 1.4,
@@ -251,9 +259,13 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                method == 'pay_later'
-                    ? 'No payment collected now.'
-                    : 'Payment due · method recorded',
+                method.isEmpty
+                    ? 'Select a payment method.'
+                    : method == 'pay_later'
+                        ? 'Pay at consultation.'
+                        : onlineBlocked
+                            ? 'Online payment unavailable'
+                            : 'Payment due · method recorded',
                 style: const TextStyle(color: muted, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
@@ -261,7 +273,7 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: busy ? null : confirm,
+                  onPressed: busy || method.isEmpty || onlineBlocked ? null : confirm,
                   style: FilledButton.styleFrom(
                     backgroundColor: green,
                     foregroundColor: Colors.white,

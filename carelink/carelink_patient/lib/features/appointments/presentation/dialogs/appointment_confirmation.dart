@@ -50,6 +50,8 @@ class _ConfirmationDialogState extends State<_ConfirmationDialog> {
       final receipt = await Navigator.of(context).push<AppointmentReceipt>(
         MaterialPageRoute(
           builder: (_) => PaymentPage<AppointmentReceipt>(
+            initialMethod: '',
+            onlinePaymentUnavailableReason: 'Online payment is not connected. No money will be charged and no online appointment can be submitted.',
             details: PaymentDetails(
               title: widget.doctor.fullName,
               subtitle:

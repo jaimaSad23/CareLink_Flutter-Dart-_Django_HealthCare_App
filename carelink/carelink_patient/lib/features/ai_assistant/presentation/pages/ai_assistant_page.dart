@@ -26,6 +26,8 @@ import '../widgets/emergency_call_panel.dart';
 import 'chat_history_page.dart';
 import '../widgets/chat_receipt_card.dart';
 import '../../../doctors/data/doctor_api_service.dart';
+import '../../../payments/domain/payment_details.dart';
+import '../../../payments/presentation/pages/payment_page.dart';
 import '../../../../core/widgets/carelink_app_bar.dart';
 
 class AIAssistantPage extends StatefulWidget {
@@ -46,6 +48,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
   bool get _busy => AIChatStore.busy;
   set _busy(bool value) => AIChatStore.busy = value;
   bool _actionBusy = false;
+  String? _autoOpenedCheckout;
   int? _pickedChatSlot;
   String? _pickedChatMessage;
   String? _error;
@@ -234,6 +237,78 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
     }
   }
 
+  Future<void> _openDoctorPayment(ChatMessage prompt) async {
+    if (!mounted || _busy || _actionBusy || prompt.sessionId != _sessionId) return;
+    final latest = _messages.lastIndexWhere((m) => m.sender == MessageSender.assistant && !m.id.startsWith('local-'));
+    if (latest < 0 || _messages[latest].id != prompt.id) return;
+    final a = prompt.actions;
+    final reference = a['checkout_id']?.toString() ?? '';
+    final amount = double.tryParse('${a['fee']}');
+    if (reference.isEmpty || amount == null || !amount.isFinite || amount < 0 || a['doctor_payment_stage'] == null) return;
+    final session = _sessionId;
+    final epoch = AuthSession.generation;
+    final previous = a['payment_choice']?.toString() ?? '';
+    final wallet = const ['bkash', 'nagad', 'rocket'].contains(previous);
+    setState(() => _actionBusy = true);
+    try {
+      await VoiceService.instance.stop();
+      if (!mounted || AuthSession.generation != epoch) return;
+      final result = await showModalBottomSheet<ChatMessage>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        useSafeArea: true,
+        builder: (sheetContext) => FractionallySizedBox(
+          heightFactor: .96,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: PostLoginBackground(
+              child: PaymentPage<ChatMessage>(
+                initialMethod: wallet ? 'wallet' : previous,
+                initialWallet: wallet ? previous : 'bkash',
+                onlinePaymentUnavailableReason: 'Online payment is not connected. No money will be charged and no online appointment can be submitted.',
+                confirmLabel: 'Confirm Payment & Booking',
+                details: PaymentDetails(
+                  title: '${a['doctor_name'] ?? 'Doctor consultation'}',
+                  subtitle: "${a['specialty'] ?? ''}\n${a['day']} · ${a['time']}\n${a['mode']}",
+                  amount: amount,
+                  amountLabel: 'Consultation Fee',
+                  payLaterTitle: 'Pay at Consultation',
+                  payLaterSubtitle: 'Arrange payment with the clinic or doctor.',
+                ),
+                onConfirm: (selection) async {
+                  AuthSession.check(epoch);
+                  final choice = selection.method == 'wallet' ? selection.walletProvider : selection.method;
+                  final response = await AIChatService.sendMessage(query: 'checkout payment $reference $choice', sessionId: session);
+                  AuthSession.check(epoch);
+                  final receipt = response.actions['receipt'];
+                  if (response.sessionId != session || response.actions['checkout_error'] == true || receipt is! Map || receipt['type'] != 'appointment' || response.actions['completed_checkout_id'] != reference) {
+                    throw AIChatException(response.text);
+                  }
+                  // The server has already saved the receipt and command in chat history.
+                  if (_sessionId == session && !_messages.any((m) => m.id == response.id)) {
+                    const labels = {'pay_later': 'Pay at consultation', 'bkash': 'bKash', 'nagad': 'Nagad', 'rocket': 'Rocket', 'card': 'Card'};
+                    _messages.add(ChatMessage.user(text: 'Confirm checkout: ${labels[choice] ?? choice}', sessionId: session));
+                    _messages.add(response);
+                    AIChatStore.changed();
+                  }
+                  return response;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      if (mounted && result != null && AuthSession.generation == epoch) _maybeRead(result);
+    } finally {
+      if (mounted) {
+        setState(() => _actionBusy = false);
+        _scrollToBottom();
+      }
+    }
+  }
+
   Future<void> _send(
     String text,
     File? attachment, {
@@ -332,6 +407,13 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
         _showEmergency(autoCall: reply.actions['emergency_level'] == 'critical');
       }
       _maybeRead(reply);
+      final checkout = reply.actions['checkout_id']?.toString();
+      if (reply.actions['doctor_payment_stage'] == 'method' && checkout != null && checkout != _autoOpenedCheckout) {
+        _autoOpenedCheckout = checkout;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openDoctorPayment(reply);
+        });
+      }
     } catch (e) {
       _messages.remove(message);
       AIChatStore.changed();
@@ -719,6 +801,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
                                   _pickedChatSlot = slot;
                                 },
                                 onSay: (text) => _send(text, null),
+                                onOpenPayment: () => _openDoctorPayment(msg),
                                 onSelection: (command, label) =>
                                     _send(command, null, displayText: label),
                                 onBusy: (value) {

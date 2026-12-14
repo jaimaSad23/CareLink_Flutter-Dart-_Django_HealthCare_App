@@ -6,7 +6,6 @@ import '../../../../core/network/api_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/carelink_ui.dart';
-import '../../../payments/presentation/widgets/payment_method_card.dart';
 import '../../../doctors/presentation/widgets/doctor_avatar.dart';
 import '../../../doctors/presentation/widgets/weekly_slot_picker.dart';
 import '../../../labs/presentation/widgets/lab_offering_selector.dart';
@@ -34,6 +33,7 @@ class ChatActionPanel extends StatefulWidget {
     required this.message,
     required this.enabled,
     required this.onSay,
+    required this.onOpenPayment,
     required this.onSelection,
     required this.onBusy,
     required this.onResult,
@@ -42,6 +42,7 @@ class ChatActionPanel extends StatefulWidget {
   final ChatMessage message;
   final bool enabled;
   final ValueChanged<String> onSay;
+  final VoidCallback onOpenPayment;
   final ValueChanged<int?> onSlotPicked;
   final ChatResultCallback onResult;
   final void Function(String command, String label) onSelection;
@@ -949,17 +950,6 @@ class _ChatActionPanelState extends State<ChatActionPanel>
   Widget _doctorPaymentSection() {
     final a = widget.message.actions;
     final selected = a['payment_choice'];
-    final review = a['doctor_payment_stage'] == 'confirm';
-    Widget method(String key, String label, String subtitle, IconData icon) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: PaymentMethodCard(
-        selected: selected == key,
-        title: label,
-        subtitle: subtitle,
-        icon: icon,
-        onTap: active ? () => widget.onSay(label == 'Pay at consultation' ? 'pay later' : label) : null,
-      ),
-    );
     return _section('Consultation payment', [
       Text('${a['doctor_name'] ?? ''}', style: const TextStyle(color: navy, fontSize: 17, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
@@ -967,23 +957,14 @@ class _ChatActionPanelState extends State<ChatActionPanel>
       const SizedBox(height: 12),
       Text("Consultation fee: ৳${a['fee']}", style: const TextStyle(color: green, fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 12),
-      if (!review) ...[
-        method('pay_later', 'Pay at consultation', 'Arrange payment with the clinic', Icons.payments_outlined),
-        method('bkash', 'bKash', 'Mobile wallet preference', Icons.account_balance_wallet_outlined),
-        method('nagad', 'Nagad', 'Mobile wallet preference', Icons.account_balance_wallet_outlined),
-        method('rocket', 'Rocket', 'Mobile wallet preference', Icons.account_balance_wallet_outlined),
-        method('card', 'Card', 'Visa / Mastercard preference', Icons.credit_card_outlined),
-      ] else ...[
-        Text('Selected method: ${const {'pay_later': 'Pay at consultation', 'bkash': 'bKash', 'nagad': 'Nagad', 'rocket': 'Rocket', 'card': 'Card'}[selected] ?? ''}',
-          style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
-        TextButton(onPressed: active ? () => widget.onSay('change payment') : null, child: const Text('Change payment method')),
-      ],
-      const Text('Online payment is not collected in CareLink. The clinic will confirm your appointment.', style: TextStyle(color: muted, fontSize: 12)),
-      const SizedBox(height: 12),
-      FilledButton(
-        onPressed: active && review ? () => widget.onSay('confirm payment') : null,
-        child: const Text('Confirm payment & booking', textAlign: TextAlign.center),
+      if (selected != null)
+        Text('Selected method: ${const {'pay_later': 'Pay at consultation', 'bkash': 'bKash', 'nagad': 'Nagad', 'rocket': 'Rocket', 'card': 'Card'}[selected] ?? ''}'),
+      FilledButton.icon(
+        onPressed: active ? widget.onOpenPayment : null,
+        icon: const Icon(Icons.payments_outlined),
+        label: const Text('Open payment menu'),
       ),
+      const Text('You can choose a method by voice or text. Online payment requires a connected gateway.', style: TextStyle(color: muted, fontSize: 12)),
       OutlinedButton(onPressed: active ? () => widget.onSay('change schedule') : null, child: const Text('Change schedule')),
       TextButton(onPressed: active ? () => widget.onSay('cancel') : null, child: const Text('Cancel')),
     ]);

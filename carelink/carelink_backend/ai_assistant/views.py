@@ -72,7 +72,7 @@ class AIChatView(PatientChatView):
         # Do not divert actual emergency messages into a pending commerce flow.
         normalized_query = ' '.join(words_of(query))
         lab_candidate = not image and not action_result and not EMERGENCY_RE.search(normalized_query) and not SYMPTOM_RE.search(normalized_query)
-        if lab_candidate:
+        if lab_candidate or (not image and query.strip().lower().startswith('checkout payment')):
             with transaction.atomic():
                 if session:
                     session = ChatSession.objects.select_for_update().filter(pk=session.pk, user=self.patient).first()

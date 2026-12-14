@@ -13,6 +13,13 @@ class PaymentSelection:
     expected_amount: Decimal
 
 
+DOCTOR_ONLINE_UNAVAILABLE = (
+    "Online consultation payment is unavailable because no payment gateway is connected. "
+    "No appointment or payment has been created. Please choose pay at consultation "
+    "or cancel."
+)
+
+
 def parse_selection(data):
     try:
         checkout_id = UUID(str(data.get('checkout_id', '')))
@@ -37,6 +44,9 @@ def parse_selection(data):
             raise ValueError
     except (InvalidOperation, ValueError, TypeError):
         raise ValueError('A valid checkout amount is required.') from None
+    # Reject obsolete clients that request simulated payment. Never create it.
+    if data.get('test_payment', False) is not False:
+        raise ValueError('Unsupported payment request.')
     return PaymentSelection(checkout_id, method, provider, amount)
 
 
@@ -44,6 +54,8 @@ def create_payment(*, selection, patient, source, reference, amount):
     # Called inside the source feature's transaction. Never accept a client fee.
     if selection.expected_amount != amount:
         raise ValueError('The fee has changed. Refresh and review the new amount.')
+    if source == Payment.Source.DOCTOR and selection.method != Payment.Method.PAY_LATER:
+        raise ValueError(DOCTOR_ONLINE_UNAVAILABLE)
     return Payment.objects.create(
         checkout_id=selection.checkout_id, patient=patient, source=source,
         source_reference=str(reference), amount=amount, method=selection.method,
@@ -59,4 +71,5 @@ def payment_receipt(payment):
         'wallet_provider': payment.wallet_provider, 'payment_status': payment.status,
         'payment_amount': str(payment.amount), 'payment_currency': payment.currency,
         'payment_amount_collected': '0.00',
+        'payment_test_amount': str(payment.amount) if payment.status == Payment.Status.SIMULATED else '0.00',
     }

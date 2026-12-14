@@ -194,6 +194,9 @@ def _payment_prompt_for_slot(slot):
 
 
 def _create_appointment(patient, slot, method, wallet_provider=''):
+    if method != Payment.Method.PAY_LATER:
+        from payments.services import DOCTOR_ONLINE_UNAVAILABLE
+        return {'reply': DOCTOR_ONLINE_UNAVAILABLE, 'doctor_recommendation': slot.doctor.specialty, 'medicines': None}
     with transaction.atomic():
         slot = DoctorSlot.objects.select_for_update().select_related('doctor').get(pk=slot.pk)
         if Appointment.objects.filter(slot=slot, status__in=ACTIVE_STATUSES).exists():
