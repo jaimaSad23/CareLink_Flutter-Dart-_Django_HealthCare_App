@@ -21,7 +21,7 @@ from patients.authentication import PatientAuthentication
 from ..models import Appointment, DoctorSlot
 from payments.models import Payment
 from payments.services import (parse_selection, create_payment, payment_receipt,
-                               DOCTOR_ONLINE_UNAVAILABLE)
+                               checkout_status)
 
 
 WEEKDAYS = (
@@ -146,10 +146,6 @@ class AppointmentConfirmView(APIView):
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=400)
 
-        # No successful online booking without a verified payment gateway.
-        if selection.method != Payment.Method.PAY_LATER:
-            return Response({"detail": DOCTOR_ONLINE_UNAVAILABLE}, status=503)
-
         try:
             with transaction.atomic():
                 slot = (
@@ -165,7 +161,11 @@ class AppointmentConfirmView(APIView):
                             or previous.method != selection.method
                             or previous.wallet_provider != selection.wallet_provider
                             or previous.amount != selection.expected_amount
-                            or previous.status != Payment.Status.UNPAID):
+                            or previous.status not in (
+                                {Payment.Status.UNPAID} if selection.method == Payment.Method.PAY_LATER
+                                else {checkout_status(Payment.Source.DOCTOR, selection.method),
+                                      Payment.Status.TEST_RECORDED, Payment.Status.SIMULATED}
+                            )):
                         return Response({"detail": "Checkout reference already used."}, status=409)
                     prior = Appointment.objects.filter(pk=previous.source_reference, patient=patient,
                                                        slot=slot, patient_note=note).first()

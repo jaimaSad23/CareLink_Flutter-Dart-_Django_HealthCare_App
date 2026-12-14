@@ -267,7 +267,7 @@ class _AIAssistantPageState extends State<AIAssistantPage> {
               child: PaymentPage<ChatMessage>(
                 initialMethod: wallet ? 'wallet' : previous,
                 initialWallet: wallet ? previous : 'bkash',
-                onlinePaymentUnavailableReason: 'Online payment is not connected. No money will be charged and no online appointment can be submitted.',
+                recordDoctorCheckout: true,
                 confirmLabel: 'Confirm Payment & Booking',
                 details: PaymentDetails(
                   title: '${a['doctor_name'] ?? 'Doctor consultation'}',

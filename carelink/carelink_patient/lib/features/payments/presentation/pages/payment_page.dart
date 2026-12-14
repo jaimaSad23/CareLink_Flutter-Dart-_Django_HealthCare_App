@@ -15,10 +15,10 @@ class PaymentPage<T> extends StatefulWidget {
     this.confirmLabel = 'Confirm Booking',
     this.initialMethod = 'pay_later',
     this.initialWallet = 'bkash',
-    this.onlinePaymentUnavailableReason,
+    this.recordDoctorCheckout = false,
   });
   final String confirmLabel, initialMethod, initialWallet;
-  final String? onlinePaymentUnavailableReason;
+  final bool recordDoctorCheckout;
   final PaymentDetails details;
   final Future<T> Function(PaymentSelection) onConfirm;
 
@@ -33,11 +33,8 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
   bool busy = false;
   String? error;
 
-  bool get onlineBlocked => method.isNotEmpty && method != 'pay_later' &&
-      widget.onlinePaymentUnavailableReason != null;
-
   Future<void> confirm() async {
-    if (busy || method.isEmpty || onlineBlocked) return;
+    if (busy || method.isEmpty) return;
     setState(() {
       busy = true;
       error = null;
@@ -63,6 +60,9 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
         });
     }
   }
+
+  String walletLabel() => method == 'card' ? 'Card' :
+      const {'bkash': 'bKash', 'nagad': 'Nagad', 'rocket': 'Rocket'}[wallet] ?? 'E-Wallet';
 
   VoidCallback? select(String value) => busy
       ? null
@@ -223,8 +223,9 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            widget.onlinePaymentUnavailableReason ??
-                                'Your preferred payment method will be recorded. Online payment is not collected in this app.',
+                            widget.recordDoctorCheckout
+                                ? 'Your checkout will be recorded and your appointment request submitted. No money will be transferred.'
+                                : 'Your preferred payment method will be recorded. Online payment is not collected in this app.',
                             style: const TextStyle(
                               color: navy,
                               fontSize: 13,
@@ -263,8 +264,8 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
                     ? 'Select a payment method.'
                     : method == 'pay_later'
                         ? 'Pay at consultation.'
-                        : onlineBlocked
-                            ? 'Online payment unavailable'
+                        : widget.recordDoctorCheckout
+                            ? 'Checkout · ${walletLabel()}'
                             : 'Payment due · method recorded',
                 style: const TextStyle(color: muted, fontSize: 12),
                 textAlign: TextAlign.center,
@@ -273,7 +274,7 @@ class _PaymentPageState<T> extends State<PaymentPage<T>> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: busy || method.isEmpty || onlineBlocked ? null : confirm,
+                  onPressed: busy || method.isEmpty ? null : confirm,
                   style: FilledButton.styleFrom(
                     backgroundColor: green,
                     foregroundColor: Colors.white,

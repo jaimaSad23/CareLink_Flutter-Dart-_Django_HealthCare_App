@@ -194,51 +194,16 @@ def _payment_prompt_for_slot(slot):
 
 
 def _create_appointment(patient, slot, method, wallet_provider=''):
-    if method != Payment.Method.PAY_LATER:
-        from payments.services import DOCTOR_ONLINE_UNAVAILABLE
-        return {'reply': DOCTOR_ONLINE_UNAVAILABLE, 'doctor_recommendation': slot.doctor.specialty, 'medicines': None}
-    with transaction.atomic():
-        slot = DoctorSlot.objects.select_for_update().select_related('doctor').get(pk=slot.pk)
-        if Appointment.objects.filter(slot=slot, status__in=ACTIVE_STATUSES).exists():
-            return {'reply': 'Sorry, this schedule has already been booked. Please choose another slot.', 'doctor_recommendation': slot.doctor.specialty, 'medicines': None}
-        appointment_at = next_appointment_datetime(slot.day_of_week, slot.start_time)
-        appointment = Appointment.objects.create(patient=patient, doctor=slot.doctor, slot=slot, patient_note='', status='pending')
-        payment = create_payment(
-            selection=PaymentSelection(checkout_id=uuid.uuid4(), method=method, wallet_provider=wallet_provider, expected_amount=slot.doctor.consultation_fee),
-            patient=patient, source=Payment.Source.DOCTOR, reference=appointment.pk, amount=slot.doctor.consultation_fee,
-        )
-        patient_name = patient.get_full_name().strip() or patient.get_username()
-        appointment.patient_card = {
-            'appointment_id': appointment.pk,
-            'patient_id': patient.pk,
-            'patient_name': patient_name,
-            'doctor_id': slot.doctor.pk,
-            'doctor_name': slot.doctor.full_name,
-            'specialty': slot.doctor.specialty,
-            'hospital': slot.doctor.hospital,
-            'slot_id': slot.pk,
-            'day_of_week': slot.day_of_week,
-            'appointment_date': appointment_at.date().isoformat(),
-            'appointment_time': slot.start_time.strftime('%H:%M:%S'),
-            'consultation_type': slot.consultation_type,
-            'fee': str(slot.doctor.consultation_fee),
-        }
-        appointment.save(update_fields=['patient_card'])
-    receipt = payment_receipt(payment)
-    return {
-        'reply': (
-            f'✅ Doctor booking created successfully.\n'
-            f'Appointment ID: {appointment.pk}\n'
-            f'Dr. {slot.doctor.full_name} ({slot.doctor.specialty})\n'
-            f'Day: {slot.day_of_week}\n'
-            f'Time: {slot.start_time.strftime("%I:%M %p")}\n'
-            f'Payment method: {method}{(" — " + wallet_provider) if wallet_provider else ""}\n'
-            f'Payment status: {receipt["payment_status"]}\n'
-            f'Amount: ৳{slot.doctor.consultation_fee}'
-        ),
-        'doctor_recommendation': slot.doctor.specialty,
-        'medicines': None,
-    }
+    from .command_actions import doctor_checkout, PAYMENT_CHOICES
+    result = doctor_checkout(slot.doctor, {
+        'id': slot.pk, 'day_of_week': slot.day_of_week,
+        'start_time': slot.start_time.strftime('%H:%M:%S'), 'consultation_type': slot.consultation_type,
+    })
+    choice = wallet_provider if method == Payment.Method.WALLET else method
+    if choice in PAYMENT_CHOICES:
+        result['actions'].update(doctor_payment_stage='confirm', payment_choice=choice)
+        result['reply'] += ' Confirm checkout before the appointment is submitted.'
+    return result
 
 
 def _find_test(query):

@@ -964,7 +964,7 @@ class _ChatActionPanelState extends State<ChatActionPanel>
         icon: const Icon(Icons.payments_outlined),
         label: const Text('Open payment menu'),
       ),
-      const Text('You can choose a method by voice or text. Online payment requires a connected gateway.', style: TextStyle(color: muted, fontSize: 12)),
+      const Text('Choose a method in the payment menu or by voice or text. No money is transferred.', style: TextStyle(color: muted, fontSize: 12)),
       OutlinedButton(onPressed: active ? () => widget.onSay('change schedule') : null, child: const Text('Change schedule')),
       TextButton(onPressed: active ? () => widget.onSay('cancel') : null, child: const Text('Cancel')),
     ]);

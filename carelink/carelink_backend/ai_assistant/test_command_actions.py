@@ -103,15 +103,18 @@ class CommandActionTests(TestCase):
         self.assertFalse(Payment.objects.exists())
         return result
 
-    def test_voice_online_booking_cannot_bypass_payment(self):
+    def test_voice_wallet_checkout_requires_confirmation(self):
         self.start_doctor_checkout()
         result = self.ask('bKash')
-        self.assertTrue(result['actions']['checkout_error'])
-        result = self.ask('confirm payment')
-        self.assertTrue(result['actions']['checkout_error'])
-        self.assertNotIn('receipt', result['actions'])
+        self.assertEqual(result['actions']['doctor_payment_stage'], 'confirm')
         self.assertFalse(Appointment.objects.exists())
         self.assertFalse(Payment.objects.exists())
+        result = self.ask('confirm payment')
+        receipt = result['actions']['receipt']['appointment_data']
+        self.assertEqual(receipt['payment_status'], 'checkout_recorded')
+        self.assertEqual(receipt['payment_amount_collected'], '0.00')
+        self.assertEqual(Appointment.objects.count(), 1)
+        self.assertEqual(Payment.objects.count(), 1)
 
     def test_checkout_cancel_no_mutation(self):
         self.start_doctor_checkout()
@@ -172,14 +175,24 @@ class CommandActionTests(TestCase):
         self.assertEqual(r['actions']['cart_changed'], 'medicine')
         self.assertEqual(MedicineCartItem.objects.get(patient=self.patient, medicine=med).quantity, 2)
 
-    def test_popup_online_checkout_rejected(self):
-        prompt = self.start_doctor_checkout()['actions']
+    def test_popup_all_online_methods_and_replay(self):
         for method in ('bkash', 'nagad', 'rocket', 'card'):
-            result = self.ask(f"checkout payment {prompt['checkout_id']} {method}")
-            self.assertTrue(result['actions']['checkout_error'])
-            self.assertNotIn('receipt', result['actions'])
-            self.assertFalse(Appointment.objects.exists())
-            self.assertFalse(Payment.objects.exists())
+            with self.subTest(method=method):
+                self.session = None
+                prompt = self.start_doctor_checkout()['actions']
+                command = f"checkout payment {prompt['checkout_id']} {method}"
+                result = self.ask(command)
+                receipt = result['actions']['receipt']['appointment_data']
+                self.assertEqual(receipt['payment_status'], 'checkout_recorded')
+                self.assertEqual(receipt['payment_amount_collected'], '0.00')
+                self.assertEqual(receipt['payment_method'], 'card' if method == 'card' else 'wallet')
+                self.assertEqual(receipt['wallet_provider'], '' if method == 'card' else method)
+                replay = self.ask(command)
+                self.assertEqual(replay['actions']['receipt']['appointment_data']['appointment_id'], receipt['appointment_id'])
+                self.assertEqual(Appointment.objects.count(), 1)
+                self.assertEqual(Payment.objects.count(), 1)
+                Payment.objects.all().delete()
+                Appointment.objects.all().delete()
 
     def test_popup_explicit_pay_later_and_replay(self):
         prompt = self.start_doctor_checkout()['actions']
@@ -200,15 +213,20 @@ class CommandActionTests(TestCase):
         self.assertFalse(Appointment.objects.exists())
         self.assertFalse(Payment.objects.exists())
 
-    def test_regular_doctor_api_rejects_online_and_simulated(self):
+    def test_regular_doctor_api_records_checkout_and_rejects_fake_payment(self):
         from uuid import uuid4
         data = {'slot': self.slot.pk, 'checkout_id': str(uuid4()),
                 'payment_method': 'wallet', 'wallet_provider': 'bkash',
                 'expected_amount': '800.00'}
-        response = self.client.post('/api/appointments/confirm/', data, format='json')
-        self.assertEqual(response.status_code, 503)
         response = self.client.post('/api/appointments/confirm/',
                                     {**data, 'test_payment': True}, format='json')
         self.assertEqual(response.status_code, 400)
         self.assertFalse(Appointment.objects.exists())
         self.assertFalse(Payment.objects.exists())
+        response = self.client.post('/api/appointments/confirm/', data, format='json')
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['payment_status'], 'checkout_recorded')
+        self.assertEqual(response.data['payment_amount_collected'], '0.00')
+        self.assertEqual(self.client.post('/api/appointments/confirm/', data, format='json').status_code, 200)
+        self.assertEqual(Appointment.objects.count(), 1)
+        self.assertEqual(Payment.objects.count(), 1)

@@ -17,6 +17,7 @@ class Payment(models.Model):
     class Status(models.TextChoices):
         UNPAID = 'unpaid', 'Payment due'
         TEST_RECORDED = 'test_recorded', 'Payment method recorded — payment due'
+        CHECKOUT_RECORDED = 'checkout_recorded', 'Checkout completed — no funds collected'
         SIMULATED = 'simulated_success', 'Test payment successful — no real charge'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

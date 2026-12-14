@@ -127,14 +127,21 @@ class AppointmentSuccessCard extends StatelessWidget {
                     line('Payment Method', paymentMethodLabel),
                     line(
                       'Payment Status',
-                      receipt.paymentStatus == 'simulated_success'
-                          ? 'Test payment successful — no real charge'
-                          : receipt.paymentStatus == 'test_recorded'
-                              ? 'Payment method recorded — payment due'
-                              : 'Payment due',
+                      receipt.paymentStatus == 'checkout_recorded'
+                          ? 'Checkout completed'
+                          : receipt.paymentStatus == 'simulated_success'
+                              ? 'Historical test checkout — no real charge'
+                              : receipt.paymentStatus == 'test_recorded'
+                                  ? 'Payment method recorded — payment due'
+                                  : receipt.paymentStatus == 'unpaid'
+                                      ? 'Pay at consultation'
+                                      : 'Payment status unverified',
                     ),
-                    if (receipt.paymentStatus == 'simulated_success')
-                      line('Test Payment Amount', '৳ ${receipt.paymentTestAmount}')
+                    if (receipt.paymentStatus == 'checkout_recorded') ...[
+                      line('Checkout Amount', '৳ ${receipt.fee}'),
+                      line('Funds transferred', 'None'),
+                    ] else if (receipt.paymentStatus == 'simulated_success')
+                      line('Historical test amount', '৳ ${receipt.paymentTestAmount}')
                     else
                       line('Amount Collected', '৳ ${receipt.paymentAmountCollected}'),
                     line('Payment Reference', receipt.paymentId),

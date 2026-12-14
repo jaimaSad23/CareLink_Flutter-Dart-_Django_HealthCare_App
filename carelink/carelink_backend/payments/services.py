@@ -13,11 +13,13 @@ class PaymentSelection:
     expected_amount: Decimal
 
 
-DOCTOR_ONLINE_UNAVAILABLE = (
-    "Online consultation payment is unavailable because no payment gateway is connected. "
-    "No appointment or payment has been created. Please choose pay at consultation "
-    "or cancel."
-)
+def checkout_status(source, method):
+    """Recording a checkout is not evidence of a monetary transfer."""
+    if method == Payment.Method.PAY_LATER:
+        return Payment.Status.UNPAID
+    if source == Payment.Source.DOCTOR:
+        return Payment.Status.CHECKOUT_RECORDED
+    return Payment.Status.TEST_RECORDED
 
 
 def parse_selection(data):
@@ -54,14 +56,11 @@ def create_payment(*, selection, patient, source, reference, amount):
     # Called inside the source feature's transaction. Never accept a client fee.
     if selection.expected_amount != amount:
         raise ValueError('The fee has changed. Refresh and review the new amount.')
-    if source == Payment.Source.DOCTOR and selection.method != Payment.Method.PAY_LATER:
-        raise ValueError(DOCTOR_ONLINE_UNAVAILABLE)
     return Payment.objects.create(
         checkout_id=selection.checkout_id, patient=patient, source=source,
         source_reference=str(reference), amount=amount, method=selection.method,
         wallet_provider=selection.wallet_provider,
-        status=Payment.Status.UNPAID if selection.method == Payment.Method.PAY_LATER
-        else Payment.Status.TEST_RECORDED,
+        status=checkout_status(source, selection.method),
     )
 
 
