@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/carelink_colors.dart';
 import '../../../../core/widgets/carelink_ui.dart';
 import '../pages/profile_support_pages.dart';
+import '../pages/emergency_help_page.dart';
 import 'home_upcoming_appointment.dart';
 
 class HomeCard extends StatelessWidget {
@@ -264,6 +265,85 @@ class HomeReminderSection extends StatelessWidget {
             ),
         ],
       ),
+    ),
+  );
+}
+
+/// Home tile that opens Emergency Help (999 and family emergency numbers).
+class HomeEmergencySection extends StatelessWidget {
+  const HomeEmergencySection({super.key});
+
+  @override
+  Widget build(BuildContext context) => HomeCard(
+    child: Column(
+      children: [
+        const HomeSectionHeading(
+          icon: Icons.emergency_outlined,
+          title: 'Emergency Help',
+        ),
+        const SizedBox(height: 14),
+        Material(
+          color: danger,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => const EmergencyHelpPage(),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.call_rounded,
+                      color: Colors.white,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Call 999 or your family',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'One tap to call emergency services or a family emergency contact.',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Colors.white,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

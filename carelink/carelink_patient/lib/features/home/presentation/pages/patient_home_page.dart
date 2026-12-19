@@ -109,6 +109,8 @@ class _PatientHomePageState extends State<PatientHomePage> {
                         const SizedBox(height: 12),
                         const HomeQuickActions(),
                         const SizedBox(height: 12),
+                        const HomeEmergencySection(),
+                        const SizedBox(height: 12),
                         HomeAppointmentSection(onBook: _bookAppointment),
                         const SizedBox(height: 12),
                         const HomeReminderSection(),

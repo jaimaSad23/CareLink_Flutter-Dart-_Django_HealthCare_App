@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../features/cart/presentation/widgets/cart_icon.dart';
 import '../theme/carelink_colors.dart';
 import 'notification_icon.dart';
+import 'emergency_call_button.dart';
 import '../network/auth_session.dart';
 import 'profile_switcher_sheet.dart';
 
@@ -72,6 +73,7 @@ class PatientHeader extends StatelessWidget {
                   ),
                   const CartIcon(width: 44, size: 23),
                   const NotificationIcon(width: 44, size: 23),
+                  const EmergencyCallButton(width: 44, size: 23),
                   const SizedBox(width: 2),
                   Tooltip(
                     message: 'Profile & switch profile',
